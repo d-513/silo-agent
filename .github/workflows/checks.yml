@@ -1,5 +1,5 @@
 # Every push and pull request: the build, vet and the tests that need neither
-# a database nor a container engine. The feature tests (internal/app and the
+# a database nor a container engine; on master, then the website's deploy. The feature tests (internal/app and the
 # other Postgres-backed packages) are run locally with `make test`.
 # Actions are pinned by commit: move a pin on purpose.
 name: Checks
@@ -12,9 +12,11 @@ on:
 permissions:
   contents: read
 
+# A newer push cancels an older run, except on master, where the run may be
+# deploying the website.
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   go:
@@ -57,5 +59,57 @@ jobs:
         run: pnpm --dir web exec vite build
       # The website shows the console itself over a scripted backend, so a
       # console change that breaks the demo fails here, not at the deploy.
+      # The site's address is silo-agent.org; a SITE_URL repository variable
+      # builds it for another.
       - name: Website (console demo, landing and docs)
         run: make site-build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      # The very build that passed is what the Website job publishes.
+      - name: Keep the website for the deploy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/dist
+          retention-days: 7
+
+  # A push to master that passed every check goes to Cloudflare Pages. It
+  # needs the secrets CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and
+  # CLOUDFLARE_ACCOUNT_ID; the variable CF_PAGES_PROJECT names the project
+  # (default silo-site). Without the token it says so and does nothing.
+  website:
+    name: Website
+    needs: [go, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    environment:
+      name: website
+      url: ${{ vars.SITE_URL || 'https://silo-agent.org' }}
+    # One deploy at a time, and a newer push waits rather than cancelling one
+    # half uploaded.
+    concurrency:
+      group: website-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site/dist
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'silo-site' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No Cloudflare secrets: the website is built but not deployed."
+            exit 0
+          fi
+          # wrangler is pinned here, like the actions above: move it on purpose.
+          npx --yes wrangler@4.162.0 pages deploy site/dist \
+            --project-name "$PROJECT" --branch master \
+            --commit-hash "$GITHUB_SHA" --commit-dirty=true

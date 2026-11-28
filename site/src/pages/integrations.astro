@@ -5,6 +5,7 @@
 // (src/lib/integrations.ts), so nothing here can go stale. The landing's
 // Models and "What it reaches" sections are the short versions and link here.
 import Page from "../layouts/Page.astro";
+import { breadcrumbLD } from "../lib/seo.ts";
 import ProviderMark from "../components/ProviderMark.astro";
 import { KINDS, providers, says, type KindID, type Provider } from "../lib/providers.ts";
 import { DRIVE_CATEGORIES, builtins, channels, connectorCategories, connectors, drives } from "../lib/integrations.ts";
@@ -51,7 +52,21 @@ const jump = [
 ---
 
 <Page
-  title="Integrations · Silo"
+  title="Integrations: AI models, chat channels, MCP connectors and drives · Silo"
+  graph={[
+    breadcrumbLD(Astro.site, [{ name: "Integrations", path: "/integrations/" }]),
+    {
+      "@type": "ItemList",
+      name: "Silo integrations",
+      numberOfItems: providers.length + channels.length + connectors.length + drives.length,
+      itemListElement: [
+        ...providers.map((p) => p.name),
+        ...channels.map((c) => c.name),
+        ...connectors.map((c) => c.name),
+        ...drives.map((d) => d.title),
+      ].map((name, i) => ({ "@type": "ListItem", position: i + 1, name })),
+    },
+  ]}
   description={`Everything a Silo Bot can be connected to: ${providers.length} model providers, ${channels.length} chat channels, ${connectors.length} connectors and any MCP server, and ${drives.length} drive providers.`}
 >
   <section class="mx-auto max-w-[1200px] px-5 pb-4 pt-14 sm:pt-20">

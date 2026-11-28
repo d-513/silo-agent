@@ -4,6 +4,7 @@
 // version and links here. What it claims is what the attack pages in the docs
 // say, step by step.
 import Page from "../layouts/Page.astro";
+import { breadcrumbLD } from "../lib/seo.ts";
 import Security from "../components/Security.astro";
 
 const attacks = [
@@ -40,7 +41,8 @@ const limits = [
 ---
 
 <Page
-  title="Security · Silo"
+  title="Security: how Silo keeps an AI agent contained · Silo"
+  graph={[breadcrumbLD(Astro.site, [{ name: "Security", path: "/security/" }])]}
   description="Six layers stand between a misled agent and anything you would mind: its own container, no keys inside, a rule on every action, a filter on what it reads, one way out, and a trace of everything."
 >
   <section class="mx-auto max-w-[1200px] px-5 pb-6 pt-14 sm:pt-20">

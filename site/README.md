@@ -30,10 +30,26 @@ pnpm --dir site dev             # the site on :4321 (build the demo first)
 
 ## Cloudflare Pages
 
-- Build command: `pnpm --dir web install --frozen-lockfile && pnpm --dir web build:demo && pnpm --dir site install --frozen-lockfile && pnpm --dir site build`
-- Output directory: `site/dist`
-- Root directory: the repository root (the site reads `web/`, `brand/`, `internal/catalog/` and `internal/llm/llm.go`)
-- `SITE_URL`: the public address, for the sitemap
-- Watch paths: `site/**`, `web/src/**`, `brand/**`, `internal/catalog/**`, `internal/drives/catalog/**`, `internal/llm/llm.go`
+A push to `master` deploys the site, from the Checks workflow (`.github/workflows/checks.yml`): the Web job builds it with `make site-build`, and once Go and Web have passed, the Website job uploads that same `site/dist` with `wrangler pages deploy`. Pull requests build it but deploy nothing.
 
-Nothing needs a Worker yet. `public/_headers` sets the caching.
+It needs, in the repository's settings:
+
+| Kind | Name | What |
+| --- | --- | --- |
+| Secret | `CLOUDFLARE_API_TOKEN` | A token with *Cloudflare Pages: Edit* |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | The account the project is in |
+| Variable | `SITE_URL` | Only to build for another address than `https://silo-agent.org` |
+| Variable | `CF_PAGES_PROJECT` | The Pages project, `silo-site` unless set |
+
+Without the secrets the job says so and deploys nothing. The project is made once with `wrangler pages project create silo-site --production-branch master`, and its custom domain, `silo-agent.org`, is set in the dashboard (Workers & Pages → the project → Custom domains). By hand, the same deploy is:
+
+```sh
+make site-build
+wrangler pages deploy site/dist --project-name silo-site --branch master
+```
+
+`public/_headers` sets the caching; nothing needs a Worker.
+
+## What search engines see
+
+`src/lib/seo.ts` is the one place for it: the landing pages' canonical link, Open Graph and Twitter tags and JSON-LD (`SoftwareApplication` and `WebSite` on the home page, breadcrumbs elsewhere), `robots.txt` (`src/pages/robots.txt.ts`) and the share image, `public/og.png`, which `scripts/assets.mjs` draws at every build from the mark and the tokens. The docs get the same image and site data through Starlight's `head` in `astro.config.mjs`, and each docs page a `TechArticle` and its breadcrumb trail from `src/routeData.ts`. The site's address is `https://silo-agent.org` (`site` in `astro.config.mjs`); `SITE_URL` overrides it. The sitemap is Starlight's.

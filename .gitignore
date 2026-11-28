@@ -28,3 +28,6 @@ images/os/config.toml
 # Cloud-init user-data and meta-data for a local VM (`make os-seed`)
 images/os/cloud-init/user-data.yaml
 images/os/cloud-init/meta-data.yaml
+
+# Wrangler (Cloudflare) keeps the account and project it last used here.
+.wrangler/

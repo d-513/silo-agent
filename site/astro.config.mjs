@@ -8,22 +8,59 @@ import tailwindcss from "@tailwindcss/vite";
 
 const repo = "https://github.com/d-513/silo-agent";
 
+// The share image and the site's structured data, for the docs' <head> (the
+// landing pages take the same from src/lib/seo.ts). The address is
+// silo-agent.org; SITE_URL builds the site for another (a preview, a fork).
+const site = process.env.SITE_URL || "https://silo-agent.org";
+const abs = (path) => (site ? new URL(path, site).href : path);
+const docsLD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": abs("/#website"), name: "Silo", url: abs("/"), inLanguage: "en" },
+    {
+      "@type": "SoftwareApplication",
+      "@id": abs("/#software"),
+      name: "Silo",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, SiloOS",
+      license: "https://opensource.org/licenses/MIT",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      url: abs("/"),
+      sameAs: [repo],
+    },
+  ],
+});
+const meta = (attrs) => ({ tag: "meta", attrs });
+
 export default defineConfig({
   // The public address, for the sitemap and canonical links.
-  site: process.env.SITE_URL || undefined,
+  site,
   // Old addresses: the reference lived under /docs/run/ until 2026-11.
   redirects: { "/docs/run/install": "/docs/install/", "/docs/run": "/docs/config/", "/docs/run/configuration": "/docs/config/", "/docs/run/models": "/docs/config/models/", "/docs/run/voice": "/docs/config/voice/", "/docs/run/sign-in": "/docs/config/sign-in/", "/docs/run/domains": "/docs/config/domains/", "/docs/run/mail": "/docs/config/mail/", "/docs/run/network": "/docs/config/network/", "/docs/run/containers": "/docs/config/containers/", "/docs/run/search": "/docs/config/search/", "/docs/run/work": "/docs/config/work/", "/docs/run/rules": "/docs/config/rules/", "/docs/run/connectors": "/docs/config/connectors/", "/docs/run/example": "/docs/config/example/", "/docs/run/reference": "/docs/config/reference/" },
   integrations: [
     starlight({
       title: "Silo",
-      description: "A self-hosted agent for several people. Each Bot is a durable machine with a desktop; the control plane holds every key.",
+      description: "Docs for Silo, a self-hosted agent harness: install it, set it up from the console, and every setting it reads.",
       logo: { src: "./src/assets/mark.svg", alt: "" },
       favicon: "/favicon.svg",
       customCss: ["./src/styles/docs.css"],
+      routeMiddleware: "./src/routeData.ts",
       social: [{ icon: "github", label: "GitHub", href: repo }],
       editLink: { baseUrl: `${repo}/edit/master/site/` },
       // The docs follow the console's theme, and the demo in a frame follows both.
-      head: [{ tag: "script", content: "try{var t=localStorage.getItem('starlight-theme');if(t==='light'||t==='dark')localStorage.setItem('silo.theme',t);else localStorage.removeItem('silo.theme')}catch(e){}" }],
+      head: [
+        { tag: "script", content: "try{var t=localStorage.getItem('starlight-theme');if(t==='light'||t==='dark')localStorage.setItem('silo.theme',t);else localStorage.removeItem('silo.theme')}catch(e){}" },
+        meta({ property: "og:image", content: abs("/og.png") }),
+        meta({ property: "og:image:width", content: "1200" }),
+        meta({ property: "og:image:height", content: "630" }),
+        meta({ property: "og:image:alt", content: "Silo: safe agents, done right. A self-hosted agent harness." }),
+        meta({ name: "twitter:image", content: abs("/og.png") }),
+        meta({ name: "theme-color", media: "(prefers-color-scheme: light)", content: "#faf9f7" }),
+        meta({ name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#171615" }),
+        { tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+        { tag: "script", attrs: { type: "application/ld+json" }, content: docsLD },
+      ],
       sidebar: [
         {
           label: "Start here",

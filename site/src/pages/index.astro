@@ -8,6 +8,7 @@ import Providers from "../components/Providers.astro";
 import SecurityTeaser from "../components/SecurityTeaser.astro";
 import SiloOS from "../components/SiloOS.astro";
 import { channels, connectors, drives } from "../lib/integrations.ts";
+import { softwareLD, websiteLD } from "../lib/seo.ts";
 
 // The numbers on this page are counted from the repository at build time, so
 // they are never a claim that went stale.
@@ -32,8 +33,9 @@ const states = [
 ---
 
 <Page
-  title="Silo: safe agents, done right"
-  description="A self-hosted agent harness. Agents run in monitored containers that hold no credentials, with a real desktop for browsing and graphical work, and connect to the apps and services you use.">
+  title="Silo: safe, self-hosted AI agents for you and your team"
+  description="A self-hosted agent harness. Agents run in monitored containers that hold no credentials, with a real desktop for browsing and graphical work, and connect to the apps and services you use."
+  graph={[websiteLD(Astro.site), softwareLD(Astro.site)]}>
   <section class="mx-auto max-w-[1200px] px-5 pb-10 pt-14 sm:pt-20">
     <p class="font-mono text-[12.5px] text-ink-3">Self-hosted · multi-user</p>
     <h1 class="mt-4 max-w-[18ch] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[60px]">Safe agents, done right.</h1>
