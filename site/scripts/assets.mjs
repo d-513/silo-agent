@@ -25,7 +25,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
   <rect width="1200" height="630" fill="#faf9f7"/>
   <rect x="0" y="606" width="1200" height="24" fill="#2b4fc7"/>
   ${mark}
-  <text x="252" y="190" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="600" fill="#1a1917">Silo</text>
+  <text x="252" y="190" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="600" fill="#1a1917">Silo Agent</text>
   <text x="96" y="370" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="600" letter-spacing="-2" fill="#1a1917">Safe agents, done right.</text>
   <text x="96" y="450" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" fill="#55534e">Self-hosted AI agents, each in its own monitored machine,</text>
   <text x="96" y="498" font-family="Geist, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="34" fill="#55534e">with a real desktop and no keys inside.</text>

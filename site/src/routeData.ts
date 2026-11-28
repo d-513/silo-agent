@@ -26,7 +26,7 @@ export const onRequest = defineRouteMiddleware((context) => {
   const here = url(context.url.pathname);
   const groups = trailTo(route.sidebar as Entry[]) ?? [];
   const crumbs = [
-    { name: "Silo", item: url("/") },
+    { name: "Silo Agent", item: url("/") },
     { name: "Docs", item: url("/docs/") },
     // A group has no page of its own: it is named but not linked.
     ...groups.map((name) => ({ name })),

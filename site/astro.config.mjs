@@ -16,11 +16,12 @@ const abs = (path) => (site ? new URL(path, site).href : path);
 const docsLD = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": abs("/#website"), name: "Silo", url: abs("/"), inLanguage: "en" },
+    { "@type": "WebSite", "@id": abs("/#website"), name: "Silo Agent", alternateName: "Silo", url: abs("/"), inLanguage: "en" },
     {
       "@type": "SoftwareApplication",
       "@id": abs("/#software"),
-      name: "Silo",
+      name: "Silo Agent",
+      alternateName: "Silo",
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Linux, SiloOS",
       license: "https://opensource.org/licenses/MIT",
@@ -39,8 +40,8 @@ export default defineConfig({
   redirects: { "/docs/run/install": "/docs/install/", "/docs/run": "/docs/config/", "/docs/run/configuration": "/docs/config/", "/docs/run/models": "/docs/config/models/", "/docs/run/voice": "/docs/config/voice/", "/docs/run/sign-in": "/docs/config/sign-in/", "/docs/run/domains": "/docs/config/domains/", "/docs/run/mail": "/docs/config/mail/", "/docs/run/network": "/docs/config/network/", "/docs/run/containers": "/docs/config/containers/", "/docs/run/search": "/docs/config/search/", "/docs/run/work": "/docs/config/work/", "/docs/run/rules": "/docs/config/rules/", "/docs/run/connectors": "/docs/config/connectors/", "/docs/run/example": "/docs/config/example/", "/docs/run/reference": "/docs/config/reference/" },
   integrations: [
     starlight({
-      title: "Silo",
-      description: "Docs for Silo, a self-hosted agent harness: install it, set it up from the console, and every setting it reads.",
+      title: "Silo Agent",
+      description: "Docs for Silo Agent, a self-hosted agent harness: install it, set it up from the console, and every setting it reads.",
       logo: { src: "./src/assets/mark.svg", alt: "" },
       favicon: "/favicon.svg",
       customCss: ["./src/styles/docs.css"],
@@ -53,7 +54,7 @@ export default defineConfig({
         meta({ property: "og:image", content: abs("/og.png") }),
         meta({ property: "og:image:width", content: "1200" }),
         meta({ property: "og:image:height", content: "630" }),
-        meta({ property: "og:image:alt", content: "Silo: safe agents, done right. A self-hosted agent harness." }),
+        meta({ property: "og:image:alt", content: "Silo Agent: safe agents, done right. A self-hosted agent harness." }),
         meta({ name: "twitter:image", content: abs("/og.png") }),
         meta({ name: "theme-color", media: "(prefers-color-scheme: light)", content: "#faf9f7" }),
         meta({ name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#171615" }),

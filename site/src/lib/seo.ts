@@ -4,13 +4,13 @@
 // https://silo-agent.org, or SITE_URL at build time (astro.config.mjs).
 import { channels, connectors, drives, providers } from "./integrations.ts";
 
-export const SITE_NAME = "Silo";
+export const SITE_NAME = "Silo Agent";
 export const REPO = "https://github.com/d-513/silo-agent";
 export const TAGLINE = "Safe agents, done right";
 export const SUMMARY =
   "A self-hosted agent harness for teams. Each agent works in its own monitored container with a real desktop and no credentials in it, connected to your apps through rules you set.";
 export const OG_IMAGE = "/og.png";
-export const OG_IMAGE_ALT = "Silo: safe agents, done right. A self-hosted agent harness.";
+export const OG_IMAGE_ALT = "Silo Agent: safe agents, done right. A self-hosted agent harness.";
 
 /** Absolute URL for a path when the site's address is known, else the path. */
 export const absolute = (path: string, site: URL | undefined) => (site ? new URL(path, site).href : path);
@@ -20,7 +20,7 @@ export const softwareLD = (site: URL | undefined) => ({
   "@type": "SoftwareApplication",
   "@id": absolute("/#software", site),
   name: SITE_NAME,
-  alternateName: "Silo Agent",
+  alternateName: "Silo",
   description: SUMMARY,
   applicationCategory: "DeveloperApplication",
   applicationSubCategory: "AI agent platform",

@@ -1,5 +1,5 @@
 {
-  "name": "Silo",
+  "name": "Silo Agent",
   "short_name": "Silo",
   "description": "A self-hosted agent harness. Each agent works in its own monitored container, with a real desktop and no credentials in it.",
   "start_url": "/",
