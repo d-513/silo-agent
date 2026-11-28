@@ -1,11 +1,14 @@
 import { Code, ConnectError, type HandlerContext, type ServiceImpl } from "@connectrpc/connect";
 import { type BotSchema, UI } from "../gen/silo/v1/ui_pb";
+import { admin } from "./admin";
+import { hub } from "./hub";
 import { decide, follow, publish, record, stop } from "./runs";
 import { answer, answered, seed } from "./scenes";
 import * as w from "./world";
 
 // The demo's backend: the UI service, answered in the page. What the demo
-// shows is written out below; every other read answers empty (the console
+// shows is written out below, with Admin in admin.ts and the Workspace's
+// connectors, drives and skills in hub.ts; every other read answers empty (the console
 // draws that as "nothing here yet") and every other change is refused in
 // words, so nothing looks like it worked when it did not.
 
@@ -286,6 +289,6 @@ export function serve(): Partial<ServiceImpl<typeof UI>> {
     seed();
   }
   const rest = Object.fromEntries(UI.methods.map((m) => [m.localName, fallback(m)]));
-  return { ...rest, ...own } as Partial<ServiceImpl<typeof UI>>;
+  return { ...rest, ...own, ...admin, ...hub } as Partial<ServiceImpl<typeof UI>>;
 }
 

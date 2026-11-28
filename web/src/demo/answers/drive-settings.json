@@ -1,0 +1,135 @@
+{
+ "providers": [
+  {
+   "template": "box",
+   "fields": [
+    {
+     "key": "client_id",
+     "label": "OAuth client ID",
+     "type": "text",
+     "required": true,
+     "value": "harbor-studio",
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__BOX__CLIENT_ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "OAuth client secret",
+     "type": "secret",
+     "secret": true,
+     "required": true,
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__BOX__CLIENT_SECRET"
+    }
+   ],
+   "ready": true
+  },
+  {
+   "template": "dropbox",
+   "fields": [
+    {
+     "key": "client_id",
+     "label": "OAuth client ID",
+     "type": "text",
+     "required": true,
+     "value": "harbor-studio",
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__DROPBOX__CLIENT_ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "OAuth client secret",
+     "type": "secret",
+     "secret": true,
+     "required": true,
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__DROPBOX__CLIENT_SECRET"
+    }
+   ],
+   "ready": true
+  },
+  {
+   "template": "gdrive",
+   "fields": [
+    {
+     "key": "client_id",
+     "label": "OAuth client ID",
+     "type": "text",
+     "required": true,
+     "value": "1234.apps.googleusercontent.com",
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__GDRIVE__CLIENT_ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "OAuth client secret",
+     "type": "secret",
+     "secret": true,
+     "required": true,
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__GDRIVE__CLIENT_SECRET"
+    }
+   ],
+   "ready": true
+  },
+  {
+   "template": "onedrive",
+   "fields": [
+    {
+     "key": "client_id",
+     "label": "OAuth client ID",
+     "type": "text",
+     "required": true,
+     "value": "00000000-0000-0000-0000-000000000000",
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__ONEDRIVE__CLIENT_ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "OAuth client secret",
+     "type": "secret",
+     "secret": true,
+     "required": true,
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__ONEDRIVE__CLIENT_SECRET"
+    }
+   ],
+   "ready": true
+  },
+  {
+   "template": "pcloud",
+   "fields": [
+    {
+     "key": "client_id",
+     "label": "OAuth client ID",
+     "type": "text",
+     "required": true,
+     "value": "harbor-studio",
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__PCLOUD__CLIENT_ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "OAuth client secret",
+     "type": "secret",
+     "secret": true,
+     "required": true,
+     "set": true,
+     "source": "yaml",
+     "envName": "SILO_DRIVES__PROVIDERS__PCLOUD__CLIENT_SECRET"
+    }
+   ],
+   "ready": true
+  }
+ ],
+ "redirectUrl": "https://silo.harbor.example/oauth/callback"
+}

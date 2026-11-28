@@ -1,0 +1,2206 @@
+{
+ "fields": [
+  {
+   "key": "model",
+   "value": "claude/claude-opus-5-5",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL"
+  },
+  {
+   "key": "model_title",
+   "value": "openrouter/deepseek/deepseek-v4.1-flash",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_TITLE"
+  },
+  {
+   "key": "model_approval",
+   "value": "openrouter/typesafe/jev-1.13",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_APPROVAL"
+  },
+  {
+   "key": "model_filter",
+   "value": "openrouter/typesafe/jev-1.13",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_FILTER"
+  },
+  {
+   "key": "model_subagent",
+   "value": "anthropic/claude-sonnet-5-5",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_SUBAGENT"
+  },
+  {
+   "key": "model_memory",
+   "value": "openrouter/deepseek/deepseek-v4.1-flash",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_MEMORY"
+  },
+  {
+   "key": "model_decision",
+   "value": "openrouter/typesafe/jev-1.13",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_DECISION"
+  },
+  {
+   "key": "embedding_model",
+   "value": "openrouter/openai/text-embedding-3-small",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_EMBEDDING_MODEL"
+  },
+  {
+   "key": "model_image",
+   "value": "openrouter/google/gemini-3-pro-image",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MODEL_IMAGE"
+  },
+  {
+   "key": "transcribe_model",
+   "value": "openai/gpt-4o-transcribe",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_TRANSCRIBE_MODEL"
+  },
+  {
+   "key": "model_voice",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MODEL_VOICE"
+  },
+  {
+   "key": "voice.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "voice.speech_model",
+   "value": "elevenlabs/eleven_flash_v2_5",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_VOICE__SPEECH_MODEL"
+  },
+  {
+   "key": "voice.transcribe_model",
+   "value": "deepgram/nova-3",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_VOICE__TRANSCRIBE_MODEL"
+  },
+  {
+   "key": "voice.max_minutes",
+   "value": "30",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__MAX_MINUTES"
+  },
+  {
+   "key": "voice.idle_minutes",
+   "value": "3",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__IDLE_MINUTES"
+  },
+  {
+   "key": "voice.opus_library",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__OPUS_LIBRARY"
+  },
+  {
+   "key": "voice.webrtc.udp_port",
+   "value": "3479",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_VOICE__WEBRTC__UDP_PORT",
+   "restartRequired": true
+  },
+  {
+   "key": "voice.webrtc.tcp_port",
+   "value": "3479",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_VOICE__WEBRTC__TCP_PORT",
+   "restartRequired": true
+  },
+  {
+   "key": "voice.webrtc.public_ips",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__WEBRTC__PUBLIC_IPS",
+   "restartRequired": true
+  },
+  {
+   "key": "voice.webrtc.ice_servers",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_VOICE__WEBRTC__ICE_SERVERS"
+  },
+  {
+   "key": "memory.in_prompt",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MEMORY__IN_PROMPT",
+   "type": "bool"
+  },
+  {
+   "key": "memory.collect",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MEMORY__COLLECT",
+   "type": "bool"
+  },
+  {
+   "key": "memory.infer",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MEMORY__INFER",
+   "type": "bool"
+  },
+  {
+   "key": "knowledge.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_KNOWLEDGE__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "knowledge.sync_interval",
+   "value": "15m",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_KNOWLEDGE__SYNC_INTERVAL"
+  },
+  {
+   "key": "knowledge.ocr",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_KNOWLEDGE__OCR",
+   "type": "bool"
+  },
+  {
+   "key": "changes.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CHANGES__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "changes.max_file_mb",
+   "value": "8",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CHANGES__MAX_FILE_MB"
+  },
+  {
+   "key": "changes.keep_days",
+   "value": "30",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CHANGES__KEEP_DAYS"
+  },
+  {
+   "key": "artifacts.max_mb",
+   "value": "2048",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_ARTIFACTS__MAX_MB"
+  },
+  {
+   "key": "filter.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_FILTER__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "filter.max_chars",
+   "value": "48000",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_FILTER__MAX_CHARS"
+  },
+  {
+   "key": "rules.approval_policy",
+   "value": "Reading anything is fine. Sending anything outside the studio asks a person.\n",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_RULES__APPROVAL_POLICY",
+   "type": "text"
+  },
+  {
+   "key": "rules.output_policy",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_RULES__OUTPUT_POLICY",
+   "type": "text"
+  },
+  {
+   "key": "audit.detail_days",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_AUDIT__DETAIL_DAYS"
+  },
+  {
+   "key": "audit.traffic_days",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_AUDIT__TRAFFIC_DAYS"
+  },
+  {
+   "key": "context.window",
+   "value": "128000",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CONTEXT__WINDOW"
+  },
+  {
+   "key": "context.compact_at",
+   "value": "0.8",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CONTEXT__COMPACT_AT"
+  },
+  {
+   "key": "runs.max_duration",
+   "value": "120m",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_RUNS__MAX_DURATION"
+  },
+  {
+   "key": "debug",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_DEBUG",
+   "type": "bool"
+  },
+  {
+   "key": "search.engine",
+   "value": "builtin",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_SEARCH__ENGINE"
+  },
+  {
+   "key": "reader.render",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_READER__RENDER",
+   "type": "bool"
+  },
+  {
+   "key": "reader.block_private",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_READER__BLOCK_PRIVATE",
+   "type": "bool"
+  },
+  {
+   "key": "reader.allow",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_READER__ALLOW"
+  },
+  {
+   "key": "reader.github_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_READER__GITHUB_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "http_addr",
+   "value": ":8080",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_HTTP_ADDR",
+   "restartRequired": true
+  },
+  {
+   "key": "public_url",
+   "value": "https://silo.harbor.example",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PUBLIC_URL"
+  },
+  {
+   "key": "cp_url",
+   "value": "http://silo:8080",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_CP_URL"
+  },
+  {
+   "key": "worker_addr",
+   "value": ":8081",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_WORKER_ADDR",
+   "restartRequired": true
+  },
+  {
+   "key": "cp_network",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CP_NETWORK"
+  },
+  {
+   "key": "data_dir",
+   "value": "/var/lib/silo/data",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_DATA_DIR",
+   "restartRequired": true
+  },
+  {
+   "key": "database_url",
+   "value": "postgres://silo:change-me@db:5432/silo?sslmode=disable",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_DATABASE_URL",
+   "secret": true,
+   "restartRequired": true
+  },
+  {
+   "key": "docker_host",
+   "value": "unix:///run/podman/podman.sock",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_DOCKER_HOST",
+   "restartRequired": true
+  },
+  {
+   "key": "bot_image",
+   "value": "ghcr.io/d-513/silo-bot:v1.0.0",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_BOT_IMAGE"
+  },
+  {
+   "key": "bot_limits.memory_mb",
+   "value": "8192",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_BOT_LIMITS__MEMORY_MB"
+  },
+  {
+   "key": "bot_limits.pids",
+   "value": "4096",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_BOT_LIMITS__PIDS"
+  },
+  {
+   "key": "mcp_stdio_image",
+   "value": "ghcr.io/d-513/silo-mcp-stdio:v1.0.0",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MCP_STDIO_IMAGE"
+  },
+  {
+   "key": "images.pull",
+   "value": "missing",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_IMAGES__PULL"
+  },
+  {
+   "key": "drives.image",
+   "value": "ghcr.io/d-513/silo-drive:v1.0.0",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_DRIVES__IMAGE"
+  },
+  {
+   "key": "drives.mount_root",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_DRIVES__MOUNT_ROOT"
+  },
+  {
+   "key": "drives.cache_max_size",
+   "value": "10G",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_DRIVES__CACHE_MAX_SIZE"
+  },
+  {
+   "key": "egress.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "egress.image",
+   "value": "ghcr.io/d-513/silo-egress:v1.0.0",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__IMAGE"
+  },
+  {
+   "key": "egress.subnet_pool",
+   "value": "10.213.0.0/16",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__SUBNET_POOL"
+  },
+  {
+   "key": "egress.block",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__BLOCK"
+  },
+  {
+   "key": "egress.trust",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__TRUST"
+  },
+  {
+   "key": "egress.pass",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__PASS"
+  },
+  {
+   "key": "egress.feeds",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__FEEDS"
+  },
+  {
+   "key": "egress.dns",
+   "value": "1.1.1.1, 9.9.9.9",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_EGRESS__DNS"
+  },
+  {
+   "key": "caddy.admin",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__ADMIN"
+  },
+  {
+   "key": "caddy.upstream",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__UPSTREAM"
+  },
+  {
+   "key": "caddy.mode",
+   "value": "auto",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__MODE"
+  },
+  {
+   "key": "caddy.email",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__EMAIL"
+  },
+  {
+   "key": "caddy.dns_provider",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS_PROVIDER"
+  },
+  {
+   "key": "content.host",
+   "value": "harbor-content.example",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_CONTENT__HOST"
+  },
+  {
+   "key": "content.scheme",
+   "value": "https",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_CONTENT__SCHEME"
+  },
+  {
+   "key": "tunnels.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_TUNNELS__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "mail.enabled",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAIL__ENABLED",
+   "type": "bool"
+  },
+  {
+   "key": "mail.domain",
+   "value": "bots.harbor.example",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MAIL__DOMAIN"
+  },
+  {
+   "key": "mail.addr",
+   "value": ":2525",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_MAIL__ADDR"
+  },
+  {
+   "key": "mail.max_size_mb",
+   "value": "10",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAIL__MAX_SIZE_MB"
+  },
+  {
+   "key": "mail.tls_cert",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAIL__TLS_CERT"
+  },
+  {
+   "key": "mail.tls_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAIL__TLS_KEY"
+  },
+  {
+   "key": "outbound.block_private",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OUTBOUND__BLOCK_PRIVATE",
+   "type": "bool"
+  },
+  {
+   "key": "outbound.allow",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OUTBOUND__ALLOW"
+  },
+  {
+   "key": "auth.password",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_AUTH__PASSWORD",
+   "type": "bool"
+  },
+  {
+   "key": "auth.trusted_proxies",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_AUTH__TRUSTED_PROXIES"
+  },
+  {
+   "key": "auth.host_cookie",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_AUTH__HOST_COOKIE",
+   "type": "bool"
+  },
+  {
+   "key": "oidc.issuer",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__ISSUER"
+  },
+  {
+   "key": "oidc.client_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__CLIENT_ID"
+  },
+  {
+   "key": "oidc.client_secret",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__CLIENT_SECRET",
+   "secret": true
+  },
+  {
+   "key": "oidc.scopes",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__SCOPES"
+  },
+  {
+   "key": "oidc.label",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__LABEL"
+  },
+  {
+   "key": "oidc.auto_create",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__AUTO_CREATE",
+   "type": "bool"
+  },
+  {
+   "key": "oidc.allowed_domains",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__ALLOWED_DOMAINS"
+  },
+  {
+   "key": "oidc.groups_claim",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__GROUPS_CLAIM"
+  },
+  {
+   "key": "oidc.admin_group",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__ADMIN_GROUP"
+  },
+  {
+   "key": "bootstrap.email",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_BOOTSTRAP__EMAIL",
+   "restartRequired": true
+  },
+  {
+   "key": "bootstrap.password",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_BOOTSTRAP__PASSWORD",
+   "secret": true,
+   "restartRequired": true
+  },
+  {
+   "key": "search.builtin.sources",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_SEARCH__BUILTIN__SOURCES"
+  },
+  {
+   "key": "search.builtin.marginalia_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_SEARCH__BUILTIN__MARGINALIA_KEY",
+   "secret": true
+  },
+  {
+   "key": "search.brave.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_SEARCH__BRAVE__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "search.exa.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_SEARCH__EXA__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "search.searxng.url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_SEARCH__SEARXNG__URL"
+  },
+  {
+   "key": "providers.openrouter.api_key",
+   "value": "sk-or-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__OPENROUTER__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.openrouter.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__OPENROUTER__BASE_URL"
+  },
+  {
+   "key": "providers.openrouter.ignore",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__OPENROUTER__IGNORE"
+  },
+  {
+   "key": "providers.openrouter.cache",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__OPENROUTER__CACHE",
+   "type": "bool"
+  },
+  {
+   "key": "providers.openrouter.cache_ttl",
+   "value": "1h",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__OPENROUTER__CACHE_TTL",
+   "type": "select"
+  },
+  {
+   "key": "providers.openai.api_key",
+   "value": "sk-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__OPENAI__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.openai.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__OPENAI__BASE_URL"
+  },
+  {
+   "key": "providers.openai.cache",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__OPENAI__CACHE",
+   "type": "bool"
+  },
+  {
+   "key": "providers.anthropic.api_key",
+   "value": "sk-ant-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__ANTHROPIC__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.anthropic.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ANTHROPIC__BASE_URL"
+  },
+  {
+   "key": "providers.anthropic.max_tokens",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ANTHROPIC__MAX_TOKENS"
+  },
+  {
+   "key": "providers.anthropic.cache",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ANTHROPIC__CACHE",
+   "type": "bool"
+  },
+  {
+   "key": "providers.anthropic.cache_ttl",
+   "value": "1h",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__ANTHROPIC__CACHE_TTL",
+   "type": "select"
+  },
+  {
+   "key": "providers.claude.binary",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CLAUDE__BINARY"
+  },
+  {
+   "key": "providers.claude.dir",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CLAUDE__DIR"
+  },
+  {
+   "key": "providers.claude.oauth_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CLAUDE__OAUTH_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "providers.chatgpt.dir",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CHATGPT__DIR"
+  },
+  {
+   "key": "providers.chatgpt.cache",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CHATGPT__CACHE",
+   "type": "bool"
+  },
+  {
+   "key": "providers.local.base_url",
+   "value": "http://inference.harbor.example:8000/v1",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__LOCAL__BASE_URL"
+  },
+  {
+   "key": "providers.local.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__LOCAL__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.local.realtime",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__LOCAL__REALTIME"
+  },
+  {
+   "key": "providers.typesafe.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__TYPESAFE__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.typesafe.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__TYPESAFE__BASE_URL"
+  },
+  {
+   "key": "providers.groq.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__GROQ__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.groq.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__GROQ__BASE_URL"
+  },
+  {
+   "key": "providers.cerebras.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CEREBRAS__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.cerebras.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CEREBRAS__BASE_URL"
+  },
+  {
+   "key": "providers.deepgram.api_key",
+   "value": "dg-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__DEEPGRAM__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.deepgram.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__DEEPGRAM__BASE_URL"
+  },
+  {
+   "key": "providers.elevenlabs.api_key",
+   "value": "el-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__ELEVENLABS__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.elevenlabs.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ELEVENLABS__BASE_URL"
+  },
+  {
+   "key": "providers.cartesia.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CARTESIA__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.cartesia.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__CARTESIA__BASE_URL"
+  },
+  {
+   "key": "providers.inworld.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__INWORLD__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.inworld.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__INWORLD__BASE_URL"
+  },
+  {
+   "key": "providers.soniox.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__SONIOX__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.soniox.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__SONIOX__BASE_URL"
+  },
+  {
+   "key": "providers.assemblyai.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ASSEMBLYAI__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.assemblyai.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__ASSEMBLYAI__BASE_URL"
+  },
+  {
+   "key": "providers.fal.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__FAL__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.fal.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__FAL__BASE_URL"
+  },
+  {
+   "key": "providers.replicate.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__REPLICATE__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.replicate.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__REPLICATE__BASE_URL"
+  },
+  {
+   "key": "providers.bfl.api_key",
+   "value": "bfl-demo",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_PROVIDERS__BFL__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.bfl.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__BFL__BASE_URL"
+  },
+  {
+   "key": "providers.stability.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__STABILITY__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.stability.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__STABILITY__BASE_URL"
+  },
+  {
+   "key": "providers.google.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__GOOGLE__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.google.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__GOOGLE__BASE_URL"
+  },
+  {
+   "key": "providers.xai.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__XAI__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "providers.xai.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__XAI__BASE_URL"
+  },
+  {
+   "key": "caddy.dns.cloudflare.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__CLOUDFLARE__API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.cloudflare.zone_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__CLOUDFLARE__ZONE_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.route53.access_key_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__ROUTE53__ACCESS_KEY_ID"
+  },
+  {
+   "key": "caddy.dns.route53.secret_access_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__ROUTE53__SECRET_ACCESS_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.route53.region",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__ROUTE53__REGION"
+  },
+  {
+   "key": "caddy.dns.route53.hosted_zone_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__ROUTE53__HOSTED_ZONE_ID"
+  },
+  {
+   "key": "caddy.dns.azure.tenant_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__AZURE__TENANT_ID"
+  },
+  {
+   "key": "caddy.dns.azure.client_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__AZURE__CLIENT_ID"
+  },
+  {
+   "key": "caddy.dns.azure.client_secret",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__AZURE__CLIENT_SECRET",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.azure.subscription_id",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__AZURE__SUBSCRIPTION_ID"
+  },
+  {
+   "key": "caddy.dns.azure.resource_group_name",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__AZURE__RESOURCE_GROUP_NAME"
+  },
+  {
+   "key": "caddy.dns.bunny.access_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__BUNNY__ACCESS_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.desec.token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__DESEC__TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.digitalocean.auth_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__DIGITALOCEAN__AUTH_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.duckdns.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__DUCKDNS__API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.duckdns.override_domain",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__DUCKDNS__OVERRIDE_DOMAIN"
+  },
+  {
+   "key": "caddy.dns.gandi.bearer_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__GANDI__BEARER_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.godaddy.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__GODADDY__API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.hetzner.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__HETZNER__API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.ionos.auth_api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__IONOS__AUTH_API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.linode.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__LINODE__API_TOKEN",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.namecheap.user",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NAMECHEAP__USER"
+  },
+  {
+   "key": "caddy.dns.namecheap.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NAMECHEAP__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.namecheap.client_ip",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NAMECHEAP__CLIENT_IP"
+  },
+  {
+   "key": "caddy.dns.netcup.customer_number",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NETCUP__CUSTOMER_NUMBER"
+  },
+  {
+   "key": "caddy.dns.netcup.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NETCUP__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.netcup.api_password",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__NETCUP__API_PASSWORD",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.ovh.endpoint",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__OVH__ENDPOINT"
+  },
+  {
+   "key": "caddy.dns.ovh.application_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__OVH__APPLICATION_KEY"
+  },
+  {
+   "key": "caddy.dns.ovh.application_secret",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__OVH__APPLICATION_SECRET",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.ovh.consumer_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__OVH__CONSUMER_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.porkbun.api_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__PORKBUN__API_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.porkbun.api_secret_key",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__PORKBUN__API_SECRET_KEY",
+   "secret": true
+  },
+  {
+   "key": "caddy.dns.vultr.api_token",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS__VULTR__API_TOKEN",
+   "secret": true
+  }
+ ],
+ "yaml": "# The silo.yaml of the demo's installation (Harbor Studio). The demo's Admin\n# pages show what the real control plane answers when it runs with this file:\n# `make demo-data` starts one and writes its answers to answers/. Every key and\n# secret here is made up.\n\n# ── Server ───────────────────────────────────────────────────────────────\npublic_url: https://silo.harbor.example\nhttp_addr: \":8080\"\nworker_addr: \":8081\"\ndata_dir: /var/lib/silo/data\ndatabase_url: postgres://silo:change-me@db:5432/silo?sslmode=disable\ndocker_host: unix:///run/podman/podman.sock\ncp_url: http://silo:8080\nbot_limits:\n  memory_mb: 8192\n  pids: 4096\n\n# ── Models ───────────────────────────────────────────────────────────────\nmodels:\n  - claude/claude-opus-5-5\n  - openai/gpt-6.2-astra\n  - anthropic/claude-sonnet-5-5\n  - openrouter/deepseek/deepseek-v4.1-flash\n  - local/inkling-2-mini\ndecision_models:\n  - openrouter/typesafe/jev-1.13\ntranscription_models:\n  - openai/gpt-4o-transcribe\n  - deepgram/nova-3\nspeech_models:\n  - elevenlabs/eleven_flash_v2_5\nembedding_models:\n  - openrouter/openai/text-embedding-3-small\nimage_models:\n  - openrouter/google/gemini-3-pro-image\n  - bfl/flux-3-image\n\nmodel: claude/claude-opus-5-5\nmodel_title: openrouter/deepseek/deepseek-v4.1-flash\nmodel_subagent: anthropic/claude-sonnet-5-5\nmodel_memory: openrouter/deepseek/deepseek-v4.1-flash\nmodel_approval: openrouter/typesafe/jev-1.13\nmodel_filter: openrouter/typesafe/jev-1.13\nmodel_decision: openrouter/typesafe/jev-1.13\nmodel_image: openrouter/google/gemini-3-pro-image\nembedding_model: openrouter/openai/text-embedding-3-small\ntranscribe_model: openai/gpt-4o-transcribe\n\nproviders:\n  openrouter:\n    api_key: sk-or-demo\n    cache_ttl: 1h\n  openai:\n    api_key: sk-demo\n  anthropic:\n    api_key: sk-ant-demo\n    cache_ttl: 1h\n  local:\n    base_url: http://inference.harbor.example:8000/v1\n  deepgram:\n    api_key: dg-demo\n  elevenlabs:\n    api_key: el-demo\n  bfl:\n    api_key: bfl-demo\n\n# ── Search ───────────────────────────────────────────────────────────────\nsearch:\n  engine: builtin\n\n# ── Voice & calls ────────────────────────────────────────────────────────\nvoice:\n  transcribe_model: deepgram/nova-3\n  speech_model: elevenlabs/eleven_flash_v2_5\n  webrtc:\n    udp_port: 3479\n    tcp_port: 3479\n\n# ── Rules ────────────────────────────────────────────────────────────────\nrules:\n  approval_policy: |\n    Reading anything is fine. Sending anything outside the studio asks a person.\n\n# ── Connector options ────────────────────────────────────────────────────\nconnector_vars:\n  LIGHTPANDA_URL: http://lightpanda:9223\nautoenable_connectors: [lightpanda]\n\n# ── Drives ───────────────────────────────────────────────────────────────\ndrives:\n  providers:\n    gdrive:\n      client_id: 1234.apps.googleusercontent.com\n      client_secret: GOCSPX-demo\n    onedrive:\n      client_id: 00000000-0000-0000-0000-000000000000\n      client_secret: demo\n    dropbox:\n      client_id: harbor-studio\n      client_secret: demo\n    box:\n      client_id: harbor-studio\n      client_secret: demo\n    pcloud:\n      client_id: harbor-studio\n      client_secret: demo\n\n# ── Tunnels & apps ───────────────────────────────────────────────────────\ncontent:\n  host: harbor-content.example\n  scheme: https\n\n# ── Mail ─────────────────────────────────────────────────────────────────\nmail:\n  domain: bots.harbor.example\n  addr: \":2525\"\n\n# ── Network ──────────────────────────────────────────────────────────────\negress:\n  dns: 1.1.1.1, 9.9.9.9\n",
+ "yamlPath": "/etc/silo/silo.yaml",
+ "searchEngines": [
+  {
+   "id": "builtin",
+   "name": "Built-in Scraper",
+   "description": "Asks several search engines at once and merges what they return. No API key.",
+   "fields": [
+    {
+     "key": "sources",
+     "label": "Sources",
+     "description": "Comma-separated sources to ask; empty asks duckduckgo, yahoo, seznam, wikipedia, marginalia. Naming sources asks only those, which is also how to try brave, mojeek, startpage: they answer most addresses with a script challenge."
+    },
+    {
+     "key": "marginalia_key",
+     "label": "Marginalia API key",
+     "description": "Adds Marginalia, an index of the small, text-heavy web (English only), as a source. A key is free for non-commercial use (CC-BY-NC-SA results): about.marginalia-search.com/article/api.",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "brave",
+   "name": "Brave Search",
+   "description": "Brave's own Search API: an independent index of the whole web. Needs an API key (brave.com/search/api); the plan's quota is spent per search.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Your Brave Search API subscription token.",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "exa",
+   "name": "Exa",
+   "description": "Exa's neural search API: finds pages by meaning and returns the passages that answer the query. Needs an API key (dashboard.exa.ai); each search is billed to the account.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Your Exa API key.",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "searxng",
+   "name": "SearXNG",
+   "description": "Your own SearXNG instance: a self-hosted metasearch over many engines, with no key. Its settings.yml must list `json` under search.formats, and its limiter must let the control plane through.",
+   "fields": [
+    {
+     "key": "url",
+     "label": "Address",
+     "description": "The instance's root address, e.g. http://searxng:8080."
+    }
+   ]
+  }
+ ],
+ "providers": [
+  {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "description": "OpenAI-compatible gateway to many models, decision models included (Jev, Clef and others through its Decisions API). Most upstreams cache a stable prefix on their own; Claude is cached only when the request marks it, which prompt caching does.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "OpenRouter API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    },
+    {
+     "key": "ignore",
+     "label": "Skip upstreams",
+     "description": "Comma list of upstream hosts OpenRouter must not route to. Default DeepInfra (it buffers tool arguments, so code does not stream); none routes anywhere."
+    },
+    {
+     "key": "cache",
+     "label": "Prompt caching",
+     "type": "bool",
+     "description": "Mark Claude prompts with cache_control and send prompt_cache_key so a conversation stays on the upstream that holds its cache."
+    },
+    {
+     "key": "cache_ttl",
+     "label": "Cache TTL",
+     "type": "select",
+     "description": "Claude cache lifetime. Default 5m; 1h costs more to write and survives a pause between messages."
+    }
+   ],
+   "supportsCache": true,
+   "cacheTtls": [
+    "5m",
+    "1h"
+   ],
+   "kinds": [
+    "text",
+    "decision",
+    "transcription",
+    "speech",
+    "embedding",
+    "image"
+   ]
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "description": "OpenAI's API. Automatic prefix caching; prompt_cache_key improves routing.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "OpenAI API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL (proxies/self-hosted)."
+    },
+    {
+     "key": "cache",
+     "label": "Prompt caching",
+     "type": "bool",
+     "description": "Send prompt_cache_key so cached prefixes route consistently."
+    }
+   ],
+   "supportsCache": true,
+   "kinds": [
+    "text",
+    "transcription",
+    "speech",
+    "embedding",
+    "image"
+   ],
+   "liveKinds": [
+    "transcription"
+   ]
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "description": "Anthropic's native Messages API. Explicit cache_control prompt-cache breakpoints.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Anthropic API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    },
+    {
+     "key": "max_tokens",
+     "label": "Max output tokens",
+     "description": "Per-response output cap. Default 8192."
+    },
+    {
+     "key": "cache",
+     "label": "Prompt caching",
+     "type": "bool",
+     "description": "Add cache_control breakpoints to the system prompt and tools."
+    },
+    {
+     "key": "cache_ttl",
+     "label": "Cache TTL",
+     "type": "select",
+     "description": "Cache lifetime. Default 5m."
+    }
+   ],
+   "supportsCache": true,
+   "cacheTtls": [
+    "5m",
+    "1h"
+   ],
+   "kinds": [
+    "text"
+   ]
+  },
+  {
+   "id": "claude",
+   "name": "Claude Agent",
+   "description": "Claude on a Claude subscription, through the official Claude Code program on this server. It runs with Silo's prompt and only Silo's tools; you sign in instead of pasting a key.",
+   "fields": [
+    {
+     "key": "binary",
+     "label": "Claude Code program",
+     "description": "Path of a claude binary of your own. Empty: the copy installed above, else claude on the server's PATH."
+    },
+    {
+     "key": "dir",
+     "label": "Directory",
+     "description": "Where the sign-in and Claude Code's sessions are kept. Empty: claude under Silo's data directory."
+    },
+    {
+     "key": "oauth_token",
+     "label": "Long-lived token",
+     "description": "A token from claude setup-token (a year). Create one below, or paste one made elsewhere. Set, it is used instead of the sign-in.",
+     "secret": true
+    }
+   ],
+   "kinds": [
+    "text"
+   ],
+   "signIn": true,
+   "warning": "For your own use only. This runs Claude on a Claude subscription, and Anthropic does not allow a subscription sign-in or its rate limits to be offered in a product for other people. Use it on an instance only you use, for work you start yourself: not with several people on it, and not for Bots that act unattended (automations, a Heartbeat, channels that answer by themselves). For those, use the Anthropic provider with an API key. Also know that Claude Code tells the model the signed-in account's email address and this server's operating system and working directory, so a Bot on this provider can read them.",
+   "program": true
+  },
+  {
+   "id": "chatgpt",
+   "name": "ChatGPT plan",
+   "description": "OpenAI's models on a ChatGPT Plus or Pro plan, through Sign in with ChatGPT and OpenAI's public API: you sign in instead of pasting a key, and use counts against the plan, not an API bill. Text models only.",
+   "fields": [
+    {
+     "key": "dir",
+     "label": "Directory",
+     "description": "Where the sign-in is kept. Empty: chatgpt under Silo's data directory."
+    },
+    {
+     "key": "cache",
+     "label": "Prompt caching",
+     "type": "bool",
+     "description": "Send prompt_cache_key so a conversation's cached prefix routes consistently."
+    }
+   ],
+   "kinds": [
+    "text"
+   ],
+   "signIn": true,
+   "warning": "OpenAI offers ChatGPT plan use to open-source and locally hosted apps; a paid or remotely hosted service needs its approval first. Silo is open source and runs on your own server, not as a service. The plan is the signed-in account's: everyone on this instance and every Bot that works unattended (automations, a Heartbeat, channels) spends it. On Plus the five-hour limit is shared with every other app on the plan. See and cap Silo's share in ChatGPT → Settings → Usage."
+  },
+  {
+   "id": "local",
+   "name": "Local",
+   "description": "Any self-hosted OpenAI-compatible server (LocalAI, Ollama, vLLM, Speaches, whisper.cpp). Silo only connects; it does not run models.",
+   "fields": [
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "The server's OpenAI-compatible root, e.g. http://localai:8080/v1."
+    },
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Optional; only if the server checks one.",
+     "secret": true
+    },
+    {
+     "key": "realtime",
+     "label": "Live transcription",
+     "description": "Whether the server transcribes live over the Realtime API, and in which form: openai (LocalAI, and other servers that follow OpenAI's current API) or speaches (Speaches). Empty: one request per turn."
+    }
+   ],
+   "kinds": [
+    "text",
+    "transcription",
+    "speech",
+    "embedding",
+    "image"
+   ],
+   "liveKinds": [
+    "transcription"
+   ]
+  },
+  {
+   "id": "typesafe",
+   "name": "TypeSafe",
+   "description": "TypeSafe's System One API: Jev, a decision model. It answers typed questions (yes or no, a choice, a score) with probabilities in well under a second and writes no text, so it has no chat models.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "TypeSafe API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "decision"
+   ]
+  },
+  {
+   "id": "groq",
+   "name": "Groq",
+   "description": "Open models on Groq's fast inference: a talker for calls that answers in a fraction of a second (gpt-oss, Llama, Qwen), and Whisper transcription.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Groq API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "text",
+    "transcription"
+   ]
+  },
+  {
+   "id": "cerebras",
+   "name": "Cerebras",
+   "description": "Open models on Cerebras' fast inference (gpt-oss, Qwen): a talker for calls with a very short time to the first word.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Cerebras API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "text"
+   ]
+  },
+  {
+   "id": "deepgram",
+   "name": "Deepgram",
+   "description": "Speech recognition that streams (Nova-3, and Flux, which also judges when you have finished speaking) and Aura voices. An Aura model is one voice: aura-2-thalia-en. No Polish voices.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Deepgram API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "transcription",
+    "speech"
+   ],
+   "liveKinds": [
+    "transcription",
+    "speech"
+   ]
+  },
+  {
+   "id": "elevenlabs",
+   "name": "ElevenLabs",
+   "description": "Voices that stay connected for a call with word timings (Flash v2.5, many languages including Polish), and Scribe transcription: files with scribe_v2, live with scribe_v2_realtime.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "ElevenLabs API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "transcription",
+    "speech"
+   ],
+   "liveKinds": [
+    "transcription",
+    "speech"
+   ]
+  },
+  {
+   "id": "cartesia",
+   "name": "Cartesia",
+   "description": "Sonic voices that stay connected for a call, with word timings, and Ink live transcription.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Cartesia API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "transcription",
+    "speech"
+   ],
+   "liveKinds": [
+    "transcription",
+    "speech"
+   ]
+  },
+  {
+   "id": "inworld",
+   "name": "Inworld",
+   "description": "TTS 2 voices that stay connected for a call, with word timings; Flash is among the fastest to the first sound.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "The Base64 key the Inworld Portal shows, as it is.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "speech"
+   ],
+   "liveKinds": [
+    "speech"
+   ]
+  },
+  {
+   "id": "soniox",
+   "name": "Soniox",
+   "description": "Live transcription in 60+ languages with code-switching (strong Polish), which also judges when you have finished speaking.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Soniox API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "transcription"
+   ],
+   "liveKinds": [
+    "transcription"
+   ]
+  },
+  {
+   "id": "assemblyai",
+   "name": "AssemblyAI",
+   "description": "Universal streaming transcription that judges when you have finished speaking, and files in one request.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "AssemblyAI API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "transcription"
+   ],
+   "liveKinds": [
+    "transcription"
+   ]
+  },
+  {
+   "id": "fal",
+   "name": "fal",
+   "description": "Hundreds of image models behind one key (FLUX, Nano Banana, Seedream, Ideogram, GPT Image and more), each named by its endpoint: fal-ai/flux-2-pro. Models differ in what they take: an editing endpoint (…/edit) is the one that takes input images.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "fal API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "replicate",
+   "name": "Replicate",
+   "description": "Image models run by Replicate, named owner/name: black-forest-labs/flux-2-pro, google/nano-banana-2. Each model's own input schema is read to learn what it takes.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API token",
+     "description": "Replicate API token.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl",
+   "name": "Black Forest Labs",
+   "description": "FLUX from its maker: FLUX 3 and FLUX.2 make and edit images (up to 8 or 10 input images), Kontext edits. One image per request, so several are made side by side.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Black Forest Labs API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability",
+   "name": "Stability AI",
+   "description": "Stable Image: ultra, core and the Stable Diffusion 3.5 models. ultra and SD3.5 can start from one input image.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Stability AI API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "google",
+   "name": "Google",
+   "description": "The Gemini API's image models (Nano Banana): they make images, edit them and combine up to 14 input images, and are good with text in a picture. Images only here; Gemini's text models are reached through OpenRouter.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "Gemini API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai",
+   "name": "xAI",
+   "description": "Grok Imagine image models; an edit takes one input image. Images only here.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "description": "xAI API key.",
+     "secret": true
+    },
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "Override the API base URL."
+    }
+   ],
+   "kinds": [
+    "image"
+   ]
+  }
+ ],
+ "models": [
+  {
+   "id": "claude/claude-opus-5-5",
+   "provider": "claude",
+   "label": "Claude Agent · claude-opus-5-5",
+   "kind": "text"
+  },
+  {
+   "id": "openai/gpt-6.2-astra",
+   "provider": "openai",
+   "label": "OpenAI · gpt-6.2-astra",
+   "kind": "text"
+  },
+  {
+   "id": "anthropic/claude-sonnet-5-5",
+   "provider": "anthropic",
+   "label": "Anthropic · claude-sonnet-5-5",
+   "kind": "text"
+  },
+  {
+   "id": "openrouter/deepseek/deepseek-v4.1-flash",
+   "provider": "openrouter",
+   "label": "OpenRouter · deepseek/deepseek-v4.1-flash",
+   "kind": "text"
+  },
+  {
+   "id": "local/inkling-2-mini",
+   "provider": "local",
+   "label": "Local · inkling-2-mini",
+   "kind": "text"
+  }
+ ],
+ "defaultModel": "claude/claude-opus-5-5",
+ "titleModel": "openrouter/deepseek/deepseek-v4.1-flash",
+ "connectorVars": [
+  {
+   "name": "LIGHTPANDA_URL",
+   "value": "http://lightpanda:9223",
+   "source": "CONFIG_SOURCE_YAML",
+   "envName": "SILO_CONNECTOR_VARS__LIGHTPANDA_URL"
+  }
+ ],
+ "contentHost": "harbor-content.example",
+ "autoenableConnectors": {
+  "identifiers": [
+   "lightpanda"
+  ],
+  "source": "CONFIG_SOURCE_YAML",
+  "envName": "SILO_AUTOENABLE_CONNECTORS"
+ },
+ "oidcRedirectUrl": "https://silo.harbor.example/auth/oidc/callback",
+ "decisionModels": [
+  {
+   "id": "openrouter/typesafe/jev-1.13",
+   "provider": "openrouter",
+   "label": "OpenRouter · typesafe/jev-1.13",
+   "kind": "decision"
+  }
+ ],
+ "allowed": [
+  {
+   "kind": "text",
+   "models": [
+    {
+     "id": "claude/claude-opus-5-5",
+     "provider": "claude",
+     "label": "Claude Agent · claude-opus-5-5",
+     "kind": "text"
+    },
+    {
+     "id": "openai/gpt-6.2-astra",
+     "provider": "openai",
+     "label": "OpenAI · gpt-6.2-astra",
+     "kind": "text"
+    },
+    {
+     "id": "anthropic/claude-sonnet-5-5",
+     "provider": "anthropic",
+     "label": "Anthropic · claude-sonnet-5-5",
+     "kind": "text"
+    },
+    {
+     "id": "openrouter/deepseek/deepseek-v4.1-flash",
+     "provider": "openrouter",
+     "label": "OpenRouter · deepseek/deepseek-v4.1-flash",
+     "kind": "text"
+    },
+    {
+     "id": "local/inkling-2-mini",
+     "provider": "local",
+     "label": "Local · inkling-2-mini",
+     "kind": "text"
+    }
+   ],
+   "listed": [
+    "claude/claude-opus-5-5",
+    "openai/gpt-6.2-astra",
+    "anthropic/claude-sonnet-5-5",
+    "openrouter/deepseek/deepseek-v4.1-flash",
+    "local/inkling-2-mini"
+   ]
+  },
+  {
+   "kind": "decision",
+   "models": [
+    {
+     "id": "openrouter/typesafe/jev-1.13",
+     "provider": "openrouter",
+     "label": "OpenRouter · typesafe/jev-1.13",
+     "kind": "decision"
+    }
+   ],
+   "listed": [
+    "openrouter/typesafe/jev-1.13"
+   ]
+  },
+  {
+   "kind": "transcription",
+   "models": [
+    {
+     "id": "openai/gpt-4o-transcribe",
+     "provider": "openai",
+     "label": "OpenAI · gpt-4o-transcribe",
+     "kind": "transcription",
+     "live": true
+    },
+    {
+     "id": "deepgram/nova-3",
+     "provider": "deepgram",
+     "label": "Deepgram · nova-3",
+     "kind": "transcription",
+     "live": true
+    }
+   ],
+   "listed": [
+    "openai/gpt-4o-transcribe",
+    "deepgram/nova-3"
+   ]
+  },
+  {
+   "kind": "speech",
+   "models": [
+    {
+     "id": "elevenlabs/eleven_flash_v2_5",
+     "provider": "elevenlabs",
+     "label": "ElevenLabs · eleven_flash_v2_5",
+     "kind": "speech",
+     "live": true,
+     "words": true
+    }
+   ],
+   "listed": [
+    "elevenlabs/eleven_flash_v2_5"
+   ]
+  },
+  {
+   "kind": "embedding",
+   "models": [
+    {
+     "id": "openrouter/openai/text-embedding-3-small",
+     "provider": "openrouter",
+     "label": "OpenRouter · openai/text-embedding-3-small",
+     "kind": "embedding"
+    }
+   ],
+   "listed": [
+    "openrouter/openai/text-embedding-3-small"
+   ]
+  },
+  {
+   "kind": "image",
+   "models": [
+    {
+     "id": "openrouter/google/gemini-3-pro-image",
+     "provider": "openrouter",
+     "label": "OpenRouter · google/gemini-3-pro-image",
+     "kind": "image"
+    },
+    {
+     "id": "bfl/flux-3-image",
+     "provider": "bfl",
+     "label": "Black Forest Labs · flux-3-image",
+     "kind": "image"
+    }
+   ],
+   "listed": [
+    "openrouter/google/gemini-3-pro-image",
+    "bfl/flux-3-image"
+   ]
+  }
+ ],
+ "dnsProviders": [
+  {
+   "id": "cloudflare",
+   "name": "Cloudflare",
+   "description": "An API token with Zone → DNS → Edit, limited to the zone Silo's names are in.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "API token",
+     "description": "Zone → DNS → Edit.",
+     "secret": true
+    },
+    {
+     "key": "zone_token",
+     "label": "Zone token",
+     "description": "Optional: a separate Zone → Zone → Read token, when the API token is limited to one zone and cannot list zones.",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "route53",
+   "name": "Amazon Route 53",
+   "description": "An IAM user or role allowed route53:ChangeResourceRecordSets and route53:ListHostedZonesByName.",
+   "fields": [
+    {
+     "key": "access_key_id",
+     "label": "Access key ID"
+    },
+    {
+     "key": "secret_access_key",
+     "label": "Secret access key",
+     "secret": true
+    },
+    {
+     "key": "region",
+     "label": "Region",
+     "description": "us-east-1 unless your account says otherwise."
+    },
+    {
+     "key": "hosted_zone_id",
+     "label": "Hosted zone ID",
+     "description": "Optional: the zone, when Route 53 cannot find it by name."
+    }
+   ]
+  },
+  {
+   "id": "azure",
+   "name": "Azure DNS",
+   "description": "A service principal with DNS Zone Contributor on the zone.",
+   "fields": [
+    {
+     "key": "tenant_id",
+     "label": "Tenant ID"
+    },
+    {
+     "key": "client_id",
+     "label": "Client ID"
+    },
+    {
+     "key": "client_secret",
+     "label": "Client secret",
+     "secret": true
+    },
+    {
+     "key": "subscription_id",
+     "label": "Subscription ID"
+    },
+    {
+     "key": "resource_group_name",
+     "label": "Resource group",
+     "description": "The resource group the DNS zone is in."
+    }
+   ]
+  },
+  {
+   "id": "bunny",
+   "name": "Bunny DNS",
+   "description": "Your account's API key.",
+   "fields": [
+    {
+     "key": "access_key",
+     "label": "API key",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "desec",
+   "name": "deSEC",
+   "description": "A token from your deSEC account.",
+   "fields": [
+    {
+     "key": "token",
+     "label": "Token",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "digitalocean",
+   "name": "DigitalOcean",
+   "description": "A personal access token with the domain scopes.",
+   "fields": [
+    {
+     "key": "auth_token",
+     "label": "Access token",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "duckdns",
+   "name": "Duck DNS",
+   "description": "Your Duck DNS token. Duck DNS has no wildcards of its own: use a name under your duckdns.org one.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "Token",
+     "secret": true
+    },
+    {
+     "key": "override_domain",
+     "label": "Override domain",
+     "description": "Optional: your duckdns.org name, when the challenge is for a name that points to it by CNAME."
+    }
+   ]
+  },
+  {
+   "id": "gandi",
+   "name": "Gandi",
+   "description": "A personal access token with the Manage domain name technical configurations permission.",
+   "fields": [
+    {
+     "key": "bearer_token",
+     "label": "Personal access token",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "godaddy",
+   "name": "GoDaddy",
+   "description": "A production API key and secret, written key:secret.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "Key and secret",
+     "description": "key:secret",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "hetzner",
+   "name": "Hetzner",
+   "description": "A token of the Hetzner Console (Cloud) API with read and write on the project holding the zone.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "API token",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "ionos",
+   "name": "IONOS",
+   "description": "An API key, written prefix.secret.",
+   "fields": [
+    {
+     "key": "auth_api_token",
+     "label": "API key",
+     "description": "prefix.secret",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "linode",
+   "name": "Linode (Akamai)",
+   "description": "A personal access token with Domains read/write.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "Access token",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "namecheap",
+   "name": "Namecheap",
+   "description": "API access must be on for the account, with this machine's public address allowed.",
+   "fields": [
+    {
+     "key": "user",
+     "label": "User name"
+    },
+    {
+     "key": "api_key",
+     "label": "API key",
+     "secret": true
+    },
+    {
+     "key": "client_ip",
+     "label": "Public address",
+     "description": "Optional: the allowed address, when it cannot be found by itself."
+    }
+   ]
+  },
+  {
+   "id": "netcup",
+   "name": "netcup",
+   "description": "The customer number, an API key and the API password from the customer control panel.",
+   "fields": [
+    {
+     "key": "customer_number",
+     "label": "Customer number"
+    },
+    {
+     "key": "api_key",
+     "label": "API key",
+     "secret": true
+    },
+    {
+     "key": "api_password",
+     "label": "API password",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "ovh",
+   "name": "OVHcloud",
+   "description": "An application key, its secret and a consumer key allowed GET, POST, PUT and DELETE on /domain/zone/*.",
+   "fields": [
+    {
+     "key": "endpoint",
+     "label": "Endpoint",
+     "description": "ovh-eu, ovh-ca or ovh-us."
+    },
+    {
+     "key": "application_key",
+     "label": "Application key"
+    },
+    {
+     "key": "application_secret",
+     "label": "Application secret",
+     "secret": true
+    },
+    {
+     "key": "consumer_key",
+     "label": "Consumer key",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "porkbun",
+   "name": "Porkbun",
+   "description": "An API key and secret, with API access turned on for the domain.",
+   "fields": [
+    {
+     "key": "api_key",
+     "label": "API key",
+     "secret": true
+    },
+    {
+     "key": "api_secret_key",
+     "label": "Secret key",
+     "secret": true
+    }
+   ]
+  },
+  {
+   "id": "vultr",
+   "name": "Vultr",
+   "description": "Your account's API key.",
+   "fields": [
+    {
+     "key": "api_token",
+     "label": "API key",
+     "secret": true
+    }
+   ]
+  }
+ ]
+}

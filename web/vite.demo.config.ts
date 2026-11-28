@@ -14,6 +14,7 @@ const swaps = new Map([
   [at("./src/api.ts"), at("./src/demo/api.ts")],
   [at("./src/history.ts"), at("./src/demo/history.ts")],
   [at("./src/bot/MachinePane.tsx"), at("./src/demo/MachinePane.tsx")],
+  [at("./src/connectors/markUrl.ts"), at("./src/demo/markUrl.ts")],
 ]);
 
 function swapModules(): Plugin {
@@ -33,7 +34,10 @@ export default defineConfig({
   base: "./",
   plugins: [swapModules(), react(), tailwindcss()],
   optimizeDeps: { exclude: ["@novnc/novnc"], rolldownOptions: { transform: { target: "es2022" } } },
-  build: { target: "es2022", outDir: "../site/public/demo", emptyOutDir: true },
+  // Connector marks stay files, never data URIs: there are about 160, and
+  // inlined they would all be in the first load.
+  build: { target: "es2022", outDir: "../site/public/demo", emptyOutDir: true, assetsInlineLimit: 0 },
   oxc: { target: "es2022" },
-  server: { port: 5174, strictPort: true },
+  // The connector marks are the catalog's own files (internal/catalog/images).
+  server: { port: 5174, strictPort: true, fs: { allow: [".."] } },
 });

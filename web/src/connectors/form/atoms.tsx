@@ -1,5 +1,6 @@
 import { Plug } from "lucide-react";
 import { t } from "../../i18n.ts";
+import { connectorImage } from "../markUrl";
 
 export function ConnectorMark({
   id,
@@ -18,7 +19,7 @@ export function ConnectorMark({
   if (hasImage && id) {
     return (
       <img
-        src={`/connectors/${id}/image`}
+        src={connectorImage(id)}
         alt=""
         className="silo-brand shrink-0 rounded-sm object-cover"
         style={{ width: size, height: size }}

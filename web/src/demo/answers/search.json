@@ -1,0 +1,39 @@
+{
+ "engine": "builtin",
+ "sources": [
+  {
+   "name": "duckduckgo",
+   "on": true
+  },
+  {
+   "name": "yahoo",
+   "on": true
+  },
+  {
+   "name": "seznam",
+   "on": true
+  },
+  {
+   "name": "wikipedia",
+   "api": true,
+   "on": true
+  },
+  {
+   "name": "marginalia",
+   "api": true,
+   "offReason": "needs its API key"
+  },
+  {
+   "name": "brave",
+   "offReason": "off unless named in the sources list: it answers plain requests with a script challenge"
+  },
+  {
+   "name": "mojeek",
+   "offReason": "off unless named in the sources list: it answers plain requests with a script challenge"
+  },
+  {
+   "name": "startpage",
+   "offReason": "off unless named in the sources list: it answers plain requests with a script challenge"
+  }
+ ]
+}

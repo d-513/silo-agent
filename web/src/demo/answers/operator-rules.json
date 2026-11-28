@@ -1,0 +1,11 @@
+{
+ "rules": [
+  {
+   "connector": "tunnels",
+   "action": "public",
+   "decision": "ask",
+   "locked": true
+  }
+ ],
+ "approvalPolicy": "Reading anything is fine. Sending anything outside the studio asks a person.\n"
+}

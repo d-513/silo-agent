@@ -16,7 +16,9 @@ The landing page and the docs, built with [Astro](https://astro.build) and Starl
 
 ## The console demo
 
-The frame on the landing page is the real console, not a copy. `web/vite.demo.config.ts` builds it with three modules swapped for ones in `web/src/demo/`: the API client (answered by a backend that runs in the page), the router's history (kept in memory) and the Desktop and Console pane (which need a live machine). What the demo's Bots say is written in `web/src/demo/scenes.ts` and what they have in `world.ts`.
+The frame on the landing page is the real console, not a copy. `web/vite.demo.config.ts` builds it with four modules swapped for ones in `web/src/demo/`: the API client (answered by a backend that runs in the page), the router's history (kept in memory), the Desktop and Console pane (which need a live machine) and the address of a connector's mark (the catalog's images are built in). What the demo's Bots say is written in `web/src/demo/scenes.ts` and what they have in `world.ts`.
+
+Admin, the connector library and the drive providers in the demo are the real control plane's answers, kept in `web/src/demo/answers/`: `make demo-data` runs one with `web/src/demo/config.yaml` and writes them (it needs `make db-up`), and the Go test `TestDemoData` fails when they are out of date.
 
 A docs page opens the demo on any console page with `<Demo at="/bots/ledger" />`.
 

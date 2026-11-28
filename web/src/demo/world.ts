@@ -61,7 +61,7 @@ export const MILL = "mill";
 export const me: Init<typeof UserSchema> & { language: string } = {
   id: "you",
   email: "you@harbor.example",
-  admin: false,
+  admin: true,
   hasPassword: true,
   createdAt: ago(60 * 24 * 40),
   lastSignInAt: ago(3),

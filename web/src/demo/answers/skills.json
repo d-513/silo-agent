@@ -1,0 +1,40 @@
+{
+ "skills": [
+  {
+   "name": "images",
+   "description": "Works with image files (.png, .jpg, .webp, .gif, .bmp, .tiff) in the workspace — read and inspect with Pillow, OCR with tesseract, and create or edit with Pillow, matplotlib, and ImageMagick (icons, diagrams, annotations, charts, resizes, GIFs). Use when the user uploads a photo or screenshot, or wants an image produced or edited.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "pdf",
+   "description": "Works with PDF files in the workspace — read and extract with poppler (pdftotext, pdftoppm, pdfinfo, pdfimages) and pypdf; create designed PDFs from ready HTML templates (report, newsletter, one-pager, itinerary) rendered with weasyprint and proofed as page images; assemble or edit with pypdf, img2pdf, reportlab. Use when the user uploads or points at a .pdf, or wants a report, newsletter, flyer, itinerary, invoice, letter, or any document produced as a PDF.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "presentations",
+   "description": "Works with PowerPoint/OpenDocument decks (.pptx, .odp) in the workspace — read slide text, speaker notes, tables, and embedded media with python-pptx, and build themed decks with a ready slide kit (title, section, points, numbers, chart, image, table, quote) that also renders a proof of every slide to look at. Use when the user uploads or points at a slide deck, or wants a presentation produced.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "product-self-knowledge",
+   "description": "Explains how this Silo Bot works — tools, desktop, files, connectors, skills, workspace layout, and Control Plane vs machine. Use when the user asks how Silo or this Bot works, what tools exist, how connectors or skills load, how the desktop loop works, or where files belong.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "spreadsheets",
+   "description": "Works with spreadsheets (.xlsx, .xls, .ods, .csv) in the workspace — read with pandas and openpyxl/xlrd/odf, and create or edit with openpyxl and pandas. Use when the user uploads or points at a workbook, or wants a table, report, budget, formula sheet, or chart produced as a spreadsheet.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "word",
+   "description": "Works with word-processor documents (.docx, .odt, .rtf, legacy .doc) in the workspace — read with pandoc, python-docx, and antiword/catdoc, and create or edit with python-docx and pandoc, styled with shared themes and proofed as page images. Use when the user uploads a Word/Writer document, or wants a letter, report, contract, or other formatted document produced.",
+   "kind": "library",
+   "seeded": true
+  }
+ ]
+}

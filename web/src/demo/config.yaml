@@ -1,0 +1,120 @@
+# The silo.yaml of the demo's installation (Harbor Studio). The demo's Admin
+# pages show what the real control plane answers when it runs with this file:
+# `make demo-data` starts one and writes its answers to answers/. Every key and
+# secret here is made up.
+
+# ── Server ───────────────────────────────────────────────────────────────
+public_url: https://silo.harbor.example
+http_addr: ":8080"
+worker_addr: ":8081"
+data_dir: /var/lib/silo/data
+database_url: postgres://silo:change-me@db:5432/silo?sslmode=disable
+docker_host: unix:///run/podman/podman.sock
+cp_url: http://silo:8080
+bot_limits:
+  memory_mb: 8192
+  pids: 4096
+
+# ── Models ───────────────────────────────────────────────────────────────
+models:
+  - claude/claude-opus-5-5
+  - openai/gpt-6.2-astra
+  - anthropic/claude-sonnet-5-5
+  - openrouter/deepseek/deepseek-v4.1-flash
+  - local/inkling-2-mini
+decision_models:
+  - openrouter/typesafe/jev-1.13
+transcription_models:
+  - openai/gpt-4o-transcribe
+  - deepgram/nova-3
+speech_models:
+  - elevenlabs/eleven_flash_v2_5
+embedding_models:
+  - openrouter/openai/text-embedding-3-small
+image_models:
+  - openrouter/google/gemini-3-pro-image
+  - bfl/flux-3-image
+
+model: claude/claude-opus-5-5
+model_title: openrouter/deepseek/deepseek-v4.1-flash
+model_subagent: anthropic/claude-sonnet-5-5
+model_memory: openrouter/deepseek/deepseek-v4.1-flash
+model_approval: openrouter/typesafe/jev-1.13
+model_filter: openrouter/typesafe/jev-1.13
+model_decision: openrouter/typesafe/jev-1.13
+model_image: openrouter/google/gemini-3-pro-image
+embedding_model: openrouter/openai/text-embedding-3-small
+transcribe_model: openai/gpt-4o-transcribe
+
+providers:
+  openrouter:
+    api_key: sk-or-demo
+    cache_ttl: 1h
+  openai:
+    api_key: sk-demo
+  anthropic:
+    api_key: sk-ant-demo
+    cache_ttl: 1h
+  local:
+    base_url: http://inference.harbor.example:8000/v1
+  deepgram:
+    api_key: dg-demo
+  elevenlabs:
+    api_key: el-demo
+  bfl:
+    api_key: bfl-demo
+
+# ── Search ───────────────────────────────────────────────────────────────
+search:
+  engine: builtin
+
+# ── Voice & calls ────────────────────────────────────────────────────────
+voice:
+  transcribe_model: deepgram/nova-3
+  speech_model: elevenlabs/eleven_flash_v2_5
+  webrtc:
+    udp_port: 3479
+    tcp_port: 3479
+
+# ── Rules ────────────────────────────────────────────────────────────────
+rules:
+  approval_policy: |
+    Reading anything is fine. Sending anything outside the studio asks a person.
+
+# ── Connector options ────────────────────────────────────────────────────
+connector_vars:
+  LIGHTPANDA_URL: http://lightpanda:9223
+autoenable_connectors: [lightpanda]
+
+# ── Drives ───────────────────────────────────────────────────────────────
+drives:
+  providers:
+    gdrive:
+      client_id: 1234.apps.googleusercontent.com
+      client_secret: GOCSPX-demo
+    onedrive:
+      client_id: 00000000-0000-0000-0000-000000000000
+      client_secret: demo
+    dropbox:
+      client_id: harbor-studio
+      client_secret: demo
+    box:
+      client_id: harbor-studio
+      client_secret: demo
+    pcloud:
+      client_id: harbor-studio
+      client_secret: demo
+
+# ── Tunnels & apps ───────────────────────────────────────────────────────
+content:
+  host: harbor-content.example
+  scheme: https
+
+# ── Mail ─────────────────────────────────────────────────────────────────
+mail:
+  domain: bots.harbor.example
+  addr: ":2525"
+
+# ── Network ──────────────────────────────────────────────────────────────
+egress:
+  dns: 1.1.1.1, 9.9.9.9
