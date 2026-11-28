@@ -1,31 +1,24 @@
 ---
 title: Install
-description: The ways to run Silo, and what each one needs.
+description: The ways to run Silo. SiloOS or a Linux server with Podman is the recommended one.
 ---
 
-Silo is one control plane, a Postgres database, and a container engine it makes the Bots' machines on. Pick how much of that you want to manage.
+Silo is one control plane, a Postgres database, and a container engine it makes the Bots' machines on.
+
+:::tip[Recommended]
+Run Silo on **[SiloOS](/docs/install/siloos/)**, or on a **Linux server with [Podman](/docs/install/podman/)**. Both come with the network filter on and are updated from published images.
+:::
 
 | | What you run | Use it when |
 | --- | --- | --- |
-| [SiloOS](/docs/install/siloos/) | A bootable image: the control plane, its database and HTTPS, updated as one piece | You can give Silo a VM or a machine of its own |
-| [Podman](/docs/install/podman/) | The `silo` image and Postgres on rootless Podman | You have a Linux host and want Silo beside other things |
-| [Docker](/docs/install/docker/) | The same on Docker | Docker is what the host already runs |
+| [SiloOS](/docs/install/siloos/) · recommended | A bootable image: the control plane, its database and HTTPS, updated as one piece | You can give Silo a VM or a machine of its own |
+| [Podman](/docs/install/podman/) · recommended | The `silo` image and Postgres on rootless Podman | You have a Linux server and want Silo beside other things |
+| [Docker](/docs/install/docker/) | The same on Docker, without the network filter | Docker is what the host already runs and you cannot add Podman |
+| [From source](/docs/install/source/) · not recommended | A dev build from the repository, running images you build yourself | You are working on Silo itself. Development only |
 
 :::caution
-The network filter needs Podman. On Docker, Bots run without it. SiloOS and the Podman install have it on by default.
+The network filter needs Podman. On Docker, Bots run without it.
 :::
-
-## From source
-
-You need Go, pnpm, Podman and `make`.
-
-```sh
-make db-up        # Postgres and the dev services
-make images       # the Bot's image and the sidecars
-make build-cp-ui  # build/bin/silo with the console inside
-```
-
-`docs/DEVELOPMENT.md` in the repository has the prerequisites and the dev loop.
 
 ## After it starts
 

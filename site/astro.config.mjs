@@ -91,6 +91,7 @@ export default defineConfig({
             { label: "SiloOS", slug: "docs/install/siloos" },
             { label: "Podman", slug: "docs/install/podman" },
             { label: "Docker", slug: "docs/install/docker" },
+            { label: "From source", slug: "docs/install/source" },
           ],
         },
         {

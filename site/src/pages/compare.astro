@@ -1,0 +1,405 @@
+---
+// Silo beside five other agents: the two differences in kind, what only Silo
+// does (counted from the table), the table, then where each of the others is
+// ahead and where Silo is behind. The facts are src/lib/compare.ts, read off
+// each product's own pages on the date shown; Silo's numbers come from the
+// repository. The page is allowed to favour Silo only by choosing what to
+// compare first: no cell says more than its source does.
+import Page from "../layouts/Page.astro";
+import mark from "../assets/mark.svg?raw";
+import { breadcrumbLD } from "../lib/seo.ts";
+import { AHEAD, BEHIND, CHECKED, GROUPS, IDEAS, OPTIONAL, PRODUCTS, SOURCES, type Mark } from "../lib/compare.ts";
+
+const others = PRODUCTS.slice(1);
+const WORD: Record<Mark, string> = { yes: "Yes", part: "In part", no: "No", unknown: "Not documented" };
+
+const rows = GROUPS.flatMap((g) => g.rows);
+// Counted from the table, never typed: the rows Silo answers with a plain
+// yes while none of the five does. They are the cards under "Only in Silo".
+const only = GROUPS.flatMap((g) => g.rows.map((r) => ({ ...r, group: g.id }))).filter(
+  (r) => r.cells[0][0] === "yes" && r.cells.slice(1).every(([m]) => m !== "yes"),
+);
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+---
+
+<Page
+  title="Silo compared with Hermes Agent, OpenClaw, Grok Bot, Muse and OpenBot · Silo"
+  graph={[breadcrumbLD(Astro.site, [{ name: "Compare", path: "/compare/" }])]}
+  description={`Silo beside Hermes Agent, OpenClaw, Grok Bot, Meta's Muse and OpenBot on ${rows.length} points: isolation, secrets, rules, the network filter, code-first tools, search, voice, feed, dashboard, drives, tunnels and mail, and where the others are ahead.`}
+>
+  <section class="mx-auto max-w-[1200px] px-5 pb-4 pt-14 sm:pt-20">
+    <p class="font-mono text-[12.5px] text-ink-3">Compare</p>
+    <h1 class="mt-4 max-w-[20ch] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[56px]">More in the box, behind more walls.</h1>
+    <p class="mt-5 max-w-[62ch] text-[17px] leading-[1.6] text-ink-2">
+      Silo beside five other agents, on {rows.length} points. On {only.length} of them it is the only one of the six that does the thing as it comes. What is said of the others is from their own documentation, and where they are ahead this page says so.
+    </p>
+    <nav aria-label="On this page" class="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {
+        [
+          { href: "#ideas", n: "2", word: "Differences in kind" },
+          { href: "#only", n: String(only.length), word: "Only in Silo" },
+          { href: "#table", n: String(rows.length), word: "Points compared" },
+          { href: "#ahead", n: String(AHEAD.length), word: "Where they lead" },
+        ].map((j) => (
+          <a href={j.href} class="press rounded-card bg-well px-4 py-3.5 hover:bg-pressed">
+            <span class="block font-mono text-[26px] font-medium tabular-nums">{j.n}</span>
+            <span class="mt-0.5 block text-[14px] font-medium text-ink-2">{j.word}</span>
+          </a>
+        ))
+      }
+    </nav>
+  </section>
+
+  {/* The two differences in kind, before any row. */}
+  <section id="ideas" class="mx-auto mt-12 max-w-[1200px] px-5">
+    <div class="grid gap-3 lg:grid-cols-2">
+      {
+        IDEAS.map((idea, i) => (
+          <article class="flex flex-col rounded-panel bg-well p-5 sm:p-7">
+            <p class="font-mono text-[12px] text-ink-3">Difference {i + 1}</p>
+            <h2 class="mt-2 text-[24px] font-semibold leading-[1.15] tracking-[-0.02em]">{idea.title}</h2>
+            <p class="mt-3 text-[15.5px] leading-[1.6]">{idea.text}</p>
+            <p class="mt-6 text-[13px] font-medium text-ink-3">Elsewhere</p>
+            <dl class="mt-2 grid gap-1.5">
+              {idea.elsewhere.map(([name, text]) => (
+                <div class="rounded-sm bg-surface px-3.5 py-2.5 shadow-card">
+                  <dt class="text-[13.5px] font-semibold">{name}</dt>
+                  <dd class="mt-0.5 text-[13.5px] leading-[1.5] text-ink-2">{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="only" class="mx-auto mt-24 max-w-[1200px] px-5">
+    <p class="text-[13px] font-medium text-ink-3">Only in Silo</p>
+    <h2 class="mt-2 max-w-[26ch] text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{only.length} things none of the five does as it comes.</h2>
+    <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.65] text-ink-2">
+      Taken from the table below, not chosen by hand: the rows where Silo is a plain yes and every other answer is in part, optional, or no. Each card opens its row, with what the others do instead.
+    </p>
+    <ul class="mt-9 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        only.map((r) => (
+          <li>
+            <a href={`#row-${slug(r.what)}`} class="press flex h-full flex-col rounded-card bg-well p-5 hover:bg-pressed">
+              <span class="flex items-center gap-2 text-[15.5px] font-semibold leading-[1.3]">
+                <span class="cmp-mark" data-mark="yes" aria-hidden="true" />
+                {r.what}
+              </span>
+              <span class="mt-2 text-[14px] leading-[1.55] text-ink-2">{r.cells[0][1]}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section id="table" class="mx-auto mt-24 max-w-[1200px] px-5 min-[1500px]:max-w-[1440px]">
+    <p class="text-[13px] font-medium text-ink-3">Side by side</p>
+    <h2 class="mt-2 text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{rows.length} points, six agents.</h2>
+    <div class="mt-3 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+      <p class="max-w-[62ch] text-[16px] leading-[1.65] text-ink-2">
+        Each cell says what a product does as it comes, not what it can be made to do with plugins and setup. Checked against each one's own pages on {CHECKED}.
+      </p>
+      <ul class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-2" aria-label="Key">
+        <li class="flex items-center gap-1.5"><span class="cmp-mark" data-mark="yes" aria-hidden="true"></span>Yes</li>
+        <li class="flex items-center gap-1.5"><span class="cmp-mark" data-mark="part" aria-hidden="true"></span>In part, or optional</li>
+        <li class="flex items-center gap-1.5"><span class="cmp-mark" data-mark="no" aria-hidden="true"></span>No</li>
+        <li class="flex items-center gap-1.5"><span class="cmp-mark" data-mark="unknown" aria-hidden="true"></span>Not documented</li>
+      </ul>
+    </div>
+
+    <nav aria-label="Parts of the table" class="mt-6 flex flex-wrap gap-1.5">
+      {GROUPS.map((g) => (
+        <a href={`#g-${g.id}`} class="cx-chip">
+          {g.title}
+          <span>{g.rows.length}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="cmp-scroll mt-5 overflow-x-auto rounded-panel bg-surface shadow-card" tabindex="0" role="region" aria-label="Comparison table">
+      <table class="cmp w-full min-w-[1180px] xl:min-w-0 border-collapse text-left">
+        <colgroup>
+          <col class="w-[168px]" />
+          <col class="w-[220px]" />
+          {others.map(() => <col />)}
+        </colgroup>
+        <thead>
+          <tr>
+            <td class="cmp-first cmp-head"></td>
+            {
+              PRODUCTS.map((p, i) => (
+                <th scope="col" class:list={["cmp-head align-bottom", i === 0 && "cmp-silo"]}>
+                  <span class="flex items-center gap-2 text-[15px] font-semibold">
+                    {i === 0 && <span class="block h-5 w-5 shrink-0 [&>svg]:h-full [&>svg]:w-full" set:html={mark} />}
+                    {p.name}
+                  </span>
+                  <span class="mt-0.5 block text-[12.5px] font-normal text-ink-3">{p.by}</span>
+                </th>
+              ))
+            }
+          </tr>
+        </thead>
+        {
+          GROUPS.map((g) => (
+            <tbody id={`g-${g.id}`} class="cmp-body">
+              <tr class="cmp-group">
+                <th scope="colgroup" class="cmp-first">
+                  <span class="block text-[14.5px] font-semibold">{g.title}</span>
+                </th>
+                {PRODUCTS.map((p, i) => (
+                  <td class:list={["text-[12.5px] font-medium", i === 0 ? "cmp-silo text-ink" : "text-ink-3"]}><span class="xl:hidden">{p.name}</span></td>
+                ))}
+              </tr>
+              {g.rows.map((r) => (
+                <tr class="cmp-row" id={`row-${slug(r.what)}`}>
+                  <th scope="row" class="cmp-first align-top">
+                    <span class="block text-[14px] font-medium leading-[1.35]">{r.what}</span>
+                    {r.why && <span class="mt-0.5 block text-[12.5px] font-normal leading-[1.4] text-ink-3">{r.why}</span>}
+                  </th>
+                  {r.cells.map(([m, text], i) => (
+                    <td class:list={["align-top", i === 0 && "cmp-silo"]}>
+                      <span class="flex gap-2">
+                        <span class="cmp-mark mt-[3px]" data-mark={m} role="img" aria-label={WORD[m]} />
+                        <span class:list={["text-[13.5px] leading-[1.5]", i === 0 ? "text-ink" : "text-ink-2"]}>{text}</span>
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          ))
+        }
+      </table>
+    </div>
+    <p class="mt-3 text-[13px] text-ink-3 xl:hidden">The table scrolls sideways. The names are repeated at each part.</p>
+
+    {/* What "optional" costs: the half marks above, spelled out. */}
+    <div class="mt-10 grid gap-x-10 gap-y-6 lg:grid-cols-[3fr_9fr]">
+      <div>
+        <h3 class="text-[17px] font-semibold">Optional is not on</h3>
+        <p class="mt-1.5 max-w-[40ch] text-[14px] leading-[1.6] text-ink-2">
+          The two self-hosted agents can run commands in a container. As installed they do not, and turning it on changes less than it sounds. This is from their own documentation.
+        </p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {
+          OPTIONAL.map((o) => (
+            <div class="rounded-card bg-well p-5">
+              <p class="text-[15px] font-semibold">{o.name}</p>
+              <ul class="mt-3 grid gap-2">
+                {o.points.map((p) => (
+                  <li class="flex gap-2.5 text-[14px] leading-[1.55] text-ink-2">
+                    <span class="cmp-mark mt-[4px]" data-mark="part" aria-hidden="true" />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+              <a href={o.href} rel="noopener" class="mt-4 inline-block text-[13.5px] font-medium text-cobalt hover:text-cobalt-deep">Its documentation</a>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="ahead" class="mx-auto mt-28 max-w-[1200px] px-5">
+    <p class="text-[13px] font-medium text-ink-3">The other way round</p>
+    <h2 class="mt-2 text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Where each of them is ahead.</h2>
+    <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.65] text-ink-2">
+      A table of our choosing favours us. These are the things each of the others does better than Silo, or that Silo does not do at all, and when it is the better pick.
+    </p>
+    <div class="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      {
+        AHEAD.map((a, i) => (
+          <article class:list={["flex flex-col rounded-panel bg-well p-5 sm:p-6", i < 3 ? "lg:col-span-2" : "lg:col-span-3"]}>
+            <h3 class="text-[17px] font-semibold">{a.name}</h3>
+            <ul class="mt-3 grid gap-2">
+              {a.points.map((p) => (
+                <li class="flex gap-2.5 text-[14.5px] leading-[1.55] text-ink-2">
+                  <span class="cmp-mark mt-[5px]" data-mark="yes" aria-hidden="true" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="mt-5 border-t border-line pt-4 text-[14.5px] leading-[1.55]">{a.pick}</p>
+            <a href={a.href} rel="noopener" class="mt-3 text-[14px] font-medium text-cobalt hover:text-cobalt-deep">Its own pages</a>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="pick" class="mx-auto mt-28 max-w-[1200px] px-5">
+    <div class="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+      <div>
+        <p class="text-[13px] font-medium text-ink-3">And Silo</p>
+        <h2 class="mt-2 text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Pick Silo when you want the walls built in.</h2>
+        <p class="mt-3 max-w-[56ch] text-[16px] leading-[1.65] text-ink-2">
+          For one person or a team. When agents hold sign-ins to things that matter, when work, studies and side projects should not share a machine, and when it should all run on a server you own and be reached from any browser. Silo assumes an agent will one day be wrong and is built so that little follows from it.
+        </p>
+        <div class="mt-7 flex flex-wrap gap-2 text-[14.5px] font-medium">
+          <a class="press rounded-control bg-ink px-4 py-2 text-on-ink hover:bg-ink-deep" href="/docs/install/">Install Silo</a>
+          <a class="press rounded-control bg-well px-4 py-2 hover:bg-pressed" href="/security/">How the six layers work</a>
+        </div>
+      </div>
+      <aside class="border-l-2 border-line-strong pl-5" aria-labelledby="behind-head">
+        <p id="behind-head" class="text-[14.5px] font-semibold">Where Silo is behind</p>
+        <ul class="mt-3 grid gap-2 text-[14.5px] leading-[1.6] text-ink-2">
+          {
+            BEHIND.map((b) => (
+              <li>
+                <span class="font-medium text-ink">{b.title}.</span> {b.text}
+              </li>
+            ))
+          }
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="sources" class="mx-auto mt-24 max-w-[1200px] px-5">
+    <div class="rounded-panel bg-well p-5 sm:p-6">
+      <p class="text-[14.5px] font-semibold">Where this comes from</p>
+      <p class="mt-1.5 max-w-[76ch] text-[14px] leading-[1.6] text-ink-2">
+        Each product's own documentation and product pages, read on {CHECKED}. These products change quickly. Where a page did not say, the cell says so. If something here is wrong or out of date,{" "}
+        <a href="https://github.com/d-513/silo-agent/issues" class="font-medium text-cobalt hover:text-cobalt-deep">open an issue</a> and it will be corrected.
+      </p>
+      <dl class="mt-5 grid gap-x-8 gap-y-3 text-[13.5px] sm:grid-cols-2 lg:grid-cols-5">
+        {
+          SOURCES.map((s) => (
+            <div>
+              <dt class="font-medium">{s.name}</dt>
+              <dd class="mt-1 grid gap-0.5">
+                {s.links.map(([label, href]) => (
+                  <a href={href} rel="noopener" class="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink">{label}</a>
+                ))}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p class="mt-5 text-[12.5px] leading-[1.6] text-ink-3">
+        The names are their owners' trademarks. Silo is not affiliated with any of them.
+      </p>
+    </div>
+  </section>
+</Page>
+
+<style is:global>
+  /* The comparison table. Tone before borders: Silo's column is a well that
+   * runs the table's height, rows are parted by a hairline. */
+  .cmp th,
+  .cmp td {
+    padding: 14px 16px;
+  }
+  /* The hairline is a shadow: a collapsed border does not travel with a
+   * sticky cell. */
+  .cmp-head {
+    padding-top: 16px !important;
+    padding-bottom: 14px !important;
+    background: var(--color-surface);
+    box-shadow: inset 0 -1px 0 var(--color-line-strong);
+  }
+  .cmp-head.cmp-silo {
+    background: var(--color-well);
+  }
+  /* From 1280 the table fits, so nothing scrolls sideways and the names can
+   * stay pinned under the site's header for the table's whole length. (Inside
+   * a sideways scroller a sticky row would stick to the scroller, not the
+   * page, which is why narrower screens repeat the names at each part.) */
+  @media (min-width: 1280px) {
+    .cmp-scroll {
+      overflow: visible;
+    }
+    .cmp thead .cmp-head {
+      position: sticky;
+      top: 56px;
+      z-index: 3;
+    }
+    .cmp thead .cmp-head:first-child {
+      border-top-left-radius: var(--radius-panel);
+    }
+    .cmp thead .cmp-head:last-child {
+      border-top-right-radius: var(--radius-panel);
+    }
+    .cmp-group > * {
+      padding-top: 22px !important;
+    }
+    .cmp-body,
+    .cmp-row {
+      scroll-margin-top: 140px !important;
+    }
+  }
+  /* The row under the pointer, so an answer is read along its own line. */
+  .cmp-row:hover > * {
+    background: var(--color-well);
+  }
+  .cmp-row:hover > .cmp-silo {
+    background: var(--color-pressed);
+  }
+  .cmp-row > * {
+    border-top: 1px solid var(--color-line);
+  }
+  .cmp-group > * {
+    padding-top: 30px !important;
+    padding-bottom: 10px !important;
+    vertical-align: bottom;
+  }
+  .cmp-body,
+  .cmp-row {
+    scroll-margin-top: 72px;
+  }
+  /* A row reached from an "Only in Silo" card is lit until you move on. */
+  .cmp-row:target > * {
+    background: var(--color-cobalt-pale);
+  }
+  .cmp tbody:not(:first-of-type) .cmp-group > * {
+    border-top: 1px solid var(--color-line);
+  }
+  .cmp-silo {
+    background: var(--color-well);
+  }
+  /* The questions stay in view while the answers scroll sideways. */
+  .cmp-first {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-surface);
+  }
+  .cmp tbody:last-child tr:last-child > * {
+    padding-bottom: 20px;
+  }
+
+  /* The four answers: a filled disc, a half, a ring, a dash. Shape tells them
+   * apart, so the colour is only emphasis. */
+  .cmp-mark {
+    display: inline-block;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    box-sizing: border-box;
+  }
+  .cmp-mark[data-mark="yes"] {
+    background: var(--color-emerald);
+  }
+  .cmp-mark[data-mark="part"] {
+    border: 1.5px solid var(--color-ink-3);
+    background: linear-gradient(90deg, var(--color-ink-3) 50%, transparent 50%);
+  }
+  .cmp-mark[data-mark="no"] {
+    border: 1.5px solid var(--color-line-strong);
+  }
+  .cmp-mark[data-mark="unknown"] {
+    height: 1.5px;
+    margin-block: 6px;
+    border-radius: 0;
+    background: var(--color-ink-3);
+  }
+</style>

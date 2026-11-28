@@ -26,6 +26,7 @@ const path = Astro.url.pathname.replace(/\/?$/, "/");
 const links = [
   { label: "Integrations", href: "/integrations/" },
   { label: "Security", href: "/security/" },
+  { label: "Compare", href: "/compare/" },
   { label: "Docs", href: "/docs/" },
 ].map((l) => ({ ...l, here: path.startsWith(l.href) }));
 ---
@@ -133,6 +134,7 @@ const links = [
         <span>Silo Agent</span>
         <a class="hover:text-ink" href="/integrations/">Integrations</a>
         <a class="hover:text-ink" href="/security/">Security</a>
+        <a class="hover:text-ink" href="/compare/">Compare</a>
         <a class="hover:text-ink" href="/docs/">Docs</a>
         <a class="hover:text-ink" href="/docs/install/">Install</a>
         <a class="hover:text-ink" href={repo}>Source</a>
