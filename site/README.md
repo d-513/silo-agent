@@ -4,7 +4,7 @@ The landing page and the docs, built with [Astro](https://astro.build) and Starl
 
 | Where | What |
 | --- | --- |
-| `src/pages/` | The landing page (`index.astro`) and the security page (`security.astro`) |
+| `src/pages/` | The landing page (`index.astro`), the security page (`security.astro`) and the integrations page (`integrations.astro`: every provider, channel, connector and drive, read from the repository by `src/lib/integrations.ts`) |
 | `src/layouts/Page.astro` | The frame of every non-docs page: the sticky header with the site's pages (Security, Docs; the logo is Home), the one you are on lit, and Install |
 | `src/components/SecurityTeaser.astro`, `Security.astro`, `SecurityShield.astro` | Security: the landing's short section (the layers named beside the shield), the six layers in full for the security page, and the shield both draw (layers in `src/lib/security.ts`) |
 | `src/content/docs/docs/` | The docs, served under `/docs` (Markdown and MDX) |

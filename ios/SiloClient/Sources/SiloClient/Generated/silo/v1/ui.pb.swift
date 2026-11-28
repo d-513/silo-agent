@@ -3054,6 +3054,10 @@ public nonisolated struct Silo_V1_FeedPost: Sendable {
 
   public var read: Bool = false
 
+  /// AutomationId is the automation whose run posted it, while it still
+  /// exists: the page links the post to that automation's log.
+  public var automationID: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -6599,6 +6603,10 @@ public nonisolated struct Silo_V1_Provider: Sendable {
   /// sign-in or a saved token): what a key is to the others.
   public var signedIn: Bool = false
 
+  /// program marks a provider that runs a program Silo does not ship and can
+  /// install (GetProviderProgram).
+  public var program: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -6786,6 +6794,11 @@ public nonisolated struct Silo_V1_BeginProviderSignInResponse: Sendable {
 
   public var url: String = String()
 
+  /// paste is what the operator brings back from the page: "code" (a code
+  /// the page shows; empty means the same) or "address" (the address the
+  /// browser ended on, a loopback page that does not load).
+  public var paste: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -6811,6 +6824,75 @@ public nonisolated struct Silo_V1_SignOutProviderRequest: Sendable {
   // methods supported on all messages.
 
   public var provider: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Silo_V1_GetProviderProgramRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var provider: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// InstallProviderProgram starts downloading the newest release and answers
+/// at once; GetProviderProgram follows it (installing, done_bytes).
+public nonisolated struct Silo_V1_InstallProviderProgramRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var provider: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// ProviderProgram is the program a provider runs on the control plane's
+/// machine (Claude Code), which is its publisher's and not part of Silo.
+public nonisolated struct Silo_V1_ProviderProgram: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// name is what the program is called; about says where an install gets
+  /// it and under whose terms.
+  public var name: String = String()
+
+  public var about: String = String()
+
+  public var installed: Bool = false
+
+  public var version: String = String()
+
+  public var path: String = String()
+
+  /// managed says it is the copy Silo installed, not one the operator named
+  /// or the machine's own.
+  public var managed: Bool = false
+
+  /// can_install is false when the operator named the program in the
+  /// provider's settings: a download would not be the one that runs.
+  public var canInstall: Bool = false
+
+  /// installing is a download under way: done_bytes of total_bytes (0 when
+  /// unknown).
+  public var installing: Bool = false
+
+  public var doneBytes: Int64 = 0
+
+  public var totalBytes: Int64 = 0
+
+  /// problem is why the last install failed or the program does not run.
+  public var problem: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -16487,7 +16569,7 @@ nonisolated extension Silo_V1_RestoreChangeResponse: SwiftProtobuf.Message, Swif
 
 nonisolated extension Silo_V1_FeedPost: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".FeedPost"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}body\0\u{1}title\0\u{3}source_kind\0\u{3}source_name\0\u{3}chat_id\0\u{3}created_at\0\u{1}read\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}body\0\u{1}title\0\u{3}source_kind\0\u{3}source_name\0\u{3}chat_id\0\u{3}created_at\0\u{1}read\0\u{3}automation_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -16503,6 +16585,7 @@ nonisolated extension Silo_V1_FeedPost: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 6: try { try decoder.decodeSingularStringField(value: &self.chatID) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.createdAt) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.read) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.automationID) }()
       default: break
       }
     }
@@ -16533,6 +16616,9 @@ nonisolated extension Silo_V1_FeedPost: SwiftProtobuf.Message, SwiftProtobuf._Me
     if self.read != false {
       try visitor.visitSingularBoolField(value: self.read, fieldNumber: 8)
     }
+    if !self.automationID.isEmpty {
+      try visitor.visitSingularStringField(value: self.automationID, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -16545,6 +16631,7 @@ nonisolated extension Silo_V1_FeedPost: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.chatID != rhs.chatID {return false}
     if lhs.createdAt != rhs.createdAt {return false}
     if lhs.read != rhs.read {return false}
+    if lhs.automationID != rhs.automationID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -23956,7 +24043,7 @@ nonisolated extension Silo_V1_KindModels: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Silo_V1_Provider: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Provider"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}description\0\u{1}fields\0\u{3}supports_cache\0\u{3}cache_ttls\0\u{1}kinds\0\u{3}live_kinds\0\u{3}sign_in\0\u{1}warning\0\u{3}signed_in\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}description\0\u{1}fields\0\u{3}supports_cache\0\u{3}cache_ttls\0\u{1}kinds\0\u{3}live_kinds\0\u{3}sign_in\0\u{1}warning\0\u{3}signed_in\0\u{1}program\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -23975,6 +24062,7 @@ nonisolated extension Silo_V1_Provider: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 9: try { try decoder.decodeSingularBoolField(value: &self.signIn) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.warning) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.signedIn) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.program) }()
       default: break
       }
     }
@@ -24014,6 +24102,9 @@ nonisolated extension Silo_V1_Provider: SwiftProtobuf.Message, SwiftProtobuf._Me
     if self.signedIn != false {
       try visitor.visitSingularBoolField(value: self.signedIn, fieldNumber: 11)
     }
+    if self.program != false {
+      try visitor.visitSingularBoolField(value: self.program, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -24029,6 +24120,7 @@ nonisolated extension Silo_V1_Provider: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.signIn != rhs.signIn {return false}
     if lhs.warning != rhs.warning {return false}
     if lhs.signedIn != rhs.signedIn {return false}
+    if lhs.program != rhs.program {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -24416,7 +24508,7 @@ nonisolated extension Silo_V1_BeginProviderSignInRequest: SwiftProtobuf.Message,
 
 nonisolated extension Silo_V1_BeginProviderSignInResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".BeginProviderSignInResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}url\0\u{1}paste\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -24425,6 +24517,7 @@ nonisolated extension Silo_V1_BeginProviderSignInResponse: SwiftProtobuf.Message
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.paste) }()
       default: break
       }
     }
@@ -24434,11 +24527,15 @@ nonisolated extension Silo_V1_BeginProviderSignInResponse: SwiftProtobuf.Message
     if !self.url.isEmpty {
       try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
     }
+    if !self.paste.isEmpty {
+      try visitor.visitSingularStringField(value: self.paste, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Silo_V1_BeginProviderSignInResponse, rhs: Silo_V1_BeginProviderSignInResponse) -> Bool {
     if lhs.url != rhs.url {return false}
+    if lhs.paste != rhs.paste {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -24504,6 +24601,146 @@ nonisolated extension Silo_V1_SignOutProviderRequest: SwiftProtobuf.Message, Swi
 
   public static func ==(lhs: Silo_V1_SignOutProviderRequest, rhs: Silo_V1_SignOutProviderRequest) -> Bool {
     if lhs.provider != rhs.provider {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_GetProviderProgramRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetProviderProgramRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}provider\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.provider) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.provider.isEmpty {
+      try visitor.visitSingularStringField(value: self.provider, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_GetProviderProgramRequest, rhs: Silo_V1_GetProviderProgramRequest) -> Bool {
+    if lhs.provider != rhs.provider {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_InstallProviderProgramRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".InstallProviderProgramRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}provider\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.provider) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.provider.isEmpty {
+      try visitor.visitSingularStringField(value: self.provider, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_InstallProviderProgramRequest, rhs: Silo_V1_InstallProviderProgramRequest) -> Bool {
+    if lhs.provider != rhs.provider {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_ProviderProgram: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ProviderProgram"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}about\0\u{1}installed\0\u{1}version\0\u{1}path\0\u{1}managed\0\u{3}can_install\0\u{1}installing\0\u{3}done_bytes\0\u{3}total_bytes\0\u{1}problem\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.about) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.installed) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.version) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.path) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.managed) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.canInstall) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.installing) }()
+      case 9: try { try decoder.decodeSingularInt64Field(value: &self.doneBytes) }()
+      case 10: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.problem) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.about.isEmpty {
+      try visitor.visitSingularStringField(value: self.about, fieldNumber: 2)
+    }
+    if self.installed != false {
+      try visitor.visitSingularBoolField(value: self.installed, fieldNumber: 3)
+    }
+    if !self.version.isEmpty {
+      try visitor.visitSingularStringField(value: self.version, fieldNumber: 4)
+    }
+    if !self.path.isEmpty {
+      try visitor.visitSingularStringField(value: self.path, fieldNumber: 5)
+    }
+    if self.managed != false {
+      try visitor.visitSingularBoolField(value: self.managed, fieldNumber: 6)
+    }
+    if self.canInstall != false {
+      try visitor.visitSingularBoolField(value: self.canInstall, fieldNumber: 7)
+    }
+    if self.installing != false {
+      try visitor.visitSingularBoolField(value: self.installing, fieldNumber: 8)
+    }
+    if self.doneBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.doneBytes, fieldNumber: 9)
+    }
+    if self.totalBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 10)
+    }
+    if !self.problem.isEmpty {
+      try visitor.visitSingularStringField(value: self.problem, fieldNumber: 11)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_ProviderProgram, rhs: Silo_V1_ProviderProgram) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.about != rhs.about {return false}
+    if lhs.installed != rhs.installed {return false}
+    if lhs.version != rhs.version {return false}
+    if lhs.path != rhs.path {return false}
+    if lhs.managed != rhs.managed {return false}
+    if lhs.canInstall != rhs.canInstall {return false}
+    if lhs.installing != rhs.installing {return false}
+    if lhs.doneBytes != rhs.doneBytes {return false}
+    if lhs.totalBytes != rhs.totalBytes {return false}
+    if lhs.problem != rhs.problem {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

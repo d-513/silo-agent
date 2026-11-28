@@ -23,8 +23,8 @@ On the host, as root, runs **siloosd** (`cmd/siloosd`, `internal/siloosd`,
 `proto/silo/v1/siloos.proto`): the one way Silo changes the machine. Admin →
 SiloOS (shown only on SiloOS) talks to it through the control plane.
 
-The control plane runs as `docs/CONFIGURATION.md` § Running the control plane
-in a container says: the socket at `/run/docker.sock`, `/var/lib/silo` bound at
+The control plane runs as the docs' Containers page
+(`site/src/content/docs/docs/config/containers.mdx`) says: the socket at `/run/docker.sock`, `/var/lib/silo` bound at
 the same path, keep-id so its uid 1000 is the host's `silo`.
 
 ### Networks

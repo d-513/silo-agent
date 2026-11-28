@@ -1,5 +1,5 @@
 # The Silo control plane, with the web console, run as the docs describe
-# (docs/CONFIGURATION.md § Running the control plane in a container) on silo's
+# (site/src/content/docs/docs/config/containers.mdx) on silo's
 # rootless Podman, whose socket it is handed to make the Bots' boxes.
 #
 # On two of Silo's own networks and never the host's, so its HTTP port (the

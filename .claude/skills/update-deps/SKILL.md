@@ -223,7 +223,7 @@ may change).
   (`curl -s -o /dev/null -w '%{http_code}' -r 0-100 <url>`) and check that it
   is maintained. A feed that is gone (abuse.ch's URLhaus and ThreatFox host files
   answered 410 Gone in 2026-11 and were removed) comes out of the list and
-  out of every sentence that counts the feeds (CONFIGURATION.md, AGENTS.md,
+  out of every sentence that counts the feeds (site/src/content/docs/docs/config/network.mdx, AGENTS.md,
   the Network settings help in `web/src/admin/fields.ts` and both locales);
   adding a new feed is a security-policy choice: report it.
 - `internal/catalog/connectors.json`: STDIO presets run `npx -y <package>`
@@ -243,7 +243,7 @@ may change).
 - `docs/DEVELOPMENT.md` § Prerequisites (Go, Node, pnpm, Postgres),
   `AGENTS.md` (Node 24 image, Chrome 145 / utls 133, rclone notes, pgvector,
   "checked 2026-xx" dates on vendor protocols), `images/os/README.md`
-  (Fedora), `docs/CONFIGURATION.md` (default models, images). Update the
+  (Fedora), the website's Configuration pages (`site/src/content/docs/docs/config/`: models, images). Update the
   sentence in the same commit as the pin it describes.
 
 ### 12. Anything new

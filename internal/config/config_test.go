@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -337,5 +338,68 @@ func TestPatchEmptyModelRoleUnsets(t *testing.T) {
 	// means "ignore nobody", not the default.
 	if !strings.Contains(string(got), "ignore:") {
 		t.Fatalf("ignore was removed:\n%s", got)
+	}
+}
+
+// TestProviderSettingsCarryEveryDeclaredKey fails when a provider declares a
+// setting (Admin draws a field for it) that Provider does not carry to the
+// engine: the operator's value would be dropped without a word.
+func TestProviderSettingsCarryEveryDeclaredKey(t *testing.T) {
+	for _, d := range llm.Descriptors() {
+		for _, def := range d.Settings {
+			value := "x"
+			switch {
+			case def.Type == "bool":
+				value = "true"
+			case def.Key == "max_tokens":
+				value = "7"
+			}
+			raw := []byte("providers:\n  " + d.ID + ":\n    " + def.Key + ": " + value + "\n")
+			s, err := FromYAML(raw)
+			if err != nil {
+				t.Fatalf("%s.%s: %v", d.ID, def.Key, err)
+			}
+			if got := s.Config().ProviderSettings(d.ID).Get(def.Key); got == "" {
+				t.Errorf("providers.%s.%s is declared but not passed to the provider", d.ID, def.Key)
+			}
+		}
+	}
+}
+
+// TestEveryListIsCommaSeparatedInTheEnvironment fails when a setting that
+// holds a list of strings is missing from envLists: SILO_MODELS=a,b would
+// otherwise be one model named "a,b".
+func TestEveryListIsCommaSeparatedInTheEnvironment(t *testing.T) {
+	var walk func(prefix string, typ reflect.Type)
+	walk = func(prefix string, typ reflect.Type) {
+		for i := 0; i < typ.NumField(); i++ {
+			f := typ.Field(i)
+			tag := f.Tag.Get("koanf")
+			if tag == "" {
+				continue
+			}
+			key := tag
+			if prefix != "" {
+				key = prefix + "." + tag
+			}
+			switch {
+			case f.Type.Kind() == reflect.Struct:
+				walk(key, f.Type)
+			case f.Type.Kind() == reflect.Slice && f.Type.Elem().Kind() == reflect.String:
+				if !envLists[key] {
+					t.Errorf("%s holds a list but is not in envLists", key)
+				}
+			}
+		}
+	}
+	walk("", reflect.TypeOf(Config{}))
+
+	t.Setenv("SILO_MODELS", "openrouter/a/b, anthropic/c")
+	s, err := LoadPath(filepath.Join(t.TempDir(), "silo.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Config().Models; len(got) != 2 || got[0] != "openrouter/a/b" || got[1] != "anthropic/c" {
+		t.Fatalf("models = %q", got)
 	}
 }

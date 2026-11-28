@@ -6,7 +6,7 @@
 # in here; the list must match internal/caddy/dns.go, which names each one's
 # settings for Admin → Settings → HTTPS (TestDNSProvidersAreBuilt reads this
 # file). Silo configures it through its admin API (caddy.admin); see
-# docs/CONFIGURATION.md § Content host & tunnels.
+# site/src/content/docs/docs/config/domains.mdx.
 #
 # Bases and modules are pinned: move them on purpose, all at once, and check
 # the field names in internal/caddy/dns.go against each libdns provider again.

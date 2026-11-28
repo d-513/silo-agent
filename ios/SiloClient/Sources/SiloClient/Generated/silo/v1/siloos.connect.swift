@@ -81,6 +81,13 @@ public protocol Silo_V1_SiloOsdClientInterface: Sendable {
 
     @available(iOS 13, *)
     func `readLogs`(request: Silo_V1_ReadLogsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ReadLogsResponse>
+
+    /// RetireFirstPassword stops the console from showing the first admin's
+    /// generated password, now and at every later boot. The control plane calls
+    /// it by itself once that password no longer signs anyone in; nobody asks
+    /// for it, and it takes nothing: there is nothing to choose.
+    @available(iOS 13, *)
+    func `retireFirstPassword`(request: Silo_V1_RetireFirstPasswordRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_RetireFirstPasswordResponse>
 }
 
 /// Concrete implementation of `Silo_V1_SiloOsdClientInterface`.
@@ -161,6 +168,11 @@ public final class Silo_V1_SiloOsdClient: Silo_V1_SiloOsdClientInterface, Sendab
         return await self.client.unary(path: "/silo.v1.SiloOSD/ReadLogs", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `retireFirstPassword`(request: Silo_V1_RetireFirstPasswordRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_RetireFirstPasswordResponse> {
+        return await self.client.unary(path: "/silo.v1.SiloOSD/RetireFirstPassword", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let getSystem = Connect.MethodSpec(name: "GetSystem", service: "silo.v1.SiloOSD", type: .unary)
@@ -177,6 +189,7 @@ public final class Silo_V1_SiloOsdClient: Silo_V1_SiloOsdClientInterface, Sendab
             public static let listUpdateChannels = Connect.MethodSpec(name: "ListUpdateChannels", service: "silo.v1.SiloOSD", type: .unary)
             public static let power = Connect.MethodSpec(name: "Power", service: "silo.v1.SiloOSD", type: .unary)
             public static let readLogs = Connect.MethodSpec(name: "ReadLogs", service: "silo.v1.SiloOSD", type: .unary)
+            public static let retireFirstPassword = Connect.MethodSpec(name: "RetireFirstPassword", service: "silo.v1.SiloOSD", type: .unary)
         }
     }
 }

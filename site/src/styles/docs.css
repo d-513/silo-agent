@@ -45,6 +45,55 @@
   --sl-text-h2: 1.375rem;
   --sl-text-h3: 1.125rem;
   --sl-line-height: 1.7;
+
+  /* Starlight's 45rem squeezes a page; past this the lines get too long. */
+  --sl-content-width: 50rem;
+}
+
+/* Starlight brings the "On this page" column in at 72rem, which leaves the
+ * page itself about 34rem between the two sidebars. Keep the dropdown above
+ * the page until both columns fit at full width (18.75 + 50 + 18.75 rem). */
+@media (min-width: 72rem) and (max-width: 87.99rem) {
+  :root[data-has-toc] {
+    --sl-mobile-toc-height: 3rem;
+    --__toc-width: 0rem;
+    scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--sl-mobile-toc-height));
+  }
+  .lg\:sl-flex:has(> .right-sidebar-container) {
+    display: block;
+  }
+  .right-sidebar-container {
+    width: auto;
+    margin: 0;
+  }
+  .right-sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .right-sidebar .lg\:sl-hidden {
+    display: block;
+  }
+  .right-sidebar-panel {
+    display: none;
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    --sl-content-margin-inline: auto;
+    width: 100%;
+  }
+}
+
+/* Room to read: a slightly larger body once the page has the width for it,
+ * and air above each section. */
+@media (min-width: 72rem) {
+  .sl-markdown-content {
+    font-size: 1.0625rem;
+  }
+}
+.sl-markdown-content * + .sl-heading-wrapper.level-h2 {
+  margin-top: 2.5rem;
 }
 
 /* One ink: headings are weight, not size or color. */

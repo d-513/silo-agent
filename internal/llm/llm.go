@@ -387,6 +387,7 @@ const (
 	OpenAI     = "openai"
 	Anthropic  = "anthropic"
 	Claude     = "claude"
+	ChatGPT    = "chatgpt"
 	Local      = "local"
 	TypeSafe   = "typesafe"
 	Groq       = "groq"
@@ -490,6 +491,21 @@ var builtinProviders = []registered{
 			},
 		},
 		new: newClaude,
+	},
+	{
+		desc: Descriptor{
+			ID:          ChatGPT,
+			Name:        "ChatGPT plan",
+			Description: "OpenAI's models on a ChatGPT Plus or Pro plan, through Sign in with ChatGPT and OpenAI's public API: you sign in instead of pasting a key, and use counts against the plan, not an API bill. Text models only.",
+			KeyOptional: true,
+			SignIn:      true,
+			Warning:     chatgptWarning,
+			Settings: []SettingDef{
+				{Key: "dir", Label: "Directory", Description: "Where the sign-in is kept. Empty: chatgpt under Silo's data directory."},
+				{Key: "cache", Label: "Prompt caching", Type: "bool", Description: "Send prompt_cache_key so a conversation's cached prefix routes consistently."},
+			},
+		},
+		new: newChatGPT,
 	},
 	{
 		desc: Descriptor{

@@ -106,3 +106,18 @@ func TestEngineWaitsForTheMachinesAddresses(t *testing.T) {
 		t.Fatalf("after the engine was made: err %v, asked %d times", err, asked)
 	}
 }
+
+func TestICEServerCarriesTurnCredentials(t *testing.T) {
+	cases := map[string]webrtc.ICEServer{
+		"stun:stun.l.google.com:19302":                 {URLs: []string{"stun:stun.l.google.com:19302"}},
+		"turn:turn.example.com:3478":                   {URLs: []string{"turn:turn.example.com:3478"}},
+		"turn:silo:s3cr:et@turn.example.com:3478":      {URLs: []string{"turn:turn.example.com:3478"}, Username: "silo", Credential: "s3cr:et"},
+		"turns:u:p@turn.example.com:443?transport=tcp": {URLs: []string{"turns:turn.example.com:443?transport=tcp"}, Username: "u", Credential: "p"},
+	}
+	for in, want := range cases {
+		got := iceServer(in)
+		if got.URLs[0] != want.URLs[0] || got.Username != want.Username || got.Credential != want.Credential {
+			t.Errorf("%s: got %+v, want %+v", in, got, want)
+		}
+	}
+}

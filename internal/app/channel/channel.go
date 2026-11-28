@@ -34,7 +34,9 @@ import (
 	_ "silo.agent/internal/channels/email"
 	_ "silo.agent/internal/channels/matrix"
 	_ "silo.agent/internal/channels/mattermost"
-	_ "silo.agent/internal/channels/signal"
+	// Signal is off until Silo runs signal-cli itself: the adapter needs a
+	// daemon the operator installs and keeps private by hand.
+	// _ "silo.agent/internal/channels/signal"
 	_ "silo.agent/internal/channels/slack"
 	_ "silo.agent/internal/channels/teams"
 	_ "silo.agent/internal/channels/telegram"

@@ -165,14 +165,14 @@ export const HINTS: Record<string, string> = {
   "voice.webrtc.udp_port": msg("The one UDP port every call's audio uses. Publish it beside the HTTP port. Restart required."),
   "voice.webrtc.tcp_port": msg("A second route for networks that block UDP. Restart required."),
   "voice.webrtc.public_ips": msg("Comma-separated. The control plane's own public address when it is behind NAT. Restart required."),
-  "voice.webrtc.ice_servers": msg("Comma-separated stun: or turn: URLs offered to the browser, for networks that need a relay. Usually empty."),
+  "voice.webrtc.ice_servers": msg("Comma-separated stun: or turn: addresses offered to the browser, for networks that block the call port. A TURN server's login goes in its address: turn:user:password@host:3478. Usually empty."),
 };
 
 export const PLACEHOLDERS: Record<string, string> = {
   "caddy.admin": "unix//run/caddy/admin.sock",
   "voice.opus_library": "libopus.so.0",
   "voice.webrtc.public_ips": "203.0.113.7",
-  "voice.webrtc.ice_servers": "stun:stun.l.google.com:19302",
+  "voice.webrtc.ice_servers": "turn:silo:password@turn.example.com:3478",
   "content.host": "content.example.com",
   "content.scheme": msg("follows Public URL"),
   "mail.domain": "bots.example.com",

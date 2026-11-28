@@ -51,4 +51,15 @@ type SignInMethod struct {
 // SignInStep is what the operator does next: open URL and paste what it shows.
 type SignInStep struct {
 	URL string
+	// Paste is what comes back: PasteCode (the default) or PasteAddress.
+	Paste string
 }
+
+const (
+	// PasteCode is a code the sign-in page shows at its end.
+	PasteCode = "code"
+	// PasteAddress is the address the browser ends on: a loopback page on
+	// the operator's own machine, which does not load, whose query carries
+	// the code.
+	PasteAddress = "address"
+)

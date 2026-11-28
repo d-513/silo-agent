@@ -258,7 +258,7 @@ jobs:
 
               $REGISTRY/silo:$VERSION
 
-          See docs/CONFIGURATION.md, "Running the control plane in a container".
+          See the docs: Configuration → Containers.
           EOF
           # shellcheck disable=SC2086
           gh release create "$VERSION" $flags --notes-file notes.md

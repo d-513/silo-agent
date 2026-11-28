@@ -11,7 +11,8 @@ const repo = "https://github.com/d-513/silo-agent";
 export default defineConfig({
   // The public address, for the sitemap and canonical links.
   site: process.env.SITE_URL || undefined,
-  redirects: { "/docs/run/install": "/docs/install/" },
+  // Old addresses: the reference lived under /docs/run/ until 2026-11.
+  redirects: { "/docs/run/install": "/docs/install/", "/docs/run": "/docs/config/", "/docs/run/configuration": "/docs/config/", "/docs/run/models": "/docs/config/models/", "/docs/run/voice": "/docs/config/voice/", "/docs/run/sign-in": "/docs/config/sign-in/", "/docs/run/domains": "/docs/config/domains/", "/docs/run/mail": "/docs/config/mail/", "/docs/run/network": "/docs/config/network/", "/docs/run/containers": "/docs/config/containers/", "/docs/run/search": "/docs/config/search/", "/docs/run/work": "/docs/config/work/", "/docs/run/rules": "/docs/config/rules/", "/docs/run/connectors": "/docs/config/connectors/", "/docs/run/example": "/docs/config/example/", "/docs/run/reference": "/docs/config/reference/" },
   integrations: [
     starlight({
       title: "Silo",
@@ -29,7 +30,6 @@ export default defineConfig({
           items: [
             { label: "What Silo is", slug: "docs" },
             { label: "A day in a Bot's life", slug: "docs/a-day" },
-            { label: "Try the console", slug: "docs/try" },
           ],
         },
         {
@@ -57,8 +57,31 @@ export default defineConfig({
           ],
         },
         {
-          label: "Running Silo",
-          items: [{ label: "Configuration", slug: "docs/run/configuration" }],
+          label: "Setup",
+          items: [
+            { label: "Getting started", slug: "docs/setup/getting-started" },
+            { label: "Network", slug: "docs/setup/network" },
+            { label: "Reverse proxy", slug: "docs/setup/reverse-proxy" },
+          ],
+        },
+        {
+          label: "Configuration Reference",
+          items: [
+            { label: "Introduction", slug: "docs/config" },
+            { label: "Models and providers", slug: "docs/config/models" },
+            { label: "Voice and calls", slug: "docs/config/voice" },
+            { label: "Sign-in", slug: "docs/config/sign-in" },
+            { label: "Domains and HTTPS", slug: "docs/config/domains" },
+            { label: "Mail", slug: "docs/config/mail" },
+            { label: "Network", slug: "docs/config/network" },
+            { label: "Containers", slug: "docs/config/containers" },
+            { label: "Search and reading", slug: "docs/config/search" },
+            { label: "A Bot's work", slug: "docs/config/work" },
+            { label: "Rules and the filter", slug: "docs/config/rules" },
+            { label: "Connectors and drives", slug: "docs/config/connectors" },
+            { label: "A full example", slug: "docs/config/example" },
+            { label: "Every setting", slug: "docs/config/reference" },
+          ],
         },
       ],
     }),
@@ -67,5 +90,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
     // The crest and the tokens are the console's own files.
     server: { fs: { allow: [".."] } },
+    // Logos stay files, never data URIs: the Integrations page shows ~180 of
+    // them, lazily, and inlined they would all load with its HTML.
+    build: { assetsInlineLimit: 0 },
   },
 });

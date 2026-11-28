@@ -62,7 +62,7 @@ if [ ! -s "$dir/postgres.env" ] || [ ! -s "$dir/secrets.env" ]; then
 		echo "SILO_DATABASE_URL=postgres://silo:$db@silodb:5432/silo?sslmode=disable"
 		if [ "$own_admin" = no ]; then
 			# The first admin, made at the control plane's first start. Once an
-			# admin exists these do nothing (docs/CONFIGURATION.md § Sign-in).
+			# admin exists these do nothing (site/src/content/docs/docs/config/sign-in.mdx).
 			echo "SILO_BOOTSTRAP__EMAIL=admin@silo.local"
 			echo "SILO_BOOTSTRAP__PASSWORD=$(readable)"
 		fi

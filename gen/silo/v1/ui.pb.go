@@ -21424,8 +21424,12 @@ func (x *BeginProviderSignInRequest) GetMethod() string {
 }
 
 type BeginProviderSignInResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Url   string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	// paste is what the operator brings back from the page: "code" (a code
+	// the page shows; empty means the same) or "address" (the address the
+	// browser ended on, a loopback page that does not load).
+	Paste         string `protobuf:"bytes,2,opt,name=paste,proto3" json:"paste,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -21463,6 +21467,13 @@ func (*BeginProviderSignInResponse) Descriptor() ([]byte, []int) {
 func (x *BeginProviderSignInResponse) GetUrl() string {
 	if x != nil {
 		return x.Url
+	}
+	return ""
+}
+
+func (x *BeginProviderSignInResponse) GetPaste() string {
+	if x != nil {
+		return x.Paste
 	}
 	return ""
 }
@@ -33878,9 +33889,10 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\"P\n" +
 	"\x1aBeginProviderSignInRequest\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x16\n" +
-	"\x06method\x18\x02 \x01(\tR\x06method\"/\n" +
+	"\x06method\x18\x02 \x01(\tR\x06method\"E\n" +
 	"\x1bBeginProviderSignInResponse\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\"M\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
+	"\x05paste\x18\x02 \x01(\tR\x05paste\"M\n" +
 	"\x1bFinishProviderSignInRequest\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"4\n" +

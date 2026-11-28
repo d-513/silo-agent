@@ -3046,6 +3046,10 @@ message BeginProviderSignInRequest {
 
 message BeginProviderSignInResponse {
   string url = 1;
+  // paste is what the operator brings back from the page: "code" (a code
+  // the page shows; empty means the same) or "address" (the address the
+  // browser ended on, a loopback page that does not load).
+  string paste = 2;
 }
 
 message FinishProviderSignInRequest {

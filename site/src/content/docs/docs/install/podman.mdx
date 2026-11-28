@@ -84,6 +84,7 @@ services:
       - /var/lib/silo:/var/lib/silo
     ports:
       - "8080:8080"       # the console, and the Bots' machines
+      - "8081:8081"       # the workers' port, where the network filter sends the Bots' machines
       - "3479:3479/udp"   # calls
       - "3479:3479/tcp"
       - "2525:2525"       # mail; forward port 25 here if you use it
@@ -111,7 +112,7 @@ podman run -d --name silo --restart unless-stopped \
   --userns=keep-id:uid=1000,gid=1000 --security-opt label=disable \
   -v "$XDG_RUNTIME_DIR/podman/podman.sock:/run/docker.sock" \
   -v /var/lib/silo:/var/lib/silo \
-  -p 8080:8080 -p 3479:3479/udp -p 3479:3479/tcp -p 2525:2525 \
+  -p 8080:8080 -p 8081:8081 -p 3479:3479/udp -p 3479:3479/tcp -p 2525:2525 \
   -e SILO_DATABASE_URL=postgres://… \
   -e SILO_PUBLIC_URL=https://silo.example.com \
   -e SILO_BOOTSTRAP__EMAIL=you@example.com \
@@ -123,12 +124,12 @@ podman run -d --name silo --restart unless-stopped \
 
 - **The socket** at `/run/docker.sock` inside the container. The control plane makes every other container through it.
 - **The data directory at the same path as on the host** (`/var/lib/silo` on both sides). The engine binds folders under it into the Bots' machines and reads those paths on the host, so a different path or a named volume points every workspace at nothing.
-- **Port 8080 published on the host.** The Bots' machines dial the control plane there. Put TLS in front of it for people, and set `SILO_PUBLIC_URL` to that address.
+- **Ports 8080 and 8081 published on the host.** The Bots' machines dial the control plane there: 8081 through the network filter, 8080 without it. Put TLS in front of 8080 for people ([Reverse proxy](/docs/setup/reverse-proxy/)), keep both from the internet, and set `SILO_PUBLIC_URL` to the proxy's address.
 - **No container named `silo-…`.** That prefix belongs to the containers Silo makes.
 
 The first admin is made at the first start from `SILO_BOOTSTRAP__*`, and those two settings do nothing once an admin exists. Use the newest version from the [releases](https://github.com/d-513/silo-agent/releases) in place of `v1.0.0`.
 
-Then go on with [After it starts](/docs/install/#after-it-starts).
+Then go on with [Getting started](/docs/setup/getting-started/), and put a [reverse proxy](/docs/setup/reverse-proxy/) in front.
 
 ## Update
 
@@ -142,6 +143,6 @@ A control plane runs the Bot and sidecar images of its own version, and fetches 
 
 ## Not covered
 
-- TLS. The image serves plain HTTP on 8080; a reverse proxy in front is yours to run.
+- TLS. The image serves plain HTTP on 8080; a reverse proxy in front is yours to run. [Reverse proxy](/docs/setup/reverse-proxy/) has examples.
 - Mail on port 25. A rootless container cannot publish a port below 1024, so forward 25 to 2525 on the host.
 - Backups of the database volume and `/var/lib/silo`.

@@ -15,6 +15,7 @@ const repo = "https://github.com/d-513/silo-agent";
 // gets a link here.
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 const links = [
+  { label: "Integrations", href: "/integrations/" },
   { label: "Security", href: "/security/" },
   { label: "Docs", href: "/docs/" },
 ].map((l) => ({ ...l, here: path.startsWith(l.href) }));
@@ -68,9 +69,22 @@ const links = [
         </nav>
         <div class="ml-auto flex items-center gap-1 text-[14px] text-ink-2">
           <a class="press hidden rounded-control px-3 py-1.5 hover:bg-well hover:text-ink sm:block" href={repo}>GitHub</a>
-          <button type="button" data-theme-toggle class="press rounded-control px-3 py-1.5 hover:bg-well hover:text-ink" aria-label="Switch between light and dark">
-            <span class="[[data-theme=dark]_&]:hidden">Dark</span>
-            <span class="hidden [[data-theme=dark]_&]:inline">Light</span>
+          <!-- The console's toggle: the glyph shows where a press leads, the
+               moon turning out as the sun turns in. -->
+          <button
+            type="button"
+            data-theme-toggle
+            class="press grid h-9 w-9 place-items-center rounded-control hover:bg-well hover:text-ink"
+            aria-label="Switch between light and dark"
+            title="Switch between light and dark"
+          >
+            <svg class="theme-glyph [[data-theme=dark]_&]:rotate-90 [[data-theme=dark]_&]:scale-[.6] [[data-theme=dark]_&]:opacity-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+            </svg>
+            <svg class="theme-glyph -rotate-90 scale-[.6] opacity-0 [[data-theme=dark]_&]:rotate-0 [[data-theme=dark]_&]:scale-100 [[data-theme=dark]_&]:opacity-100" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
           </button>
           <a class="press ml-1 rounded-control bg-ink px-3 py-1.5 font-medium text-on-ink hover:bg-ink-deep" href="/docs/install/">Install</a>
         </div>
@@ -82,6 +96,7 @@ const links = [
     <footer class="mx-auto mt-28 max-w-[1200px] px-5 pb-12">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6 text-[13px] text-ink-3">
         <span>Silo Agent</span>
+        <a class="hover:text-ink" href="/integrations/">Integrations</a>
         <a class="hover:text-ink" href="/security/">Security</a>
         <a class="hover:text-ink" href="/docs/">Docs</a>
         <a class="hover:text-ink" href="/docs/install/">Install</a>

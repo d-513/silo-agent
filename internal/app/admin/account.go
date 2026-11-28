@@ -107,7 +107,7 @@ func (s *Service) BeginProviderSignIn(ctx context.Context, req *connect.Request[
 		// Never Unavailable: the control plane is fine, the provider is not.
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	}
-	return connect.NewResponse(&v1.BeginProviderSignInResponse{Url: step.URL}), nil
+	return connect.NewResponse(&v1.BeginProviderSignInResponse{Url: step.URL, Paste: step.Paste}), nil
 }
 
 func (s *Service) FinishProviderSignIn(ctx context.Context, req *connect.Request[v1.FinishProviderSignInRequest]) (*connect.Response[v1.ProviderAccount], error) {

@@ -38,8 +38,10 @@ export function accountLine(a: Account): string {
 export function ProviderAccount({ provider }: { provider: Provider }) {
   const input = { provider: provider.id };
   const account = useQuery(UI.method.getProviderAccount, input, { retry: false });
-  // step is a sign-in under way: its method and the page to open.
-  const [step, setStep] = useState<{ method: string; url: string } | null>(null);
+  // step is a sign-in under way: its method, the page to open, and what
+  // comes back from it (a code the page shows, or the address the browser
+  // ends on).
+  const [step, setStep] = useState<{ method: string; url: string; address: boolean } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -66,7 +68,7 @@ export function ProviderAccount({ provider }: { provider: Provider }) {
     act(method, async () => {
       const res = await ui.beginProviderSignIn({ provider: provider.id, method });
       setCode("");
-      setStep({ method, url: res.url });
+      setStep({ method, url: res.url, address: res.paste === "address" });
     });
   const finish = () =>
     act("finish", async () => {
@@ -127,7 +129,11 @@ export function ProviderAccount({ provider }: { provider: Provider }) {
             </li>
             <li className="flex items-center gap-2">
               <StepNo n={2} />
-              <span>{t("The page ends on a code. Copy it.")}</span>
+              <span>
+                {step.address
+                  ? t("Your browser ends on a page that does not load. That is expected: copy the whole address from the address bar.")
+                  : t("The page ends on a code. Copy it.")}
+              </span>
             </li>
             <li className="flex flex-wrap items-center gap-2">
               <StepNo n={3} />
@@ -143,8 +149,8 @@ export function ProviderAccount({ provider }: { provider: Provider }) {
                   className={`${inputClass} min-w-[12rem] flex-1 font-mono`}
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder={t("Paste the code")}
-                  aria-label={t("Sign-in code")}
+                  placeholder={step.address ? t("Paste the address") : t("Paste the code")}
+                  aria-label={step.address ? t("Sign-in address") : t("Sign-in code")}
                   autoComplete="off"
                   spellCheck={false}
                 />

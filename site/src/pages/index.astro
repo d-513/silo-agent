@@ -1,5 +1,4 @@
 ---
-import catalog from "../../../internal/catalog/connectors.json";
 import Crest from "../components/Crest.astro";
 import Demo from "../components/Demo.astro";
 import Desktop from "../components/Desktop.astro";
@@ -8,12 +7,21 @@ import PythonCalls from "../components/PythonCalls.astro";
 import Providers from "../components/Providers.astro";
 import SecurityTeaser from "../components/SecurityTeaser.astro";
 import SiloOS from "../components/SiloOS.astro";
+import { channels, connectors, drives } from "../lib/integrations.ts";
 
 // The numbers on this page are counted from the repository at build time, so
 // they are never a claim that went stale.
-const connectors = catalog.connectors as { name: string }[];
-const drives = Object.keys(import.meta.glob("../../../internal/drives/catalog/*/drive.yaml", { query: "?url" })).length;
 const named = ["GitHub", "Linear", "Notion", "Slack", "Gmail", "Google Calendar", "Stripe", "Sentry"].filter((n) => connectors.some((c) => c.name === n));
+
+// "Telegram, WhatsApp and email": the channels as the code registers them.
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+const chatNames = listed(channels.map((c) => (c.slug === "email" ? "email" : c.name)));
+const reaches = [
+  { n: connectors.length, title: "Connectors", text: `${named.join(", ")} and more in the library, built-in Email and Calendar, or any MCP server over HTTP or STDIO.`, href: "/integrations/#connectors" },
+  { n: channels.length, title: "Channels", text: `${chatNames}. A Bot answers where you already talk, files and voice memos included.`, href: "/integrations/#channels" },
+  { n: drives.length, title: "Drive providers", text: "Cloud storage, object storage and your own servers, mounted as folders. The credentials stay in a sidecar the Bot cannot enter.", href: "/integrations/#drives" },
+  { n: 1, title: "Address of its own", text: "Each Bot can receive mail, expose a port through a tunnel, and publish a page or a small app.", href: "/docs/config/domains/" },
+];
 
 const states = [
   { index: 25, state: "idle", word: "Online", note: "Ready for a message." },
@@ -62,6 +70,30 @@ const states = [
     </ul>
   </section>
 
+  <section class="mx-auto mt-16 grid max-w-[1200px] gap-3 px-5 md:grid-cols-2">
+    <div class="rounded-panel bg-well p-6">
+      <p class="flex items-center gap-2 text-[13px] font-medium text-ink-3">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+        UI-first
+      </p>
+      <h2 class="mt-2 text-[22px] font-semibold leading-[1.2] tracking-[-0.015em]">All of it in the browser.</h2>
+      <p class="mt-2 max-w-[52ch] text-[15px] leading-[1.6] text-ink-2">
+        Providers, connectors, rules, approvals, the Bot's desktop: everything is set up and run from the console, by you and the people you invite. No terminal, no config files, no chat app to install first. Slack, Telegram and the rest are there when you want a Bot in them, never as the only way in.
+      </p>
+    </div>
+    <div class="rounded-panel bg-well p-6">
+      <p class="flex items-center gap-2 text-[13px] font-medium text-ink-3">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" /><path d="M12 18h.01" /></svg>
+        iOS
+        <span class="rounded-full bg-cobalt-pale px-2 py-px text-[11.5px] font-medium text-cobalt">Coming soon</span>
+      </p>
+      <h2 class="mt-2 text-[22px] font-semibold leading-[1.2] tracking-[-0.015em]">Your Bots on iPhone.</h2>
+      <p class="mt-2 max-w-[52ch] text-[15px] leading-[1.6] text-ink-2">
+        A native app for iPhone and iPad, with Apple Watch: chats, calls in the Bot's own voice, and approvals from a widget, Siri or your wrist. It talks to your own server, like the console does.
+      </p>
+    </div>
+  </section>
+
   <Desktop />
 
   <SecurityTeaser />
@@ -91,26 +123,19 @@ const states = [
     <p class="text-[13px] font-medium text-ink-3">What it reaches</p>
     <h2 class="mt-2 max-w-[24ch] text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Your tools, your chats, your files.</h2>
     <div class="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="rounded-card bg-well p-5">
-        <p class="font-mono text-[28px] font-medium tabular-nums">{connectors.length}</p>
-        <p class="mt-1 text-[15px] font-semibold">Connectors</p>
-        <p class="mt-1 text-[13.5px] leading-[1.55] text-ink-2">{named.join(", ")} and more in the library, or any MCP server over HTTP or STDIO.</p>
-      </div>
-      <div class="rounded-card bg-well p-5">
-        <p class="font-mono text-[28px] font-medium tabular-nums">4</p>
-        <p class="mt-1 text-[15px] font-semibold">Channels</p>
-        <p class="mt-1 text-[13.5px] leading-[1.55] text-ink-2">Telegram, WhatsApp, Discord, Slack, Teams, Signal, Matrix, Mattermost and email. A Bot answers where you already talk, files and voice memos included.</p>
-      </div>
-      <div class="rounded-card bg-well p-5">
-        <p class="font-mono text-[28px] font-medium tabular-nums">{drives}</p>
-        <p class="mt-1 text-[15px] font-semibold">Drive providers</p>
-        <p class="mt-1 text-[13.5px] leading-[1.55] text-ink-2">Cloud storage mounted as folders in the workspace. The credentials stay in a sidecar the Bot cannot enter.</p>
-      </div>
-      <div class="rounded-card bg-well p-5">
-        <p class="font-mono text-[28px] font-medium tabular-nums">1</p>
-        <p class="mt-1 text-[15px] font-semibold">Address of its own</p>
-        <p class="mt-1 text-[13.5px] leading-[1.55] text-ink-2">Each Bot can receive mail, expose a port through a tunnel, and publish a page or a small app.</p>
-      </div>
+      {
+        reaches.map((r) => (
+          <a href={r.href} class="press group rounded-card bg-well p-5 hover:bg-pressed">
+            <p class="font-mono text-[28px] font-medium tabular-nums">{r.n}</p>
+            <p class="mt-1 text-[15px] font-semibold">{r.title}</p>
+            <p class="mt-1 text-[13.5px] leading-[1.55] text-ink-2">{r.text}</p>
+          </a>
+        ))
+      }
+    </div>
+    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <a href="/integrations/" class="press rounded-control bg-ink px-4 py-2.5 text-[15px] font-medium text-on-ink hover:bg-ink-deep">See every integration</a>
+      <p class="text-[14.5px] text-ink-2">Every provider, channel, connector and drive, searchable.</p>
     </div>
   </section>
 

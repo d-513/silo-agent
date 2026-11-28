@@ -9,7 +9,7 @@ browser  →  Vite :5173  →  Control Plane :8080  →  Bot container (silo-wor
                 └── /vnc /console (websocket)
 ```
 
-Architecture: `docs/Description.md`. UI: `DESIGN.md`. Agent prompt: `internal/prompts/SYSTEM.md`. Operator config: `docs/CONFIGURATION.md`.
+Architecture: `docs/Description.md`. UI: `docs/DESIGN.md`. Agent prompt: `internal/prompts/SYSTEM.md`. Operator config: the website's Configuration pages (`site/src/content/docs/docs/config/`).
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ make db-up
 
 `make install` creates `silo.yaml` from the example (if missing), downloads Go modules, and installs web dependencies. Then edit `silo.yaml`: `providers.<id>.api_key`, the `models` allowlist, and `bootstrap.email` / `bootstrap.password`.
 
-`silo.yaml` is gitignored. Keys and load order: [docs/CONFIGURATION.md](CONFIGURATION.md). Nested keys use `__` (`SILO_PROVIDERS__OPENROUTER__API_KEY` → `providers.openrouter.api_key`). Env wins over the file; `bootstrap.*` seeds the first admin, so `make db-reset` to recreate it.
+`silo.yaml` is gitignored. Keys and load order: [Configuration](../site/src/content/docs/docs/config/index.mdx), every key in [Every setting](../site/src/content/docs/docs/config/reference.mdx). Nested keys use `__` (`SILO_PROVIDERS__OPENROUTER__API_KEY` → `providers.openrouter.api_key`). Env wins over the file; `bootstrap.*` seeds the first admin, so `make db-reset` to recreate it.
 
 ## Everyday targets
 
@@ -79,7 +79,7 @@ make images        # bot, STDIO, drive and egress images
 
 `make images` builds the worker, bridge, drive and egress binaries first; the Containerfiles copy them from `bin/`. `CONTAINER_ARCH` comes from `podman info`.
 
-Every build is a dev build unless it says otherwise: its binaries are `version.Version=dev` with no registry, and the images it runs are the `localhost/silo-*:dev` tags these targets make. Leave `bot_image`, `mcp_stdio_image`, `drives.image` and `egress.image` out of `silo.yaml` so the control plane follows the build. `make bot-image` builds the worker then the bot image; `make stdio-image` the bridge then the sidecar image; `make drive-image` and `make egress-image` likewise; `make images` does all four. None of them remove containers (`make cleanup` does), but a stopped Bot's machine built from an older image is made again at its next start (docs/CONFIGURATION.md § Images).
+Every build is a dev build unless it says otherwise: its binaries are `version.Version=dev` with no registry, and the images it runs are the `localhost/silo-*:dev` tags these targets make. Leave `bot_image`, `mcp_stdio_image`, `drives.image` and `egress.image` out of `silo.yaml` so the control plane follows the build. `make bot-image` builds the worker then the bot image; `make stdio-image` the bridge then the sidecar image; `make drive-image` and `make egress-image` likewise; `make images` does all four. None of them remove containers (`make cleanup` does), but a stopped Bot's machine built from an older image is made again at its next start (site/src/content/docs/docs/config/containers.mdx).
 
 ### Releases
 
@@ -207,32 +207,4 @@ Keep commits atomic: one logical change each, not a mega-commit that bundles unr
 
 ## Layout
 
-```
-cmd/silo            Control Plane
-cmd/silo-worker     process inside the Bot
-cmd/silo-mcp-bridge reverse tunnel from a STDIO sidecar to the CP (raw JSON-RPC)
-internal/app        the control plane: UI + worker RPCs, the agent loop and run engine, Bot lifecycle, tool gateway, subagents
-internal/app/…      one package per domain the app is built from, each a Service with its own RPCs and Bot tools:
-                    access (who is asking: the signed-in user, ownership checks), host (the few things a domain asks of the
-                    App), run (a unit of agent work and the Engine door into it), chats, models (providers, model choice,
-                    embeddings, the LLM log), workspace (the Bot's files), connector (MCP, OAuth, STDIO sidecars, built-ins), admin
-                    (operator settings, audit), voice, feed, knowledge, memory, drive, automation, channel, skill, artifact, toolarg. handler.go embeds them into the one UI service
-internal/textx      string helpers (valid UTF-8, caps, clips) shared by the above
-internal/rpcx       ConnectRPC plumbing shared by the CP and everything that dials it: h2c client, Bearer interceptor, EnableH2C
-internal/desktop    what the CP and the worker agree on about the Bot's X11 desktop (screen size, point check)
-internal/channels   channel adapter engine (telegram/ gotd MTProto, whatsapp/ whatsmeow, discord/ discordgo, slack/ slack-go Socket Mode, and teams/ signal/ matrix/ mattermost/ email/ written on net/http; GUIDE.md go:embed’d)
-internal/prompts    SYSTEM.md (embedded)
-internal/catalog    connector presets + skills (embedded)
-images/bot/           Containerfile, start.sh, Thunar, wallpaper, dock
-images/mcp-stdio/           STDIO sidecar Containerfile
-proto/silo/v1       ui.proto, worker.proto
-gen/                Go stubs (generated)
-web/                Vite + React
-web/src/bot/        the Bot page: BotPage, its tabs, chat list, run pane and hooks
-web/src/thread/     the conversation view: rows, tool rows, bubbles, scroll-following
-web/src/fold/       how raw run events fold into the thread's blocks (one handler per event kind)
-web/src/composer/   the message box: input hooks, toolbar, dictation, context meter
-web/src/rules/      the Rules tab; connectors/form is the connector form, drives, channels and admin follow the same shape
-web/src/gen         TS stubs (generated)
-data/               per-bot volumes + skills (gitignored; the DB is Postgres)
-```
+The tree is in [README.md](../README.md); the packages, and what each one owns, are in [AGENTS.md § Package layout](../AGENTS.md#package-layout).

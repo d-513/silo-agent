@@ -11,7 +11,7 @@ A token-conserving, self-hosted, multi-user agent. Each **Bot** is a durable con
 | `site/` | The website: landing and docs (Astro), with the console demo built from `web/` |
 | `images/<name>/` | One folder per container image, built as `silo-<name>` (`bot`, `mcp-stdio`, `drive`, `egress`, `caddy`, `cp` = the control plane, `os` = SiloOS) |
 | `dev/` | The dev dependencies `make db-up` starts (`compose.yml`, plus Dex, Postgres and Radicale config) |
-| `docs/` | Design, development, testing, configuration, architecture and research notes |
+| `docs/` | Design, development, testing, configuration and architecture |
 | `brand/` | The logo and the Bots' crests |
 | `test/integration/` | Tests against a running stack |
 

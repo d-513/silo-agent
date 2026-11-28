@@ -2,8 +2,8 @@
 #
 # The Silo control plane, with the web console inside. It drives the container engine whose socket it is
 # given (DOCKER_HOST, /run/docker.sock here) to make every Bot's box and
-# sidecar; see docs/CONFIGURATION.md § Running the control plane in a
-# container for the volumes, ports and users it needs.
+# sidecar; see site/src/content/docs/docs/config/containers.mdx for the
+# volumes, ports and users it needs.
 #
 # Build from the repository root with this folder's ignore file (`make
 # cp-image`): the root .containerignore lets only the sidecar images' folders
@@ -79,9 +79,10 @@ ENV SILO_HTTP_ADDR=:8080 \
     DOCKER_HOST=unix:///run/docker.sock
 WORKDIR /var/lib/silo
 USER 1000:1000
-# HTTP (put TLS in front), the mail listener, and a call's audio (UDP, with
+# HTTP (put TLS in front), the workers' port (worker_addr: the Bots' machines
+# come in there through the network filter), the mail listener, and a call's audio (UDP, with
 # TCP for networks that drop UDP).
-EXPOSE 8080/tcp 2525/tcp 3479/udp 3479/tcp
+EXPOSE 8080/tcp 8081/tcp 2525/tcp 3479/udp 3479/tcp
 # No VOLUME: an anonymous volume would sit at a path the host does not have,
 # and every bind the control plane asks for would point nowhere.
 STOPSIGNAL SIGTERM

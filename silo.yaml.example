@@ -64,12 +64,12 @@ bootstrap:
 
 # Keep connections Silo makes on a user's word (connector URLs, Email and
 # Calendar accounts, skill downloads) off this machine and your network
-# (docs/CONFIGURATION.md § Outbound connections).
+# (site/src/content/docs/docs/config/network.mdx).
 # outbound:
 #   block_private: true
 #   allow: 127.0.0.1:9223        # internal addresses that stay reachable
 
-# Sign-in (docs/CONFIGURATION.md § Sign-in). More people get an account from
+# Sign-in (site/src/content/docs/docs/config/sign-in.mdx). More people get an account from
 # an invite link in Admin → Users.
 # auth:
 #   trusted_proxies: 127.0.0.1   # reverse proxies whose X-Forwarded-For is believed
@@ -116,6 +116,8 @@ providers:
   #   binary: ""            # path of the claude binary; empty: claude on PATH
   #   dir: ""               # sign-in and sessions; empty: <data_dir>/claude
   #   oauth_token: ""       # a token from `claude setup-token`, instead of the sign-in
+  # chatgpt:                # a ChatGPT plan: sign in under Admin → Settings → Models → Providers
+  #   dir: ""               # the sign-in; empty: <data_dir>/chatgpt
 
 # Voice: Read aloud and calls (Admin → Settings → Voice). A model marked Live
 # streams; any other is asked one request at a time.

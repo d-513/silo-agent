@@ -44,10 +44,13 @@ type Provider struct {
 	Ignore *string `koanf:"ignore"`
 	// Binary, Dir and OAuthToken are the Claude provider's: the Claude Code
 	// program, where it keeps its sign-in and sessions, and a long-lived token
-	// used instead of the sign-in.
+	// used instead of the sign-in. Dir is also where the ChatGPT plan keeps
+	// its sign-in.
 	Binary     string `koanf:"binary"`
 	Dir        string `koanf:"dir"`
 	OAuthToken string `koanf:"oauth_token"`
+	// Realtime is a self-hosted (local) server's live transcription dialect.
+	Realtime string `koanf:"realtime"`
 }
 
 // Settings renders a provider's config as the generic map the engine reads.
@@ -76,6 +79,9 @@ func (p Provider) Settings() llm.Settings {
 	}
 	if p.OAuthToken != "" {
 		out["oauth_token"] = p.OAuthToken
+	}
+	if p.Realtime != "" {
+		out["realtime"] = p.Realtime
 	}
 	out["cache"] = "false"
 	if p.Cache {
@@ -575,10 +581,11 @@ func (c Config) ProviderSettings(id string) llm.Settings {
 	if p, ok := c.Providers[id]; ok {
 		out = p.Settings()
 	}
-	// Claude Code keeps its sign-in and sessions beside the rest of Silo's
-	// data unless the operator names another place.
-	if id == llm.Claude && out.Get("dir") == "" {
-		out["dir"] = filepath.Join(c.DataDir, "claude")
+	// Claude Code keeps its sign-in and sessions, and the ChatGPT plan its
+	// sign-in, beside the rest of Silo's data unless the operator names
+	// another place.
+	if (id == llm.Claude || id == llm.ChatGPT) && out.Get("dir") == "" {
+		out["dir"] = filepath.Join(c.DataDir, id)
 	}
 	return out
 }
@@ -841,7 +848,13 @@ func envKey(s string) string {
 
 // envLists are the settings that hold a list; the environment gives each as
 // one comma-separated string.
-var envLists = map[string]bool{"autoenable_connectors": true, "tools.expose_completion": true}
+var envLists = map[string]bool{
+	"autoenable_connectors": true, "tools.expose_completion": true,
+	"models": true, "decision_models": true, "transcription_models": true,
+	"speech_models": true, "embedding_models": true, "image_models": true,
+	"egress.block": true, "egress.trust": true, "egress.pass": true,
+	"voice.webrtc.public_ips": true, "voice.webrtc.ice_servers": true,
+}
 
 // envValue maps one SILO_ variable to its key and value.
 func envValue(name, value string) (string, any) {

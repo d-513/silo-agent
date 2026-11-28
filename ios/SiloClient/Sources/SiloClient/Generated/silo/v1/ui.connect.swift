@@ -633,6 +633,14 @@ public protocol Silo_V1_UiClientInterface: Sendable {
     @available(iOS 13, *)
     func `signOutProvider`(request: Silo_V1_SignOutProviderRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ProviderAccount>
 
+    /// The program a provider runs on the control plane's machine, which Silo
+    /// does not ship: whether it is there, and fetching it (admins only).
+    @available(iOS 13, *)
+    func `getProviderProgram`(request: Silo_V1_GetProviderProgramRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ProviderProgram>
+
+    @available(iOS 13, *)
+    func `installProviderProgram`(request: Silo_V1_InstallProviderProgramRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ProviderProgram>
+
     @available(iOS 13, *)
     func `setConnectorVars`(request: Silo_V1_SetConnectorVarsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Settings>
 
@@ -1768,6 +1776,16 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
     }
 
     @available(iOS 13, *)
+    public func `getProviderProgram`(request: Silo_V1_GetProviderProgramRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_ProviderProgram> {
+        return await self.client.unary(path: "/silo.v1.UI/GetProviderProgram", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `installProviderProgram`(request: Silo_V1_InstallProviderProgramRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_ProviderProgram> {
+        return await self.client.unary(path: "/silo.v1.UI/InstallProviderProgram", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `setConnectorVars`(request: Silo_V1_SetConnectorVarsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Settings> {
         return await self.client.unary(path: "/silo.v1.UI/SetConnectorVars", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -2323,6 +2341,8 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
             public static let beginProviderSignIn = Connect.MethodSpec(name: "BeginProviderSignIn", service: "silo.v1.UI", type: .unary)
             public static let finishProviderSignIn = Connect.MethodSpec(name: "FinishProviderSignIn", service: "silo.v1.UI", type: .unary)
             public static let signOutProvider = Connect.MethodSpec(name: "SignOutProvider", service: "silo.v1.UI", type: .unary)
+            public static let getProviderProgram = Connect.MethodSpec(name: "GetProviderProgram", service: "silo.v1.UI", type: .unary)
+            public static let installProviderProgram = Connect.MethodSpec(name: "InstallProviderProgram", service: "silo.v1.UI", type: .unary)
             public static let setConnectorVars = Connect.MethodSpec(name: "SetConnectorVars", service: "silo.v1.UI", type: .unary)
             public static let setAutoenableConnectors = Connect.MethodSpec(name: "SetAutoenableConnectors", service: "silo.v1.UI", type: .unary)
             public static let listAuditEvents = Connect.MethodSpec(name: "ListAuditEvents", service: "silo.v1.UI", type: .unary)

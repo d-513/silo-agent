@@ -1,0 +1,33 @@
+---
+// A model provider's mark as Admin draws it (web/src/admin/providerIcons.ts):
+// the logo in ink, a server glyph for `local`, else its initials.
+import type { Provider } from "../lib/providers.ts";
+
+interface Props {
+  p: Provider;
+  size?: number;
+}
+const { p, size = 18 } = Astro.props;
+const initials = p.name
+  .split(/\s+/)
+  .map((w) => w[0])
+  .join("")
+  .slice(0, 2)
+  .toUpperCase();
+---
+
+{
+  p.icon ? (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" fill-rule={p.icon.evenOdd ? "evenodd" : undefined} aria-hidden="true">
+      {p.icon.paths.map((d) => <path d={d} />)}
+    </svg>
+  ) : p.id === "local" ? (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="20" height="8" x="2" y="2" rx="2" />
+      <rect width="20" height="8" x="2" y="14" rx="2" />
+      <path d="M6 6h.01M6 18h.01" />
+    </svg>
+  ) : (
+    <span class="font-mono font-semibold" style={`font-size:${Math.round(size * 0.6)}px`} aria-hidden="true">{initials}</span>
+  )
+}

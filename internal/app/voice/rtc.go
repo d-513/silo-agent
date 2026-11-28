@@ -144,13 +144,25 @@ func ownAddrs() []net.IP {
 	return out
 }
 
-// iceServers are the STUN/TURN servers offered to the browser.
+// iceServers are the STUN/TURN servers offered to the browser. A TURN server
+// takes its username and password in the address, turn:USER:PASS@host:port
+// (RFC 7065 has no place for them, and the browser takes them apart).
 func iceServers(cfg config.Config) []webrtc.ICEServer {
 	var out []webrtc.ICEServer
 	for _, u := range cleanList(cfg.Voice.WebRTC.ICEServers) {
-		out = append(out, webrtc.ICEServer{URLs: []string{u}})
+		out = append(out, iceServer(u))
 	}
 	return out
+}
+
+func iceServer(raw string) webrtc.ICEServer {
+	scheme, rest, ok := strings.Cut(raw, ":")
+	at := strings.LastIndex(rest, "@")
+	if !ok || at < 0 || (scheme != "turn" && scheme != "turns") {
+		return webrtc.ICEServer{URLs: []string{raw}}
+	}
+	user, pass, _ := strings.Cut(rest[:at], ":")
+	return webrtc.ICEServer{URLs: []string{scheme + ":" + rest[at+1:]}, Username: user, Credential: pass}
 }
 
 // cleanList reads a list setting that may be one comma-separated value.

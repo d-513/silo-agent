@@ -5,10 +5,10 @@
 // and drawn with the marks Admin uses (web/src/admin/providerIcons.ts).
 // Pointing at a provider or a kind lights its wires and says what it is (CSS
 // :has, no script); below 640px the ring would be too small to read, so the
-// same marks stand in a grid. Then the main ones in words, and Claude Code.
+// same marks stand in a grid. Beside it, the main ones in words, the
+// subscription plans first.
 import markSVG from "../assets/mark.svg?raw";
-import { CLAUDE_CODE_ICON } from "../../../web/src/admin/providerIcons.ts";
-import { KINDS, byID, providers, type KindID, type Provider } from "../lib/providers.ts";
+import { KINDS, byID, providers, says, type KindID, type Provider } from "../lib/providers.ts";
 
 // --- The ring -------------------------------------------------------------
 
@@ -16,10 +16,10 @@ import { KINDS, byID, providers, type KindID, type Provider } from "../lib/provi
 // the generalists between Embeddings and Text, the text models at the top,
 // the voices down the right, the image makers down the left. A provider
 // added to the registry and not named here joins at the end.
-const ORDER = ["local", "openai", "openrouter", "anthropic", "claude", "cerebras", "groq", "typesafe", "assemblyai", "soniox", "deepgram", "elevenlabs", "cartesia", "inworld", "fal", "replicate", "bfl", "stability", "google", "xai"];
+const ORDER = ["local", "openai", "openrouter", "anthropic", "claude", "chatgpt", "cerebras", "groq", "typesafe", "assemblyai", "soniox", "deepgram", "elevenlabs", "cartesia", "inworld", "fal", "replicate", "bfl", "stability", "google", "xai"];
 const ring = [...ORDER.filter((id) => byID.has(id)).map((id) => byID.get(id)!), ...providers.filter((p) => !ORDER.includes(p.id))];
 
-const SHORT: Record<string, string> = { claude: "Claude Code", bfl: "BFL", stability: "Stability" };
+const SHORT: Record<string, string> = { claude: "Claude Code", chatgpt: "ChatGPT", bfl: "BFL", stability: "Stability" };
 const short = (p: Provider) => SHORT[p.id] ?? p.name;
 const initials = (name: string) =>
   name
@@ -29,31 +29,6 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-// What the readout says of each, for someone deciding whether Silo fits;
-// the registry's own description (written for the operator) when unnamed.
-const SAYS: Record<string, string> = {
-  openrouter: "Hundreds of models behind one key, and every kind of model Silo uses, decision models included.",
-  openai: "GPT models, transcription that streams, voices, embeddings and GPT Image.",
-  anthropic: "Claude through the native Messages API, with prompt-cache breakpoints.",
-  claude: "Claude on your Claude subscription, through the official Claude Code program.",
-  local: "Any OpenAI-compatible server you host: Ollama, vLLM, LocalAI, Speaches, whisper.cpp.",
-  typesafe: "Jev, a decision model: typed answers with probabilities in well under a second.",
-  groq: "Open models on fast inference for a call's quick replies, and Whisper transcription.",
-  cerebras: "Open models with a very short time to the first word.",
-  deepgram: "Nova-3 and Flux transcription that streams, and Aura voices.",
-  elevenlabs: "Voices with word timings, in many languages, and Scribe transcription.",
-  cartesia: "Sonic voices that stay connected for a call, and Ink transcription.",
-  inworld: "TTS 2 voices. Flash is among the fastest to the first sound.",
-  soniox: "Live transcription in 60+ languages, switching between them mid-sentence.",
-  assemblyai: "Streaming transcription that hears when you have finished speaking.",
-  fal: "Hundreds of image models behind one key: FLUX, Nano Banana, Seedream, Ideogram.",
-  replicate: "Image models by owner and name. Each one's inputs are read from its own schema.",
-  bfl: "FLUX from its maker: FLUX 3, FLUX.2 and Kontext.",
-  stability: "Stable Image Ultra and Core, and Stable Diffusion 3.5.",
-  google: "Nano Banana: pictures made, edited and combined, good with text in an image.",
-  xai: "Grok Imagine image models.",
-};
-const says = (p: Provider) => SAYS[p.id] ?? p.description.split(/(?<=\.)\s/)[0];
 
 const SIZE = 760;
 const C = SIZE / 2;
@@ -151,6 +126,11 @@ const css = [
 const live = providers.filter((p) => p.live.length).length;
 const marks = (ids: string[]) => ids.map((id) => byID.get(id)).filter((p): p is Provider => !!p);
 const groups = [
+  {
+    title: "ChatGPT and Claude plans",
+    ids: ["chatgpt", "claude"],
+    text: "Sign in with the plan you already pay for instead of pasting a key: OpenAI's models through Sign in with ChatGPT, Claude through the official Claude Code program. Every tool call still comes back to Silo's rules and approvals. For your own use, not a team's.",
+  },
   { title: "OpenRouter", ids: ["openrouter"], text: "One key for hundreds of models, and every kind of model Silo uses." },
   { title: "OpenAI and Anthropic", ids: ["openai", "anthropic"], text: "Their own APIs, with prompt caching and fast mode where the model has it." },
   { title: "Your own server", ids: ["local"], text: "Ollama, vLLM, LocalAI or anything OpenAI-compatible. Silo connects to it; it hosts no model itself." },
@@ -159,13 +139,6 @@ const groups = [
   { title: "Images", ids: ["fal", "replicate", "bfl", "stability", "google", "xai"], text: "Make and edit pictures from a prompt, straight into the Bot's files." },
 ].map((g) => ({ ...g, ps: marks(g.ids) }));
 
-const flow = [
-  { who: "Claude Code", line: "tool_use", code: "mcp__silo__send_email", tone: "text-on-hatch" },
-  { who: "Silo", line: "rule", code: "email.send · Ask", tone: "text-on-hatch" },
-  { who: "You", line: "slip", code: "Allow once", tone: "text-lamp" },
-  { who: "Silo", line: "result", code: "sent · back to Claude", tone: "text-on-hatch" },
-];
-const claude = byID.get("claude");
 ---
 
 <section class="mx-auto mt-28 max-w-[1200px] px-5" id="models">
@@ -334,48 +307,9 @@ const claude = byID.get("claude");
     </figure>
   </div>
 
-  {
-    claude && (
-      <div class="mt-12 grid items-center gap-8 overflow-hidden rounded-panel bg-hatch p-6 text-on-hatch sm:p-8 lg:grid-cols-[7fr_5fr]">
-        <div>
-          <p class="flex items-center gap-2.5 font-mono text-[12.5px] text-on-hatch/60">
-            <span class="grid h-7 w-7 place-items-center rounded-xs bg-on-hatch/10 text-on-hatch">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-                {CLAUDE_CODE_ICON.paths.map((d) => <path d={d} />)}
-              </svg>
-            </span>
-            Claude Code as a provider
-          </p>
-          <h3 class="mt-4 max-w-[26ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.015em]">Run your Bots on your Claude subscription.</h3>
-          <p class="mt-3 max-w-[58ch] text-[15px] leading-[1.65] text-on-hatch/75">
-            Silo runs the official Claude Code program on the server, the way Anthropic's Agent SDK does, and you sign in from Admin instead of pasting a key. The program gets Silo's prompt and Silo's tools, nothing else: its own tools, settings and MCP servers are off, and a call to anything that is not Silo's stops it. Every tool call comes back to Silo and goes through the same rules, approvals and output filter as with any other model.
-          </p>
-          <ul class="mt-5 flex flex-wrap gap-1.5 font-mono text-[12px]">
-            {["Sign in, no key", "Executes nothing itself", "Fast mode", "Sessions resume after a restart"].map((c) => (
-              <li class="rounded-control bg-on-hatch/10 px-2.5 py-1">{c}</li>
-            ))}
-          </ul>
-          <p class="mt-5 max-w-[62ch] text-[13px] leading-[1.6] text-on-hatch/55">
-            A subscription is for your own use, not a team's or unattended Bots'; Admin says so above the setting. Silo does not ship the program: Admin installs Anthropic's copy, checked against its published hash.
-          </p>
-        </div>
-        <ol class="grid gap-1.5" aria-label="One tool call, from Claude Code through Silo">
-          {flow.map((s, i) => (
-            <li class="flex items-center gap-3 rounded-sm bg-on-hatch/[0.06] px-3.5 py-2.5">
-              <span class="w-4 shrink-0 font-mono text-[11.5px] text-on-hatch/40">{i + 1}</span>
-              <span class="w-[92px] shrink-0 text-[13px] font-medium">{s.who}</span>
-              <span class="min-w-0 truncate font-mono text-[12.5px]">
-                <span class="text-on-hatch/50">{s.line}</span> <span class={s.tone}>{s.code}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    )
-  }
 
   <p class="mt-5 text-[14.5px] text-ink-2">
-    Keys and models are set in <a href="/docs/run/configuration/" class="font-medium text-cobalt hover:text-cobalt-deep">configuration</a> or from Admin.
+    Every provider in detail on <a href="/integrations/#models" class="font-medium text-cobalt hover:text-cobalt-deep">Integrations</a>. Keys and models are set from Admin, or in the <a href="/docs/config/models/" class="font-medium text-cobalt hover:text-cobalt-deep">configuration</a>.
   </p>
 </section>
 
