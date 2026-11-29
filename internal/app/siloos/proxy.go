@@ -80,6 +80,7 @@ func (s *Service) SyncProxy(ctx context.Context) {
 		if site.UsesInternal() {
 			st.RootCa = s.root(ctx, admin)
 		}
+		st.Cert = s.certOf(ctx, cfg, site, st.RootCa, changed)
 	}
 	s.setProxy(st)
 }

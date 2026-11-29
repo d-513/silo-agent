@@ -42,6 +42,14 @@ type Service struct {
 	local   []string
 	localAt time.Time
 	rootCA  string
+	// The certificate Caddy hands out for public_url's name (cert.go): for
+	// which name and issuer, what it was at certAt, and when that
+	// configuration was loaded. caddyAt replaces Caddy's addresses in tests.
+	certKey  string
+	cert     string
+	certAt   time.Time
+	loadedAt time.Time
+	caddyAt  []string
 	// retired says siloosd was told the first password is off the console
 	// (firstpassword.go); checking guards one check at a time.
 	retired  bool

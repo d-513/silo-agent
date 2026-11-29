@@ -283,6 +283,31 @@ export function askPhase(status: string): AskPhase {
 }
 
 // SiloOS (Admin → SiloOS): the HTTPS proxy as the control plane last left it.
+// certLook says whose certificate Caddy hands out for Silo's address
+// (ProxyStatus.cert) when that needs saying: Silo's own authority standing
+// in for Let's Encrypt, or none at all. Null when all is as asked, or not
+// known yet.
+export function certLook(cert: string): (StatusLook & { why: string }) | null {
+  switch (cert) {
+    case "fallback":
+      return {
+        lamp: "starting",
+        word: t("Silo's own certificate, for now"),
+        tone: "text-ink-2",
+        why: t("Let's Encrypt has not certified this name, so Silo's own certificate authority stands in: browsers warn unless the root certificate is installed. Caddy asks Let's Encrypt again at each renewal, within 8 hours, and switches once it can. Caddy's log says why it failed (on SiloOS, siloctl logs silocaddy)."),
+      };
+    case "none":
+      return {
+        lamp: "needs_you",
+        word: t("No certificate"),
+        tone: "text-vermilion",
+        why: t("Caddy has no certificate for this name, so browsers cannot connect to it. Caddy's log says why (on SiloOS, siloctl logs silocaddy)."),
+      };
+    default:
+      return null;
+  }
+}
+
 export function proxyLook(state: string): StatusLook {
   switch (state) {
     case "ok":

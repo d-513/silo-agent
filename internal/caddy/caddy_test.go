@@ -41,8 +41,11 @@ func TestConfig(t *testing.T) {
 	}
 
 	s := render(base)
-	has("host only", s, `"host":["silo.example.com"]`, `"dial":"127.0.0.1:8080"`, `"module":"acme"`)
-	hasnt("host only", s, "on_demand", `"module":"internal"`, "pki")
+	// Let's Encrypt first, Caddy's own authority standing in while it fails.
+	has("host only", s, `"host":["silo.example.com"]`, `"dial":"127.0.0.1:8080"`, `"issuers":[{"module":"acme"},{"module":"internal"}],"subjects":["silo.example.com"]`, `"install_trust":false`)
+	hasnt("host only", s, "on_demand")
+	// The control plane down is Caddy's own page, a browser's or a line.
+	has("down", s, `"errors":{"routes":`, `"Accept":["*text/html*"]`, `"status_code":"{http.error.status_code}"`, `"X-Silo-Down":["1"]`, `Silo is not answering`)
 
 	// Let's Encrypt over HTTP has no wildcards: content names on demand.
 	web := base

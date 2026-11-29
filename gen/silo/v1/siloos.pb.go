@@ -1986,7 +1986,13 @@ type ProxyStatus struct {
 	Note string `protobuf:"bytes,10,opt,name=note,proto3" json:"note,omitempty"`
 	// The root certificate of Caddy's own authority (PEM), while it certifies
 	// anything: what people trust on their devices to stop the warnings.
-	RootCa        string `protobuf:"bytes,11,opt,name=root_ca,json=rootCa,proto3" json:"root_ca,omitempty"`
+	RootCa string `protobuf:"bytes,11,opt,name=root_ca,json=rootCa,proto3" json:"root_ca,omitempty"`
+	// Whose certificate Caddy hands out for host, as last looked at: wanted
+	// (from issuer), fallback (Let's Encrypt was asked for and has not
+	// certified it, so Caddy's own authority stands in) or none (Caddy has no
+	// certificate and refuses the handshake). Empty when not looked at yet or
+	// Caddy could not be reached to look.
+	Cert          string `protobuf:"bytes,12,opt,name=cert,proto3" json:"cert,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2094,6 +2100,13 @@ func (x *ProxyStatus) GetNote() string {
 func (x *ProxyStatus) GetRootCa() string {
 	if x != nil {
 		return x.RootCa
+	}
+	return ""
+}
+
+func (x *ProxyStatus) GetCert() string {
+	if x != nil {
+		return x.Cert
 	}
 	return ""
 }
@@ -2316,7 +2329,7 @@ const file_silo_v1_siloos_proto_rawDesc = "" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12+\n" +
 	"\x06system\x18\x03 \x01(\v2\x13.silo.v1.SystemInfoR\x06system\x12*\n" +
-	"\x05proxy\x18\x04 \x01(\v2\x14.silo.v1.ProxyStatusR\x05proxy\"\xab\x02\n" +
+	"\x05proxy\x18\x04 \x01(\v2\x14.silo.v1.ProxyStatusR\x05proxy\"\xbf\x02\n" +
 	"\vProxyStatus\x12\x1e\n" +
 	"\n" +
 	"configured\x18\x01 \x01(\bR\n" +
@@ -2331,7 +2344,8 @@ const file_silo_v1_siloos_proto_rawDesc = "" +
 	"\x05local\x18\t \x03(\tR\x05local\x12\x12\n" +
 	"\x04note\x18\n" +
 	" \x01(\tR\x04note\x12\x17\n" +
-	"\aroot_ca\x18\v \x01(\tR\x06rootCa\"\x1c\n" +
+	"\aroot_ca\x18\v \x01(\tR\x06rootCa\x12\x12\n" +
+	"\x04cert\x18\f \x01(\tR\x04cert\"\x1c\n" +
 	"\x1aRetireFirstPasswordRequest\"\x1d\n" +
 	"\x1bRetireFirstPasswordResponse2\xfe\a\n" +
 	"\aSiloOSD\x12;\n" +

@@ -2500,6 +2500,11 @@ const pl: Record<string, string> = {
   "Everything the other pages edit, as one file.": "Wszystko, co edytują pozostałe strony, w jednym pliku.",
   "Allowed models": "Dozwolone modele",
   "Rotating makes a new certificate for the gateway, which signs with it at once. A running machine or connector sidecar still trusts the old one, so HTTPS through the gateway fails there until its next start, which recreates it with the new certificate (files, drives and caches are kept).": "Odnowienie tworzy nowy certyfikat bramy, który od razu zaczyna obowiązywać. Działająca maszyna lub kontener konektora ufa nadal staremu, więc HTTPS przez bramę nie działa w nim aż do następnego uruchomienia, które tworzy go od nowa z nowym certyfikatem (pliki, dyski i pamięć podręczna zostają).",
+  "Silo's own certificate, for now": "Na razie własny certyfikat Silo",
+  "Let's Encrypt has not certified this name, so Silo's own certificate authority stands in: browsers warn unless the root certificate is installed. Caddy asks Let's Encrypt again at each renewal, within 8 hours, and switches once it can. Caddy's log says why it failed (on SiloOS, siloctl logs silocaddy).": "Let's Encrypt nie wystawił certyfikatu dla tej nazwy, więc zastępuje go własny urząd certyfikacji Silo: przeglądarki ostrzegają, dopóki nie zainstalujesz certyfikatu głównego. Caddy pyta Let's Encrypt ponownie przy każdym odnowieniu, w ciągu 8 godzin, i przełącza się, gdy tylko się uda. Dlaczego się nie udało, mówi dziennik Caddy (na SiloOS: siloctl logs silocaddy).",
+  "No certificate": "Brak certyfikatu",
+  "Caddy has no certificate for this name, so browsers cannot connect to it. Caddy's log says why (on SiloOS, siloctl logs silocaddy).": "Caddy nie ma certyfikatu dla tej nazwy, więc przeglądarki nie mogą się z nią połączyć. Dlaczego, mówi dziennik Caddy (na SiloOS: siloctl logs silocaddy).",
+  "Certificate": "Certyfikat",
 };
 
 export default pl;

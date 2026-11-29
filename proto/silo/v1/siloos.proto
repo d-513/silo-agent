@@ -323,6 +323,12 @@ message ProxyStatus {
   // The root certificate of Caddy's own authority (PEM), while it certifies
   // anything: what people trust on their devices to stop the warnings.
   string root_ca = 11;
+  // Whose certificate Caddy hands out for host, as last looked at: wanted
+  // (from issuer), fallback (Let's Encrypt was asked for and has not
+  // certified it, so Caddy's own authority stands in) or none (Caddy has no
+  // certificate and refuses the handshake). Empty when not looked at yet or
+  // Caddy could not be reached to look.
+  string cert = 12;
 }
 
 message RetireFirstPasswordRequest {}

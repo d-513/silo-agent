@@ -81,15 +81,25 @@ func (s Site) OnDemand() bool {
 	return s.Host != "" && s.ContentHost != "" && s.Issuer == IssuerACME && s.DNS == nil
 }
 
-// UsesInternal reports whether Caddy's own authority certifies anything.
-func (s Site) UsesInternal() bool {
-	return len(s.Local) > 0 || (s.Host != "" && s.Issuer == IssuerInternal)
+// UsesInternal reports whether Caddy's own authority may certify anything:
+// whenever anything is served, since it stands in for Let's Encrypt too.
+func (s Site) UsesInternal() bool { return !s.Empty() }
+
+// issuers are the Host's issuers, tried in order. Let's Encrypt is followed
+// by Caddy's own authority: a name Let's Encrypt cannot certify (no public
+// DNS record, port 80 closed, a rate limit) is served with a warning instead
+// of not at all, and since that certificate lasts hours, its renewal asks
+// Let's Encrypt again, which takes over once it can.
+func (s Site) issuers() []any {
+	if s.Issuer == IssuerInternal {
+		return []any{internalIssuer()}
+	}
+	return []any{s.acme(), internalIssuer()}
 }
 
-func (s Site) issuer() map[string]any {
-	if s.Issuer == IssuerInternal {
-		return map[string]any{"module": "internal"}
-	}
+func internalIssuer() map[string]any { return map[string]any{"module": "internal"} }
+
+func (s Site) acme() map[string]any {
 	acme := map[string]any{"module": "acme"}
 	if s.Email != "" {
 		acme["email"] = s.Email
@@ -141,7 +151,7 @@ func Config(site Site) map[string]any {
 		return out
 	}
 	if site.Host != "" {
-		policies = append(policies, map[string]any{"subjects": subjects(site.Host), "issuers": []any{site.issuer()}})
+		policies = append(policies, map[string]any{"subjects": subjects(site.Host), "issuers": site.issuers()})
 	}
 	tls := map[string]any{}
 	if site.Host != "" && site.ContentHost != "" {
@@ -151,14 +161,14 @@ func Config(site Site) map[string]any {
 			// No wildcard over HTTP: one certificate per name, made at the
 			// first visit, only for names the control plane knows.
 			server["automatic_https"] = map[string]any{"skip_certificates": []any{wild}}
-			policies = append(policies, map[string]any{"subjects": subjects(wild), "issuers": []any{site.issuer()}, "on_demand": true})
+			policies = append(policies, map[string]any{"subjects": subjects(wild), "issuers": site.issuers(), "on_demand": true})
 			tls["automation"] = map[string]any{"on_demand": map[string]any{"permission": map[string]any{"module": "http", "endpoint": site.Ask}}}
 		} else {
-			policies = append(policies, map[string]any{"subjects": subjects(wild), "issuers": []any{site.issuer()}})
+			policies = append(policies, map[string]any{"subjects": subjects(wild), "issuers": site.issuers()})
 		}
 	}
 	if len(site.Local) > 0 {
-		policies = append(policies, map[string]any{"subjects": subjects(site.Local...), "issuers": []any{map[string]any{"module": "internal"}}})
+		policies = append(policies, map[string]any{"subjects": subjects(site.Local...), "issuers": []any{internalIssuer()}})
 		// A browser opening https://<address> names no server: answer it
 		// with the first address's certificate.
 		for _, l := range site.Local {
@@ -169,6 +179,7 @@ func Config(site Site) map[string]any {
 		}
 	}
 	server["routes"] = routes
+	server["errors"] = map[string]any{"routes": errorRoutes()}
 	if len(policies) > 0 {
 		auto, _ := tls["automation"].(map[string]any)
 		if auto == nil {

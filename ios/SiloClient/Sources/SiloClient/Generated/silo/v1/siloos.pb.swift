@@ -738,6 +738,13 @@ public nonisolated struct Silo_V1_ProxyStatus: Sendable {
   /// anything: what people trust on their devices to stop the warnings.
   public var rootCa: String = String()
 
+  /// Whose certificate Caddy hands out for host, as last looked at: wanted
+  /// (from issuer), fallback (Let's Encrypt was asked for and has not
+  /// certified it, so Caddy's own authority stands in) or none (Caddy has no
+  /// certificate and refuses the handshake). Empty when not looked at yet or
+  /// Caddy could not be reached to look.
+  public var cert: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2106,7 +2113,7 @@ nonisolated extension Silo_V1_SiloOSStatus: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Silo_V1_ProxyStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProxyStatus"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}configured\0\u{1}state\0\u{1}error\0\u{1}host\0\u{3}content_host\0\u{3}synced_at\0\u{1}issuer\0\u{3}dns_provider\0\u{1}local\0\u{1}note\0\u{3}root_ca\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}configured\0\u{1}state\0\u{1}error\0\u{1}host\0\u{3}content_host\0\u{3}synced_at\0\u{1}issuer\0\u{3}dns_provider\0\u{1}local\0\u{1}note\0\u{3}root_ca\0\u{1}cert\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2125,6 +2132,7 @@ nonisolated extension Silo_V1_ProxyStatus: SwiftProtobuf.Message, SwiftProtobuf.
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.local) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.note) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.rootCa) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.cert) }()
       default: break
       }
     }
@@ -2164,6 +2172,9 @@ nonisolated extension Silo_V1_ProxyStatus: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.rootCa.isEmpty {
       try visitor.visitSingularStringField(value: self.rootCa, fieldNumber: 11)
     }
+    if !self.cert.isEmpty {
+      try visitor.visitSingularStringField(value: self.cert, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2179,6 +2190,7 @@ nonisolated extension Silo_V1_ProxyStatus: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.local != rhs.local {return false}
     if lhs.note != rhs.note {return false}
     if lhs.rootCa != rhs.rootCa {return false}
+    if lhs.cert != rhs.cert {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

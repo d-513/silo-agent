@@ -42,7 +42,9 @@ With `caddy.admin` set, the control plane configures a Caddy server itself, thro
 
 - `public_url`'s name is served on port 443 and proxied to the control plane.
 - `*.<content.host>` is served under the same issuer: one wildcard certificate through a DNS provider or Caddy's own authority, or with Let's Encrypt over port 80, a certificate per name made on demand. Before making one, Caddy asks the control plane, which says yes only for `public_url`'s name and for a tunnel, app or link that exists, so nobody can have Caddy request certificates for names at will.
+- **When Let's Encrypt cannot certify a name** (no public DNS record, port 80 closed, a rate limit), Caddy's own authority stands in, so Silo is served with a browser warning instead of not at all. Its certificates last hours, so each renewal asks Let's Encrypt again, and Let's Encrypt takes over once it can. The HTTPS page says when this is happening (**Silo's own certificate, for now**), and when Caddy has no certificate at all; Caddy's log says why.
 - While Caddy's own authority certifies anything, its root certificate is offered for download on the HTTPS page, to install on the devices that open Silo.
+- **While the control plane is down** (starting, restarting, or stopped), Caddy answers with a page of its own instead of an empty error: it says Silo is not answering, follows the console's theme and language, and opens Silo again by itself once it answers. Anything that is not a browser gets one line of text. Both are a 502 or 504 with `Retry-After` and `X-Silo-Down: 1`.
 
 ```yaml
 caddy:

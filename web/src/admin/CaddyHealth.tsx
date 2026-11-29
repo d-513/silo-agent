@@ -5,7 +5,7 @@ import { Status } from "../Lamp";
 import { UI } from "../gen/silo/v1/ui_pb";
 import type { ProxyStatus } from "../gen/silo/v1/siloos_pb";
 import { t } from "../i18n.ts";
-import { proxyLook } from "../statusLook";
+import { certLook, proxyLook } from "../statusLook";
 import { Group, Line } from "./kit";
 
 // saveRoot hands the viewer Caddy's root certificate, to install on their
@@ -22,6 +22,7 @@ function saveRoot(pem: string) {
 // ProxyLines says what Caddy serves and where each certificate comes from,
 // as the rows of a group.
 export function ProxyLines({ proxy }: { proxy: ProxyStatus }) {
+  const cert = certLook(proxy.cert);
   const issuer = proxy.issuer === "internal" ? t("Silo's own certificate authority") : proxy.dnsProvider ? t("Let's Encrypt, through {{provider}}", { provider: proxy.dnsProvider }) : t("Let's Encrypt, on port 80");
   return (
     <>
@@ -38,6 +39,12 @@ export function ProxyLines({ proxy }: { proxy: ProxyStatus }) {
           <span className="text-ink-3">{proxy.note || t("Not served.")}</span>
         )}
       </Line>
+      {proxy.host && cert ? (
+        <Line label={t("Certificate")}>
+          <Status look={cert} />
+          <div className="text-meta text-ink-3">{cert.why}</div>
+        </Line>
+      ) : null}
       {proxy.contentHost ? (
         <Line label={t("Content host")}>
           <span className="font-mono">*.{proxy.contentHost}</span> · {proxy.issuer === "acme" && !proxy.dnsProvider ? t("a certificate per name, at its first visit") : t("one wildcard certificate")}
