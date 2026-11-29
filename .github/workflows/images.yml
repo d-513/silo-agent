@@ -4,7 +4,7 @@
 #   tag vX.Y.Z      ->  <image>:vX.Y.Z, and :latest moved to it when the tag is
 #                       a full release (no -rc suffix) and the highest so far;
 #                       then a GitHub Release carrying SiloOS's installable
-#                       media (ISO, qcow2 + Incus metadata, raw, vmdk, vhd,
+#                       media (ISO, qcow2 + Incus metadata + one-file Incus image, raw, vmdk, vhd,
 #                       gce) for both architectures, with SHA256SUMS.
 #
 # A release is made as a draft, filled by one job per medium and published
@@ -243,6 +243,7 @@ jobs:
           | \`silo-os-$VERSION-<arch>.iso\` | Bare metal. **Unattended: it erases the first disk it finds** |
           | \`silo-os-$VERSION-<arch>.qcow2\` | libvirt, Proxmox, QEMU, OpenStack, Hetzner… |
           | \`silo-os-$VERSION-<arch>.qcow2\` + \`-incus-metadata.tar.xz\` | Incus: \`incus image import silo-os-$VERSION-<arch>-incus-metadata.tar.xz silo-os-$VERSION-<arch>.qcow2 --alias silo-os\` |
+          | \`silo-os-$VERSION-<arch>-incus.tar.zst\` | Incus as one file: the web UI's image upload, or \`incus image import silo-os-$VERSION-<arch>-incus.tar.zst --alias silo-os\` |
           | \`silo-os-$VERSION-<arch>.raw.zst\` | A drive: \`zstd -dc … \| sudo dd of=/dev/sdX bs=4M\` |
           | \`silo-os-$VERSION-<arch>.vmdk\` | VMware |
           | \`silo-os-$VERSION-<arch>.vhd.zst\` | Azure (\`zstd -d\` first) |

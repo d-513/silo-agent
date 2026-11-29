@@ -93,7 +93,7 @@ WATCH_OPTS  := \
 
 .PHONY: help claude-bin install deps web-install brand build build-cp build-worker \
 	build-bridge build-drive build-egress build-siloosd build-all images bot-image stdio-image drive-image egress-image run run-control \
-	run-frontend watch-control dev attach release nightly publish cp-image caddy-image os-image os-disk os-iso os-incus os-incus-meta os-seed web-build site-demo site-build build-cp-ui test-unit test-web test test-fast test-containers \
+	run-frontend watch-control dev attach release nightly publish cp-image caddy-image os-image os-disk os-iso os-incus os-incus-meta os-incus-image os-seed web-build site-demo site-build build-cp-ui test-unit test-web test test-fast test-containers \
 	test-integration e2e fmt vet tidy proto rebuild \
 	clean clean-images cleanup reset-data db-up db-down db-psql db-reset \
 	db-check
@@ -272,6 +272,13 @@ os-incus-meta: ## Write the Incus metadata for the qcow2 from os-disk (OS_OUT/qc
 # The qcow2 os-disk made, as an Incus VM image (metadata + disk).
 os-incus: os-incus-meta ## Import the qcow2 from os-disk into Incus as OS_INCUS_ALIAS (images/os/README.md § Incus)
 	incus image import $(OS_OUT)/qcow2/metadata.tar.xz $(OS_OUT)/qcow2/qcow2/disk.qcow2 --alias $(OS_INCUS_ALIAS) --reuse
+
+# The same as one file, the unified Incus image the web UI's upload ("Image
+# backup file") takes: metadata.yaml and the qcow2 as rootfs.img.
+os-incus-image: os-incus-meta ## One-file Incus image of the qcow2 from os-disk, for the Incus web UI (OS_OUT/qcow2/incus.tar.zst)
+	tar -I 'zstd -q -T0 -6' -cf $(OS_OUT)/qcow2/incus.tar.zst -C $(abspath $(OS_OUT))/qcow2 metadata.yaml \
+		-C $(abspath $(OS_OUT))/qcow2/qcow2 --transform 's,^disk\.qcow2$$,rootfs.img,' disk.qcow2
+	@echo "made $(OS_OUT)/qcow2/incus.tar.zst"
 
 # A NoCloud seed: the user-data and meta-data a VM's cloud-init reads from a
 # CD labelled cidata, for trying a cloud image locally (images/os/README.md).

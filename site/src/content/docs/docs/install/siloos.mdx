@@ -91,6 +91,8 @@ incus start silo
 incus console silo     # Ctrl+a q leaves
 ```
 
+In the Incus web UI, upload `silo-os-v1.0.0-x86_64-incus.tar.zst` as the image instead: it is the same image as one file (`incus image import silo-os-v1.0.0-x86_64-incus.tar.zst --alias silo-os` on the command line too). Make the instance a VM.
+
 The Incus agent is built in, so `incus exec silo -- bash` gives a root shell without SSH. If the VM does not start under Secure Boot, add `-c security.secureboot=false` to `incus init`.
 
 </TabItem>

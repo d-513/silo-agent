@@ -9,6 +9,8 @@
 #   iso    the unattended installer          .iso
 #   qcow2  libvirt, Proxmox, QEMU, OpenStack .qcow2, and the Incus metadata
 #          (`make os-incus-meta`)            -incus-metadata.tar.xz
+#          and both as one Incus image       -incus.tar.zst
+#          (what the web UI's upload takes)
 #   raw    to dd onto a drive (zstd)         .raw.zst
 #   vmdk   VMware                            .vmdk
 #   vhd    Azure (zstd)                      .vhd.zst
@@ -59,10 +61,18 @@ put() {
 case "$type" in
   iso) src=$(one install.iso); put "$src" "$base.iso" ;;
   qcow2)
-    src=$(one disk.qcow2); put "$src" "$base.qcow2"
+    src=$(one disk.qcow2)
     meta="$out/qcow2/metadata.tar.xz"
     [ -f "$meta" ] || { echo "os-media: no $meta (make os-incus-meta)" >&2; exit 1; }
+    # The unified Incus image (metadata.yaml + the disk as rootfs.img), made
+    # before the qcow2 is moved: the web UI's "Image backup file" takes one file.
+    unified="$out/qcow2/incus.tar.zst"
+    disk_dir=$(realpath "$(dirname "$src")") meta_dir=$(realpath "$out/qcow2")
+    tar -I 'zstd -q -T0 -6' -cf "$unified" -C "$meta_dir" metadata.yaml -C "$disk_dir" \
+      --transform 's,^disk\.qcow2$,rootfs.img,' "$(basename "$src")"
+    put "$src" "$base.qcow2"
     put "$meta" "$base-incus-metadata.tar.xz"
+    put "$unified" "$base-incus.tar.zst"
     ;;
   raw) src=$(one disk.raw); put "$src" "$base.raw.zst" zstd ;;
   vmdk) src=$(one disk.vmdk); put "$src" "$base.vmdk" ;;

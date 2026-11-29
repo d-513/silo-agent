@@ -152,7 +152,8 @@ that tag from ghcr.io) and writes under `build/os/`.
 
 **A release carries them.** On a `vX.Y.Z` tag `images.yml` builds every
 medium for both architectures from the published image (ISO, qcow2 and its
-Incus metadata, raw and vhd compressed with zstd, vmdk, gce), named
+Incus metadata, the same as one Incus image file (`-incus.tar.zst`, which the
+Incus web UI's upload takes), raw and vhd compressed with zstd, vmdk, gce), named
 `silo-os-<version>-<x86_64|aarch64>.<ext>`, and attaches them with
 `SHA256SUMS` to the GitHub Release, which stays a draft until all are in
 (`scripts/os-media.sh` names, compresses and, past GitHub's 2 GiB limit,
@@ -230,6 +231,10 @@ incus start silo
 ssh admin@$(incus list silo -c 4 -f csv | cut -d' ' -f1)
 ```
 
+- For the Incus web UI, `make os-incus-image` writes the same image as one
+  file, `build/os/qcow2/incus.tar.zst` (metadata.yaml + the qcow2 as
+  `rootfs.img`): upload it as the image backup file. A release carries it as
+  `silo-os-<version>-<arch>-incus.tar.zst`.
 - `cloud-init:config` is Incus's NoCloud drive, which cloud-init reads
   whether or not the Incus agent is up yet.
 - The Incus agent is in the image, so `incus exec silo -- bash` gives you a
