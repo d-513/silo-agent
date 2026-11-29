@@ -66,6 +66,19 @@ network Caddy and the database are on.
   (asked of siloosd when the first call starts) on the published port 3479.
   After the machine's address changes, `siloctl restart silo`; or name them
   yourself in `voice.webrtc.public_ips`.
+- **Names.** Containers find each other by name through Podman's DNS, but
+  Podman writes the base of each container's `/etc/hosts` ahead of its own
+  entries and never filters it, and that file wins over DNS. Its default base
+  is the machine's `/etc/hosts`, where cloud-init's `manage_etc_hosts` writes
+  the machine's names as loopback: on a machine called `silo`, Caddy dialed
+  `silo:8080` on its own `::1`. So the base is `/var/lib/siloos/hosts`
+  (`/etc/containers/containers.conf.d/40-siloos-hosts.conf`), which
+  `siloos-hosts.service` (`rootfs/usr/libexec/siloos/hosts`) writes from
+  `/etc/hosts` at boot and whenever it changes (`siloos-hosts.path`), less
+  every loopback line (inside a container that address is the container) and
+  Silo's own names (`silo`, `silodb`, `silocaddy`, `silo-…`). A name the
+  operator gave a LAN address there still reaches every container, at its
+  next start.
 - **DNS.** `/run/systemd/resolve` is bound into the control plane read-only,
   so it can hand the gateway the machine's real resolvers (`egress.dns`
   overrides them).
@@ -86,6 +99,7 @@ updating Silo is updating the OS.
 | `/etc/silo/silo.env` | The operator's `SILO_*` settings (from `rootfs/usr/share/siloos/silo.env`); they win over Admin → Settings |
 | `/etc/silo/postgres.env`, `secrets.env` | The database password and the first admin, made once by `siloos-init` |
 | `/run/siloosd/siloosd.sock` | siloosd's socket (`root:silo 0750` folder), bound into the control plane's container only |
+| `/var/lib/siloos/hosts` | The base of every Silo container's `/etc/hosts`: the machine's, less loopback lines and Silo's own names (`siloos-hosts.service`) |
 | `/var/lib/siloosd` | siloosd's update policy and a network change waiting to be kept |
 | `/usr/lib/siloos/release` | What the image is: its version, commit, the repository its channels are tags of, and the `silo` and `silo-caddy` it runs |
 | `/etc/cloud/cloud.cfg.d/05_siloos.cfg` | cloud-init: only where a cloud answers, `admin` as the default user |

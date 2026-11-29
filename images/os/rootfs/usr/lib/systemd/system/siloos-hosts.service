@@ -1,0 +1,14 @@
+[Unit]
+Description=Write the base of Silo's containers' /etc/hosts
+Documentation=https://github.com/d-513/silo-agent/blob/master/images/os/README.md
+# Before silo's user manager, which starts every Silo container; after
+# cloud-init, which may write /etc/hosts (manage_etc_hosts).
+Before=user@1000.service
+After=systemd-tmpfiles-setup.service cloud-init.service cloud-init-network.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/siloos/hosts
+
+[Install]
+WantedBy=multi-user.target

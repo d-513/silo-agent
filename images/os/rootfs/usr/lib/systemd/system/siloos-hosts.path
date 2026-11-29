@@ -1,0 +1,9 @@
+[Unit]
+Description=Follow /etc/hosts for Silo's containers
+
+[Path]
+PathChanged=/etc/hosts
+Unit=siloos-hosts.service
+
+[Install]
+WantedBy=multi-user.target

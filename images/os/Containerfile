@@ -98,8 +98,8 @@ RUN semodule -i /usr/share/siloos/selinux/siloos.cil
 # siloosd keeps the update policy in place of bootc's own timer, masked here,
 # which reboots whenever it finds a new image: an admin chooses that in
 # Admin → SiloOS.
-RUN chmod 0755 /usr/libexec/siloos/init \
-    && systemctl enable siloos-init.service siloosd.service vmtoolsd.service \
+RUN chmod 0755 /usr/libexec/siloos/init /usr/libexec/siloos/hosts \
+    && systemctl enable siloos-init.service siloos-hosts.service siloos-hosts.path siloosd.service vmtoolsd.service \
     && systemctl mask bootc-fetch-apply-updates.timer
 
 # What this image is. REGISTRY and VERSION are the release's (`make

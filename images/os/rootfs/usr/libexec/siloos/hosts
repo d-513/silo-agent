@@ -1,0 +1,44 @@
+#!/bin/bash
+# The base of every Silo container's /etc/hosts (Podman's base_hosts_file,
+# /etc/containers/containers.conf.d/40-siloos-hosts.conf): the machine's
+# /etc/hosts less what must not reach a container.
+#
+# Podman writes the base file's lines ahead of a container's own and never
+# filters them, so they beat its DNS (aardvark). cloud-init's
+# manage_etc_hosts writes the machine's names as loopback
+# ("::1 silo.example.com silo"): on a machine called silo, Caddy then dialed
+# silo:8080 on its own loopback. So:
+#   - a loopback line goes: inside a container that address is the container,
+#     never the machine (Podman adds localhost itself);
+#   - Silo's container names (silo, silodb, silocaddy, silo-…) are taken off
+#     any line, and only the engine answers them.
+# Every other line (a name the operator put there for the LAN) is kept.
+# Run at boot before silo's containers start, and again whenever /etc/hosts
+# changes (siloos-hosts.path); a container takes it at its next start.
+set -euo pipefail
+
+out=/var/lib/siloos/hosts
+mkdir -p "${out%/*}"
+tmp=$(mktemp "$out.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+if [ -r /etc/hosts ]; then
+  awk '
+    { sub(/#.*/, "") }
+    NF < 2 { next }
+    $1 ~ /^127\./ || $1 == "::1" || $1 ~ /^0*:(0*:)*0*1$/ { next }
+    {
+      line = $1
+      for (i = 2; i <= NF; i++) {
+        n = tolower($i)
+        if (n == "silo" || n == "silodb" || n == "silocaddy" || n ~ /^silo-/) continue
+        line = line "\t" $i
+      }
+      if (line != $1) print line
+    }
+  ' /etc/hosts > "$tmp"
+fi
+
+chmod 0644 "$tmp"
+mv -f "$tmp" "$out"
+trap - EXIT
