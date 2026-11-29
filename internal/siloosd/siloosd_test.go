@@ -620,3 +620,27 @@ func TestRetireFirstPassword(t *testing.T) {
 		t.Fatalf("a prompt that would not redraw failed the call: %v", err)
 	}
 }
+
+// While bootc cannot answer (a download holds it), GetUpdates answers with
+// the status it last had, so the console's press and poll do not hang.
+func TestUpdatesAnswerWhileBootcIsBusy(t *testing.T) {
+	f := newFake()
+	f.out["bootc status --format=json"] = bootcJSON
+	f.out["timedatectl show -p Timezone --value"] = "UTC\n"
+	s := New(Config{Run: f, StateDir: t.TempDir()})
+	first, err := s.GetUpdates(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(f.out, "bootc status --format=json")
+	f.fail["bootc status --format=json"] = "error: acquiring sysroot lock"
+	again, err := s.GetUpdates(context.Background(), nil)
+	if err != nil || again.Msg.GetBooted().GetDigest() != first.Msg.GetBooted().GetDigest() {
+		t.Fatalf("busy bootc: %v %v", again, err)
+	}
+	// Never answered at all: that is an error, not an empty page.
+	s = New(Config{Run: f, StateDir: t.TempDir()})
+	if _, err := s.GetUpdates(context.Background(), nil); err == nil {
+		t.Fatal("no status ever, yet an answer")
+	}
+}

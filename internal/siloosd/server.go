@@ -60,6 +60,9 @@ type Server struct {
 	policy  policyFile
 	// jobs is held by the one update job running.
 	jobs sync.Mutex
+	// lastStatus is the last `bootc status` that answered, for GetUpdates
+	// while bootc is too busy to answer in time (updates.go, hostStatus).
+	lastStatus *bootcHost
 }
 
 // New makes a Server and loads its state.

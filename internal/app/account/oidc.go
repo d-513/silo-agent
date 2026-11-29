@@ -259,7 +259,7 @@ type identity struct {
 
 // resolve finds the Silo user for an identity, in this order: the user already
 // linked to it; the user with its email, when the provider vouches for the
-// email, the user did not pick the address themselves and has no other
+// email (or oidc.trust_email does), the user did not pick the address themselves and has no other
 // identity (they are linked now); a new user,
 // when the operator lets sign-ins make accounts. A failure is a code for the
 // sign-in page and, when there is something to log, an error.
@@ -273,8 +273,9 @@ func (s *Service) resolve(who identity, o config.OIDC) (*db.User, string, error)
 	}
 	if u.ID == "" {
 		// An email the provider has not verified proves nothing about who
-		// this is, so it neither opens an existing account nor claims a new one.
-		if who.email == "" || !who.verified {
+		// this is, so it neither opens an existing account nor claims a new
+		// one, unless the operator vouches for the provider's emails.
+		if who.email == "" || (!who.verified && !o.TrustEmail) {
 			return nil, oidcErrUnverified, fmt.Errorf("no verified email for subject %s", who.subject)
 		}
 		found, err := auth.FindUser(s.db, who.email)

@@ -455,6 +455,11 @@
    "envName": "SILO_CADDY__DNS_PROVIDER"
   },
   {
+   "key": "caddy.dns_resolvers",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_CADDY__DNS_RESOLVERS"
+  },
+  {
    "key": "content.host",
    "value": "harbor-content.example",
    "source": "CONFIG_SOURCE_YAML",
@@ -565,8 +570,15 @@
   },
   {
    "key": "oidc.auto_create",
+   "value": "true",
    "source": "CONFIG_SOURCE_DEFAULT",
    "envName": "SILO_OIDC__AUTO_CREATE",
+   "type": "bool"
+  },
+  {
+   "key": "oidc.trust_email",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_OIDC__TRUST_EMAIL",
    "type": "bool"
   },
   {

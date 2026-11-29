@@ -289,12 +289,19 @@ export function askPhase(status: string): AskPhase {
 // known yet.
 export function certLook(cert: string): (StatusLook & { why: string }) | null {
   switch (cert) {
+    case "trying":
+      return {
+        lamp: "working",
+        word: t("Asking Let's Encrypt…"),
+        tone: "text-ink-2",
+        why: t("The Let's Encrypt settings changed, so Silo asked it for this name just now; that takes a minute or two, and the name has no certificate meanwhile. If Let's Encrypt cannot certify it within a few minutes, Silo's own certificate stands in."),
+      };
     case "fallback":
       return {
         lamp: "starting",
         word: t("Silo's own certificate, for now"),
         tone: "text-ink-2",
-        why: t("Let's Encrypt has not certified this name, so Silo's own certificate authority stands in: browsers warn unless the root certificate is installed. Caddy asks Let's Encrypt again at each renewal, within 8 hours, and switches once it can. Caddy's log says why it failed (on SiloOS, siloctl logs silocaddy)."),
+        why: t("Let's Encrypt has not certified this name, so Silo's own certificate authority stands in: browsers warn unless the root certificate is installed. Caddy asks Let's Encrypt again about every half hour and switches once it can. Caddy's log says why it failed (on SiloOS, siloctl logs silocaddy)."),
       };
     case "none":
       return {
@@ -327,11 +334,4 @@ export function netDeviceLook(state: string): StatusLook {
   if (state.startsWith("connecting")) return { lamp: "starting", word: t("Connecting"), tone: "text-ink-2" };
   if (state === "unavailable") return { lamp: "stopped", word: t("No cable"), tone: "text-ink-3" };
   return { lamp: "stopped", word: t("Disconnected"), tone: "text-ink-3" };
-}
-
-// An update job: running, failed, or done.
-export function updateJobLook(job: { running: boolean; error: string }): StatusLook {
-  if (job.running) return { lamp: "working", word: t("Working"), tone: "text-ink-2" };
-  if (job.error) return { lamp: "none", word: t("Failed"), tone: "text-vermilion" };
-  return { lamp: "none", word: t("Done"), tone: "text-emerald" };
 }

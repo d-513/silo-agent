@@ -180,6 +180,7 @@ Every key, its default, and the page that explains it. A key's environment varia
 | `caddy.email` | none | Let's Encrypt account |
 | `caddy.dns_provider` | none | DNS host for certificates |
 | `caddy.dns.<provider>.<field>` | none | Its credentials |
+| `caddy.dns_resolvers` | the system's | Where the DNS challenge is checked |
 
 ## Sign-in
 
@@ -198,7 +199,8 @@ Every key, its default, and the page that explains it. A key's environment varia
 | `oidc.client_secret` | none | Its secret |
 | `oidc.scopes` | `openid email profile` | Scopes |
 | `oidc.label` | `Single sign-on` | The button |
-| `oidc.auto_create` | `false` | Make accounts at first sign-in |
+| `oidc.auto_create` | `true` | Make accounts at first sign-in |
+| `oidc.trust_email` | `false` | Take emails as verified without `email_verified` |
 | `oidc.allowed_domains` | none | Domains `auto_create` allows |
 | `oidc.groups_claim` | `groups` | The groups claim |
 | `oidc.admin_group` | none | Who is an admin |

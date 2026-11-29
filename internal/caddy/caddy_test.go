@@ -41,9 +41,14 @@ func TestConfig(t *testing.T) {
 	}
 
 	s := render(base)
-	// Let's Encrypt first, Caddy's own authority standing in while it fails.
-	has("host only", s, `"host":["silo.example.com"]`, `"dial":"127.0.0.1:8080"`, `"issuers":[{"module":"acme"},{"module":"internal"}],"subjects":["silo.example.com"]`, `"install_trust":false`)
-	hasnt("host only", s, "on_demand")
+	// Let's Encrypt alone while a change of its settings is tried; with
+	// Fallback, Caddy's own authority stands in, in short-lived certificates
+	// whose renewal asks Let's Encrypt again.
+	has("host only", s, `"host":["silo.example.com"]`, `"dial":"127.0.0.1:8080"`, `"issuers":[{"module":"acme"}],"subjects":["silo.example.com"]`)
+	hasnt("host only", s, "on_demand", `"module":"internal"`)
+	fb := base
+	fb.Fallback = true
+	has("fallback", render(fb), `"issuers":[{"module":"acme"},{"lifetime":"30m","module":"internal"}],"subjects":["silo.example.com"]`, `"install_trust":false`)
 	// The control plane down is Caddy's own page, a browser's or a line.
 	has("down", s, `"errors":{"routes":`, `"Accept":["*text/html*"]`, `"status_code":"{http.error.status_code}"`, `"X-Silo-Down":["1"]`, `Silo is not answering`)
 
@@ -60,7 +65,11 @@ func TestConfig(t *testing.T) {
 	dns.DNS = &DNS{Provider: "cloudflare", Fields: map[string]string{"api_token": "tok", "zone_token": ""}}
 	s = render(dns)
 	has("DNS", s, `"subjects":["*.c.example.com"]`, `"dns":{"provider":{"api_token":"tok","name":"cloudflare"}}`, `"email":"ops@example.com"`)
-	hasnt("DNS", s, "on_demand", "skip_certificates", "zone_token")
+	hasnt("DNS", s, "on_demand", "skip_certificates", "zone_token", "resolvers")
+	// Resolvers of the operator's, for a network whose own DNS answers for
+	// the zone.
+	dns.DNS.Resolvers = []string{"1.1.1.1:53"}
+	has("DNS resolvers", render(dns), `"dns":{"provider":{"api_token":"tok","name":"cloudflare"},"resolvers":["1.1.1.1:53"]}`)
 
 	// Caddy's own authority: wildcard from it, trust not installed in the
 	// container.

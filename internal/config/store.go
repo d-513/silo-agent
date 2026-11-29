@@ -70,6 +70,7 @@ func setDefaults(k *koanf.Koanf) {
 	_ = k.Set("context.compact_at", DefaultCompactAt)
 	_ = k.Set("runs.max_duration", "120m")
 	_ = k.Set("auth.password", true)
+	_ = k.Set("oidc.auto_create", true)
 }
 
 // renameSearchEngine reads an engine id from before the Built-in Scraper
@@ -393,6 +394,9 @@ func validateYAML(raw []byte) error {
 		if _, ok := caddy.DNSProviderOf(p); !ok {
 			return fmt.Errorf("unknown DNS provider %q", p)
 		}
+	}
+	if _, err := ParseDNSServers(k.String("caddy.dns_resolvers")); err != nil {
+		return fmt.Errorf("caddy.dns_resolvers: %w", err)
 	}
 	if err := validateArtifacts(k); err != nil {
 		return err

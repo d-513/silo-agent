@@ -748,6 +748,7 @@ var fieldDefs = []fieldMeta{
 	{Key: "caddy.mode"},
 	{Key: "caddy.email"},
 	{Key: "caddy.dns_provider"},
+	{Key: "caddy.dns_resolvers"},
 	{Key: "content.host"},
 	{Key: "content.scheme"},
 	{Key: "tunnels.enabled", Type: "bool"},
@@ -768,6 +769,7 @@ var fieldDefs = []fieldMeta{
 	{Key: "oidc.scopes"},
 	{Key: "oidc.label"},
 	{Key: "oidc.auto_create", Type: "bool"},
+	{Key: "oidc.trust_email", Type: "bool"},
 	{Key: "oidc.allowed_domains"},
 	{Key: "oidc.groups_claim"},
 	{Key: "oidc.admin_group"},
@@ -796,6 +798,10 @@ type Caddy struct {
 	// of on port 80 (caddy.DNSProviders); its settings are DNS[provider].
 	DNSProvider string                       `koanf:"dns_provider"`
 	DNS         map[string]map[string]string `koanf:"dns"`
+	// DNSResolvers are the resolvers Caddy checks the DNS challenge's record
+	// with (comma-separated IPs, each optionally with a port): for a network
+	// whose own DNS answers for the domain. Empty is the system's.
+	DNSResolvers string `koanf:"dns_resolvers"`
 }
 
 // The caddy.mode values.

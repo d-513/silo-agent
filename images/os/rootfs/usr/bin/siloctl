@@ -15,7 +15,9 @@ set -euo pipefail
 if [ "$(id -u)" != 0 ]; then
 	exec sudo "$0" "$@"
 fi
-as_silo() { runuser -u silo -- env XDG_RUNTIME_DIR=/run/user/1000 "$@"; }
+# From /: runuser keeps the caller's directory, which silo usually cannot
+# enter (root's home), and Podman complains about it.
+as_silo() { (cd / && runuser -u silo -- env XDG_RUNTIME_DIR=/run/user/1000 "$@"); }
 
 cmd=${1:-status}
 shift || true

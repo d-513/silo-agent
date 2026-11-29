@@ -115,7 +115,7 @@ func TestOIDCIssuerTrailingSlash(t *testing.T) {
 }
 
 func TestOIDCLinksAnExistingAccountByVerifiedEmail(t *testing.T) {
-	h, idp := oidcHarness(t, "")
+	h, idp := oidcHarness(t, "  auto_create: false\n")
 	_, ann := join(t, h, "ann@test.local", "first-password")
 
 	// An email the provider does not vouch for opens nobody's account.
@@ -184,8 +184,8 @@ func TestOIDCEmailFromUserInfo(t *testing.T) {
 }
 
 func TestOIDCMakesAccountsOnlyWhenAllowed(t *testing.T) {
-	// Off by default: a stranger with a perfectly good identity is turned away.
-	h, idp := oidcHarness(t, "")
+	// Off: a stranger with a perfectly good identity is turned away.
+	h, idp := oidcHarness(t, "  auto_create: false\n")
 	idp.SignInAs(oidctest.Identity{Subject: "sub-new", Email: "new@corp.example", Verified: oidctest.Yes})
 	if got, _ := oidcSignIn(t, h, ""); got != "/signin?error=oidc_no_account" {
 		t.Fatalf("landed at %q", got)
@@ -446,5 +446,53 @@ func TestOIDCDoesNotMatchAnEmailTheUserSetThemselves(t *testing.T) {
 	_, c = oidcSignIn(t, h, "")
 	if me, err := whoAmI(c); err != nil || me.GetId() != u.GetId() || me.GetEmail() != "the.boss@corp.example" {
 		t.Fatalf("a linked user after changing their email: %+v %v", me, err)
+	}
+}
+
+// Accounts are made at a first sign-in unless the operator says otherwise.
+func TestOIDCMakesAccountsByDefault(t *testing.T) {
+	h, idp := oidcHarness(t, "")
+	idp.SignInAs(oidctest.Identity{Subject: "sub-new", Email: "new@corp.example", Verified: oidctest.Yes})
+	got, c := oidcSignIn(t, h, "")
+	if me, err := whoAmI(c); got != "/" || err != nil || me.GetEmail() != "new@corp.example" || me.GetAdmin() {
+		t.Fatalf("landed at %q as %+v (%v)", got, me, err)
+	}
+}
+
+// With oidc.trust_email the operator vouches for the provider's emails: one it
+// does not mark verified (or says nothing about) still opens the account with
+// that address and makes a new one. What the provider cannot prove even then
+// stays refused: an address a user set in Silo themselves, one linked to
+// another identity, and no email at all.
+func TestOIDCTrustEmail(t *testing.T) {
+	h, idp := oidcHarness(t, "  trust_email: true\n")
+	_, ann := join(t, h, "ann@test.local", "first-password")
+
+	idp.SignInAs(oidctest.Identity{Subject: "sub-ann", Email: "ann@test.local"})
+	got, c := oidcSignIn(t, h, "")
+	if me, err := whoAmI(c); got != "/" || err != nil || me.GetId() != ann.GetId() {
+		t.Fatalf("no claim, trusted: landed at %q as %+v (%v)", got, me, err)
+	}
+	idp.SignInAs(oidctest.Identity{Subject: "sub-bob", Email: "bob@test.local", Verified: oidctest.No})
+	got, c = oidcSignIn(t, h, "")
+	if me, err := whoAmI(c); got != "/" || err != nil || me.GetEmail() != "bob@test.local" {
+		t.Fatalf("unverified, trusted, new: landed at %q as %+v (%v)", got, me, err)
+	}
+
+	// Linked to someone else already.
+	idp.SignInAs(oidctest.Identity{Subject: "sub-other", Email: "ann@test.local"})
+	if got, _ := oidcSignIn(t, h, ""); got != "/signin?error=oidc_conflict" {
+		t.Errorf("another identity for ann's address landed at %q", got)
+	}
+	// An address its user typed in themselves.
+	_, cara := join(t, h, "cara@test.local", "first-password")
+	h.DB.Model(&db.User{}).Where("id = ?", cara.GetId()).Update("email_self_set", true)
+	idp.SignInAs(oidctest.Identity{Subject: "sub-cara", Email: "cara@test.local"})
+	if got, _ := oidcSignIn(t, h, ""); got != "/signin?error=oidc_conflict" {
+		t.Errorf("a self-set address landed at %q", got)
+	}
+	idp.SignInAs(oidctest.Identity{Subject: "sub-none"})
+	if got, _ := oidcSignIn(t, h, ""); got != "/signin?error=oidc_unverified" {
+		t.Errorf("no email landed at %q", got)
 	}
 }

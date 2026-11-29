@@ -63,6 +63,12 @@ func (s *Service) SyncProxy(ctx context.Context) {
 		s.setProxy(st)
 		return
 	}
+	site, trying, err := s.planACME(ctx, admin, site, func() string { return s.root(ctx, admin) })
+	if err != nil {
+		st.State, st.Error = "error", err.Error()
+		s.setProxy(st)
+		return
+	}
 	changed, err := admin.Sync(ctx, caddy.Config(site))
 	switch {
 	case err != nil:
@@ -80,7 +86,11 @@ func (s *Service) SyncProxy(ctx context.Context) {
 		if site.UsesInternal() {
 			st.RootCa = s.root(ctx, admin)
 		}
-		st.Cert = s.certOf(ctx, cfg, site, st.RootCa, changed)
+		if trying {
+			st.Cert = "trying"
+		} else {
+			st.Cert = s.certOf(ctx, cfg, site, st.RootCa, changed)
+		}
 	}
 	s.setProxy(st)
 }
@@ -223,7 +233,8 @@ func dnsOf(cfg config.Config) *caddy.DNS {
 			fields[f.Key] = v
 		}
 	}
-	return &caddy.DNS{Provider: id, Fields: fields}
+	resolvers, _ := config.ParseDNSServers(cfg.Caddy.DNSResolvers)
+	return &caddy.DNS{Provider: id, Fields: fields, Resolvers: resolvers}
 }
 
 // upstream is the control plane's own address from Caddy: caddy.upstream

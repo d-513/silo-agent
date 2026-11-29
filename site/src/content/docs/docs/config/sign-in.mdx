@@ -52,7 +52,8 @@ oidc:
   client_id: silo
   client_secret: "…"
   # label: Company login          # the button's text
-  # auto_create: true             # make accounts on first sign-in
+  # auto_create: false            # on by default: make accounts on first sign-in
+  # trust_email: true             # the provider never says email_verified, and only admins set emails there
   # allowed_domains: example.com  # ...but only for these email domains
   # admin_group: silo-admins      # members are admins (needs a groups claim)
 ```
@@ -62,11 +63,11 @@ oidc:
 Who a sign-in becomes:
 
 1. The user already linked to that identity.
-2. Otherwise the user with that email, **only if the provider says it is verified** (`email_verified: true`), that user is not linked to another identity, and the address was set by an admin or an invite, not by the user themselves. They are linked from then on, and their password keeps working.
-3. Otherwise, with `auto_create` on and the domain allowed, a new user with no password. They can set one on their Account page.
+2. Otherwise the user with that email, **only if the provider says it is verified** (`email_verified: true`, or `trust_email` is on), that user is not linked to another identity, and the address was set by an admin or an invite, not by the user themselves. They are linked from then on, and their password keeps working.
+3. Otherwise, with `auto_create` on (the default) and the domain allowed, a new user with no password. They can set one on their Account page. **Anyone the provider signs in gets an account**, so with a provider that is not only yours (Google, a multi-tenant Entra app), set `allowed_domains` or turn `auto_create` off.
 4. Otherwise nobody: the sign-in page says to ask an admin for an invite.
 
-A provider that sends no `email_verified` (some Entra setups) can therefore only sign in people already linked. With `admin_group` set, the provider decides who is an admin at every sign-in, except that it never demotes the last one. Without it, roles are what Admin → Users says.
+A provider that sends no `email_verified` (Entra, some Authentik, Kanidm and Pocket ID setups) can therefore only sign in people already linked, unless `trust_email` is on. Turn it on only when nobody can choose their own email at the provider (no self sign-up, emails set by its admins): with it, whoever the provider says owns an address opens the Silo account that has it. Even then an address a user typed into Silo themselves is never matched, nor one already linked to another identity. With `admin_group` set, the provider decides who is an admin at every sign-in, except that it never demotes the last one. Without it, roles are what Admin → Users says.
 
 `auth.password: false` hides the password form and refuses password sign-in. It counts only while single sign-on is configured, so removing the OIDC settings brings passwords back.
 
@@ -91,7 +92,8 @@ With the setting on, the session cookie is `__Host-silo_session`, which only the
 | `oidc.client_secret` | none | Its secret. |
 | `oidc.scopes` | `openid email profile` | Space-separated. `openid` is always asked for. |
 | `oidc.label` | `Single sign-on` | The button's text. |
-| `oidc.auto_create` | `false` | Make an account at someone's first sign-in. |
+| `oidc.auto_create` | `true` | Make an account at someone's first sign-in. |
+| `oidc.trust_email` | `false` | Take the provider's emails as verified even without `email_verified: true`. Only for a provider where nobody picks their own address. |
 | `oidc.allowed_domains` | none | Comma-separated email domains `auto_create` is limited to. |
 | `oidc.groups_claim` | `groups` | The ID token claim that lists a person's groups. |
 | `oidc.admin_group` | none | Members of this group are admins, checked at every sign-in. |

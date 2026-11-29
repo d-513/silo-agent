@@ -50,6 +50,10 @@ type Service struct {
 	certAt   time.Time
 	loadedAt time.Time
 	caddyAt  []string
+	// acme is how Let's Encrypt is being asked (acme.go); now replaces the
+	// clock in tests.
+	acme acmeState
+	now  func() time.Time
 	// retired says siloosd was told the first password is off the console
 	// (firstpassword.go); checking guards one check at a time.
 	retired  bool

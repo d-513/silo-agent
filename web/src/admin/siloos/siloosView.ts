@@ -119,3 +119,33 @@ export function channelChoices(channel: string, tag: string, version: string, li
   if (current && !choices.some((c) => c.value === current)) choices.push({ value: current, label: current });
   return { choices, current };
 }
+
+// UpdatePhase is what the Updates group leads with: the one thing about the
+// machine's image that matters now, most pressing first.
+export type UpdatePhase = "restarting" | "working" | "back" | "staged" | "available" | "local" | "current";
+
+type UpdatesLike = {
+  channel: string;
+  staged?: unknown;
+  available?: unknown;
+  rollbackQueued: boolean;
+  job?: { running: boolean };
+};
+
+// updatePhase reads the updates as siloosd last told them; restarting is the
+// page's own knowledge that a restart was asked for.
+export function updatePhase(u: UpdatesLike, restarting: boolean): UpdatePhase {
+  if (restarting) return "restarting";
+  if (u.job?.running) return "working";
+  if (u.rollbackQueued) return "back";
+  if (u.staged) return "staged";
+  if (u.available) return "available";
+  if (u.channel === "local") return "local";
+  return "current";
+}
+
+// shownVersion is how an image is named: its version, else a short digest.
+export function shownVersion(i: { version: string; digest: string } | undefined): string {
+  if (!i) return "";
+  return i.version || i.digest.replace(/^sha256:/, "").slice(0, 12);
+}

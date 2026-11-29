@@ -120,7 +120,7 @@ func parseDNSServer(s string) (netip.AddrPort, error) {
 	}
 	a, err := netip.ParseAddr(strings.Trim(s, "[]"))
 	if err != nil || a.IsUnspecified() {
-		return netip.AddrPort{}, fmt.Errorf("%q is not an IP address (names are not taken: the gateway would need DNS to find its DNS)", s)
+		return netip.AddrPort{}, fmt.Errorf("%q is not an IP address (names are not taken: a resolver has to be found without DNS)", s)
 	}
 	return netip.AddrPortFrom(a.Unmap(), 53), nil
 }

@@ -1051,11 +1051,12 @@ export type ProxyStatus = Message<"silo.v1.ProxyStatus"> & {
   rootCa: string;
 
   /**
-   * Whose certificate Caddy hands out for host, as last looked at: wanted
-   * (from issuer), fallback (Let's Encrypt was asked for and has not
-   * certified it, so Caddy's own authority stands in) or none (Caddy has no
-   * certificate and refuses the handshake). Empty when not looked at yet or
-   * Caddy could not be reached to look.
+   * Whose certificate Caddy hands out for host, as last looked at: trying
+   * (Let's Encrypt's settings changed and it is being asked now), wanted
+   * (from issuer), fallback (Let's Encrypt has not certified it, so Caddy's
+   * own authority stands in and Let's Encrypt is asked again about every
+   * half hour) or none (Caddy has no certificate and refuses the handshake).
+   * Empty when not looked at yet or Caddy could not be reached to look.
    *
    * @generated from field: string cert = 12;
    */

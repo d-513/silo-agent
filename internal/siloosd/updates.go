@@ -27,6 +27,11 @@ const (
 	jobTimeout = time.Hour
 	outputMax  = 8 << 10
 
+	// statusWait is how long GetUpdates waits for `bootc status` before it
+	// answers with the last one: an admin's press, and the console's poll
+	// while a job runs, must not hang on bootc being busy with a download.
+	statusWait = 8 * time.Second
+
 	modeOff      = "off"
 	modeDownload = "download"
 	modeReboot   = "reboot"
@@ -95,7 +100,29 @@ func (s *Server) bootcStatus(ctx context.Context) (*bootcHost, error) {
 	if err := json.Unmarshal(raw, &h); err != nil {
 		return nil, fmt.Errorf("bootc status: %w", err)
 	}
+	s.mu.Lock()
+	s.lastStatus = &h
+	s.mu.Unlock()
 	return &h, nil
+}
+
+// hostStatus is bootc's status for showing: asked for at most statusWait,
+// else the last answer it gave, so the page keeps answering while a job
+// holds bootc; an error only when it has never answered.
+func (s *Server) hostStatus(ctx context.Context) (*bootcHost, error) {
+	ctx, cancel := context.WithTimeout(ctx, statusWait)
+	defer cancel()
+	h, err := s.bootcStatus(ctx)
+	if err == nil {
+		return h, nil
+	}
+	s.mu.Lock()
+	last := s.lastStatus
+	s.mu.Unlock()
+	if last != nil {
+		return last, nil
+	}
+	return nil, err
 }
 
 // bootedChannel is the channel and tag of the booted image.
@@ -120,7 +147,7 @@ func image(i *imageStatus) *v1.BootImage {
 
 func (s *Server) GetUpdates(ctx context.Context, _ *connect.Request[v1.GetUpdatesRequest]) (*connect.Response[v1.Updates], error) {
 	out := &v1.Updates{}
-	h, err := s.bootcStatus(ctx)
+	h, err := s.hostStatus(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}

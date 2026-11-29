@@ -32,9 +32,14 @@ type OIDC struct {
 	Scopes string `koanf:"scopes"`
 	// Label is the text of the button on the sign-in page.
 	Label string `koanf:"label"`
-	// AutoCreate makes a Silo user the first time someone signs in. Off, only
-	// people who already have an account (by verified email) get in.
+	// AutoCreate makes a Silo user the first time someone signs in (on by
+	// default; AllowedDomains narrows it). Off, only people who already have
+	// an account (by verified email) get in.
 	AutoCreate bool `koanf:"auto_create"`
+	// TrustEmail takes the provider's email as proven even when it does not
+	// say email_verified: the operator vouches that only admins set emails
+	// there (a provider of their own, no self sign-up).
+	TrustEmail bool `koanf:"trust_email"`
 	// AllowedDomains limits AutoCreate to these email domains.
 	AllowedDomains string `koanf:"allowed_domains"`
 	// GroupsClaim is the ID token claim that lists a person's groups, and
@@ -163,7 +168,7 @@ func contains(list []string, s string) bool {
 var signInKeys = map[string]bool{
 	"auth.password": true, "auth.trusted_proxies": true, "auth.host_cookie": true,
 	"oidc.issuer": true, "oidc.client_id": true, "oidc.client_secret": true, "oidc.scopes": true, "oidc.label": true,
-	"oidc.auto_create": true, "oidc.allowed_domains": true, "oidc.groups_claim": true, "oidc.admin_group": true,
+	"oidc.auto_create": true, "oidc.trust_email": true, "oidc.allowed_domains": true, "oidc.groups_claim": true, "oidc.admin_group": true,
 }
 
 // validateSignIn checks the auth.* and oidc.* settings of a YAML document.
@@ -173,7 +178,7 @@ func validateSignIn(k *koanf.Koanf) error {
 			return fmt.Errorf("unknown setting %q", key)
 		}
 	}
-	for _, key := range []string{"auth.password", "auth.host_cookie", "oidc.auto_create"} {
+	for _, key := range []string{"auth.password", "auth.host_cookie", "oidc.auto_create", "oidc.trust_email"} {
 		switch v := k.Get(key).(type) {
 		case nil, bool:
 		case string:

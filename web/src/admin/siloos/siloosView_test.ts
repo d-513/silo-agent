@@ -35,3 +35,16 @@ const fromList = channelChoices("master", "master", "master-abc1234", listed);
 eq(fromList.choices.map((c) => [c.value, c.label, !!c.disabled]), [["latest", "latest · v0.4.2", true], ["master", "master · master-abc1234", false], ["v0.5.0", "v0.5.0", false]], "the registry's list, older images not choosable");
 eq(fromList.choices[0].hint, listed[0].reason, "an older image says why");
 eq(channelChoices("latest", "latest", "v0.4.2", [{ ...listed[0], older: true }]).choices[0].disabled, false, "what it follows stays choosable");
+
+import { shownVersion, updatePhase } from "./siloosView.ts";
+const up = (o: object) => ({ channel: "latest", rollbackQueued: false, ...o });
+eq(updatePhase(up({}), false), "current", "nothing new");
+eq(updatePhase(up({ available: {} }), false), "available", "found by a check");
+eq(updatePhase(up({ available: {}, staged: {} }), false), "staged", "downloaded beats found");
+eq(updatePhase(up({ staged: {}, rollbackQueued: true }), false), "back", "a queued rollback is what the next start does");
+eq(updatePhase(up({ staged: {}, job: { running: true } }), false), "working", "a running job beats what it will change");
+eq(updatePhase(up({ job: { running: true } }), true), "restarting", "a restart asked for beats everything");
+eq(updatePhase(up({ channel: "local" }), false), "local", "a local build follows nothing");
+eq(updatePhase(up({ channel: "local", staged: {} }), false), "staged", "a local build can still have one staged");
+eq([shownVersion({ version: "v1.1.3", digest: "sha256:abc" }), shownVersion({ version: "", digest: "sha256:0123456789abcdef" }), shownVersion(undefined)], ["v1.1.3", "0123456789ab", ""], "an image's name");
+console.log("updatePhase ok");

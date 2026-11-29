@@ -45,6 +45,11 @@ const (
 type DNS struct {
 	Provider string
 	Fields   map[string]string
+	// Resolvers (host:port) are where Caddy looks for the record it wrote
+	// before telling Let's Encrypt to check: a network whose own DNS answers
+	// for the zone (split horizon) never shows it the public record. Empty
+	// is the system's resolvers.
+	Resolvers []string
 }
 
 // Site is what Caddy serves.
@@ -70,7 +75,19 @@ type Site struct {
 	Upstream string
 	// Ask is the URL of AskPath on the control plane, from Caddy.
 	Ask string
+	// Fallback has Caddy's own authority stand in when Let's Encrypt cannot
+	// certify a name. Off, Let's Encrypt is the only issuer, which is how a
+	// change of its settings is tried (internal/app/siloos/acme.go): a name
+	// with a certificate in hand is never asked for again until renewal.
+	Fallback bool
 }
+
+// FallbackLifetime is how long a certificate of Caddy's own authority
+// standing in for Let's Encrypt lasts. Its renewal asks Let's Encrypt first,
+// so this is how often a name it cannot certify yet is tried again (renewal
+// comes at a third of the lifetime left, looked at every 10 minutes): under
+// Let's Encrypt's limit of five failed validations an hour.
+const FallbackLifetime = "30m"
 
 // Empty reports whether the site serves nothing.
 func (s Site) Empty() bool { return s.Host == "" && len(s.Local) == 0 }
@@ -85,16 +102,20 @@ func (s Site) OnDemand() bool {
 // whenever anything is served, since it stands in for Let's Encrypt too.
 func (s Site) UsesInternal() bool { return !s.Empty() }
 
-// issuers are the Host's issuers, tried in order. Let's Encrypt is followed
-// by Caddy's own authority: a name Let's Encrypt cannot certify (no public
-// DNS record, port 80 closed, a rate limit) is served with a warning instead
-// of not at all, and since that certificate lasts hours, its renewal asks
-// Let's Encrypt again, which takes over once it can.
+// issuers are the Host's issuers, tried in order. With Fallback, Let's
+// Encrypt is followed by Caddy's own authority: a name Let's Encrypt cannot
+// certify (no public DNS record, port 80 closed, a rate limit) is served
+// with a warning instead of not at all, and since that certificate lasts
+// FallbackLifetime, its renewal asks Let's Encrypt again, which takes over
+// once it can.
 func (s Site) issuers() []any {
 	if s.Issuer == IssuerInternal {
 		return []any{internalIssuer()}
 	}
-	return []any{s.acme(), internalIssuer()}
+	if !s.Fallback {
+		return []any{s.acme()}
+	}
+	return []any{s.acme(), map[string]any{"module": "internal", "lifetime": FallbackLifetime}}
 }
 
 func internalIssuer() map[string]any { return map[string]any{"module": "internal"} }
@@ -111,7 +132,15 @@ func (s Site) acme() map[string]any {
 				provider[k] = v
 			}
 		}
-		acme["challenges"] = map[string]any{"dns": map[string]any{"provider": provider}}
+		dns := map[string]any{"provider": provider}
+		if len(s.DNS.Resolvers) > 0 {
+			rs := make([]any, len(s.DNS.Resolvers))
+			for i, r := range s.DNS.Resolvers {
+				rs[i] = r
+			}
+			dns["resolvers"] = rs
+		}
+		acme["challenges"] = map[string]any{"dns": dns}
 	}
 	return acme
 }

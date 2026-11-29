@@ -156,7 +156,7 @@ function HttpsSettings() {
       f.key === "caddy.admin" ||
       f.key === "caddy.upstream" ||
       f.key === "caddy.mode" ||
-      (acme && (f.key === "caddy.email" || f.key === "caddy.dns_provider" || (provider !== "" && f.key.startsWith(`caddy.dns.${provider}.`)))),
+      (acme && (f.key === "caddy.email" || f.key === "caddy.dns_provider" || (provider !== "" && (f.key === "caddy.dns_resolvers" || f.key.startsWith(`caddy.dns.${provider}.`))))),
   );
   return (
     <>

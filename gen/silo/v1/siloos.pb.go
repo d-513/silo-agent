@@ -1987,11 +1987,12 @@ type ProxyStatus struct {
 	// The root certificate of Caddy's own authority (PEM), while it certifies
 	// anything: what people trust on their devices to stop the warnings.
 	RootCa string `protobuf:"bytes,11,opt,name=root_ca,json=rootCa,proto3" json:"root_ca,omitempty"`
-	// Whose certificate Caddy hands out for host, as last looked at: wanted
-	// (from issuer), fallback (Let's Encrypt was asked for and has not
-	// certified it, so Caddy's own authority stands in) or none (Caddy has no
-	// certificate and refuses the handshake). Empty when not looked at yet or
-	// Caddy could not be reached to look.
+	// Whose certificate Caddy hands out for host, as last looked at: trying
+	// (Let's Encrypt's settings changed and it is being asked now), wanted
+	// (from issuer), fallback (Let's Encrypt has not certified it, so Caddy's
+	// own authority stands in and Let's Encrypt is asked again about every
+	// half hour) or none (Caddy has no certificate and refuses the handshake).
+	// Empty when not looked at yet or Caddy could not be reached to look.
 	Cert          string `protobuf:"bytes,12,opt,name=cert,proto3" json:"cert,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

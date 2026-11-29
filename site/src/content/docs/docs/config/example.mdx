@@ -275,6 +275,7 @@ caddy:
   mode: auto                      # auto | acme | internal | off
   email: you@example.com
   dns_provider: cloudflare
+  dns_resolvers: 1.1.1.1, 8.8.8.8   # when the local DNS answers for the domain
   dns:
     cloudflare:
       api_token: cf-…
@@ -296,6 +297,7 @@ oidc:
   scopes: openid email profile
   label: Company login
   auto_create: true
+  trust_email: false
   allowed_domains: example.com
   groups_claim: groups
   admin_group: silo-admins
