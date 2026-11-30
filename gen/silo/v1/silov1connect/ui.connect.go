@@ -297,6 +297,12 @@ const (
 	UIGetSubagentProcedure = "/silo.v1.UI/GetSubagent"
 	// UIStopSubagentProcedure is the fully-qualified name of the UI's StopSubagent RPC.
 	UIStopSubagentProcedure = "/silo.v1.UI/StopSubagent"
+	// UIListJobsProcedure is the fully-qualified name of the UI's ListJobs RPC.
+	UIListJobsProcedure = "/silo.v1.UI/ListJobs"
+	// UIStopJobProcedure is the fully-qualified name of the UI's StopJob RPC.
+	UIStopJobProcedure = "/silo.v1.UI/StopJob"
+	// UIGetJobLogProcedure is the fully-qualified name of the UI's GetJobLog RPC.
+	UIGetJobLogProcedure = "/silo.v1.UI/GetJobLog"
 	// UIGetTaskboardProcedure is the fully-qualified name of the UI's GetTaskboard RPC.
 	UIGetTaskboardProcedure = "/silo.v1.UI/GetTaskboard"
 	// UIClearTaskboardProcedure is the fully-qualified name of the UI's ClearTaskboard RPC.
@@ -762,6 +768,9 @@ type UIClient interface {
 	ListSubagents(context.Context, *connect.Request[v1.ListSubagentsRequest]) (*connect.Response[v1.ListSubagentsResponse], error)
 	GetSubagent(context.Context, *connect.Request[v1.GetSubagentRequest]) (*connect.Response[v1.Subagent], error)
 	StopSubagent(context.Context, *connect.Request[v1.StopSubagentRequest]) (*connect.Response[v1.StopSubagentResponse], error)
+	ListJobs(context.Context, *connect.Request[v1.ListJobsRequest]) (*connect.Response[v1.ListJobsResponse], error)
+	StopJob(context.Context, *connect.Request[v1.StopJobRequest]) (*connect.Response[v1.StopJobResponse], error)
+	GetJobLog(context.Context, *connect.Request[v1.GetJobLogRequest]) (*connect.Response[v1.GetJobLogResponse], error)
 	GetTaskboard(context.Context, *connect.Request[v1.GetTaskboardRequest]) (*connect.Response[v1.Taskboard], error)
 	ClearTaskboard(context.Context, *connect.Request[v1.ClearTaskboardRequest]) (*connect.Response[v1.Taskboard], error)
 	// Rooms: a conversation several Bots and people of a Workspace share.
@@ -1730,6 +1739,24 @@ func NewUIClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.
 			connect.WithSchema(uIMethods.ByName("StopSubagent")),
 			connect.WithClientOptions(opts...),
 		),
+		listJobs: connect.NewClient[v1.ListJobsRequest, v1.ListJobsResponse](
+			httpClient,
+			baseURL+UIListJobsProcedure,
+			connect.WithSchema(uIMethods.ByName("ListJobs")),
+			connect.WithClientOptions(opts...),
+		),
+		stopJob: connect.NewClient[v1.StopJobRequest, v1.StopJobResponse](
+			httpClient,
+			baseURL+UIStopJobProcedure,
+			connect.WithSchema(uIMethods.ByName("StopJob")),
+			connect.WithClientOptions(opts...),
+		),
+		getJobLog: connect.NewClient[v1.GetJobLogRequest, v1.GetJobLogResponse](
+			httpClient,
+			baseURL+UIGetJobLogProcedure,
+			connect.WithSchema(uIMethods.ByName("GetJobLog")),
+			connect.WithClientOptions(opts...),
+		),
 		getTaskboard: connect.NewClient[v1.GetTaskboardRequest, v1.Taskboard](
 			httpClient,
 			baseURL+UIGetTaskboardProcedure,
@@ -2592,6 +2619,9 @@ type uIClient struct {
 	listSubagents            *connect.Client[v1.ListSubagentsRequest, v1.ListSubagentsResponse]
 	getSubagent              *connect.Client[v1.GetSubagentRequest, v1.Subagent]
 	stopSubagent             *connect.Client[v1.StopSubagentRequest, v1.StopSubagentResponse]
+	listJobs                 *connect.Client[v1.ListJobsRequest, v1.ListJobsResponse]
+	stopJob                  *connect.Client[v1.StopJobRequest, v1.StopJobResponse]
+	getJobLog                *connect.Client[v1.GetJobLogRequest, v1.GetJobLogResponse]
 	getTaskboard             *connect.Client[v1.GetTaskboardRequest, v1.Taskboard]
 	clearTaskboard           *connect.Client[v1.ClearTaskboardRequest, v1.Taskboard]
 	listRooms                *connect.Client[v1.ListRoomsRequest, v1.ListRoomsResponse]
@@ -3368,6 +3398,21 @@ func (c *uIClient) GetSubagent(ctx context.Context, req *connect.Request[v1.GetS
 // StopSubagent calls silo.v1.UI.StopSubagent.
 func (c *uIClient) StopSubagent(ctx context.Context, req *connect.Request[v1.StopSubagentRequest]) (*connect.Response[v1.StopSubagentResponse], error) {
 	return c.stopSubagent.CallUnary(ctx, req)
+}
+
+// ListJobs calls silo.v1.UI.ListJobs.
+func (c *uIClient) ListJobs(ctx context.Context, req *connect.Request[v1.ListJobsRequest]) (*connect.Response[v1.ListJobsResponse], error) {
+	return c.listJobs.CallUnary(ctx, req)
+}
+
+// StopJob calls silo.v1.UI.StopJob.
+func (c *uIClient) StopJob(ctx context.Context, req *connect.Request[v1.StopJobRequest]) (*connect.Response[v1.StopJobResponse], error) {
+	return c.stopJob.CallUnary(ctx, req)
+}
+
+// GetJobLog calls silo.v1.UI.GetJobLog.
+func (c *uIClient) GetJobLog(ctx context.Context, req *connect.Request[v1.GetJobLogRequest]) (*connect.Response[v1.GetJobLogResponse], error) {
+	return c.getJobLog.CallUnary(ctx, req)
 }
 
 // GetTaskboard calls silo.v1.UI.GetTaskboard.
@@ -4189,6 +4234,9 @@ type UIHandler interface {
 	ListSubagents(context.Context, *connect.Request[v1.ListSubagentsRequest]) (*connect.Response[v1.ListSubagentsResponse], error)
 	GetSubagent(context.Context, *connect.Request[v1.GetSubagentRequest]) (*connect.Response[v1.Subagent], error)
 	StopSubagent(context.Context, *connect.Request[v1.StopSubagentRequest]) (*connect.Response[v1.StopSubagentResponse], error)
+	ListJobs(context.Context, *connect.Request[v1.ListJobsRequest]) (*connect.Response[v1.ListJobsResponse], error)
+	StopJob(context.Context, *connect.Request[v1.StopJobRequest]) (*connect.Response[v1.StopJobResponse], error)
+	GetJobLog(context.Context, *connect.Request[v1.GetJobLogRequest]) (*connect.Response[v1.GetJobLogResponse], error)
 	GetTaskboard(context.Context, *connect.Request[v1.GetTaskboardRequest]) (*connect.Response[v1.Taskboard], error)
 	ClearTaskboard(context.Context, *connect.Request[v1.ClearTaskboardRequest]) (*connect.Response[v1.Taskboard], error)
 	// Rooms: a conversation several Bots and people of a Workspace share.
@@ -5151,6 +5199,24 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 		UIStopSubagentProcedure,
 		svc.StopSubagent,
 		connect.WithSchema(uIMethods.ByName("StopSubagent")),
+		connect.WithHandlerOptions(opts...),
+	)
+	uIListJobsHandler := connect.NewUnaryHandler(
+		UIListJobsProcedure,
+		svc.ListJobs,
+		connect.WithSchema(uIMethods.ByName("ListJobs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	uIStopJobHandler := connect.NewUnaryHandler(
+		UIStopJobProcedure,
+		svc.StopJob,
+		connect.WithSchema(uIMethods.ByName("StopJob")),
+		connect.WithHandlerOptions(opts...),
+	)
+	uIGetJobLogHandler := connect.NewUnaryHandler(
+		UIGetJobLogProcedure,
+		svc.GetJobLog,
+		connect.WithSchema(uIMethods.ByName("GetJobLog")),
 		connect.WithHandlerOptions(opts...),
 	)
 	uIGetTaskboardHandler := connect.NewUnaryHandler(
@@ -6143,6 +6209,12 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 			uIGetSubagentHandler.ServeHTTP(w, r)
 		case UIStopSubagentProcedure:
 			uIStopSubagentHandler.ServeHTTP(w, r)
+		case UIListJobsProcedure:
+			uIListJobsHandler.ServeHTTP(w, r)
+		case UIStopJobProcedure:
+			uIStopJobHandler.ServeHTTP(w, r)
+		case UIGetJobLogProcedure:
+			uIGetJobLogHandler.ServeHTTP(w, r)
 		case UIGetTaskboardProcedure:
 			uIGetTaskboardHandler.ServeHTTP(w, r)
 		case UIClearTaskboardProcedure:
@@ -6916,6 +6988,18 @@ func (UnimplementedUIHandler) GetSubagent(context.Context, *connect.Request[v1.G
 
 func (UnimplementedUIHandler) StopSubagent(context.Context, *connect.Request[v1.StopSubagentRequest]) (*connect.Response[v1.StopSubagentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.StopSubagent is not implemented"))
+}
+
+func (UnimplementedUIHandler) ListJobs(context.Context, *connect.Request[v1.ListJobsRequest]) (*connect.Response[v1.ListJobsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.ListJobs is not implemented"))
+}
+
+func (UnimplementedUIHandler) StopJob(context.Context, *connect.Request[v1.StopJobRequest]) (*connect.Response[v1.StopJobResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.StopJob is not implemented"))
+}
+
+func (UnimplementedUIHandler) GetJobLog(context.Context, *connect.Request[v1.GetJobLogRequest]) (*connect.Response[v1.GetJobLogResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.GetJobLog is not implemented"))
 }
 
 func (UnimplementedUIHandler) GetTaskboard(context.Context, *connect.Request[v1.GetTaskboardRequest]) (*connect.Response[v1.Taskboard], error) {

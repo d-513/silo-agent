@@ -28,6 +28,7 @@ const handlers: Record<string, text.Handler> = {
   tool_args_chunk: tools.toolArgsChunk,
   tool: tools.tool,
   tool_chunk: tools.toolChunk,
+  tool_progress: tools.toolProgress,
   tool_result: tools.toolResult,
   call: tools.call,
   call_result: tools.callResult,

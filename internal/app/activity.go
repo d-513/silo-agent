@@ -161,8 +161,9 @@ func (a *App) activity(botID, userID string, manager bool) (out []*v1.BotActivit
 	}
 	pending, needsYou := a.pendingFor(botID, userID, manager)
 	calls := a.Voice.Live(botID)
+	jobs := a.jobActivity(botID, userID, manager)
 	if len(runs) == 0 && len(calls) == 0 {
-		return nil, needsYou
+		return jobs, needsYou
 	}
 	slices.SortFunc(runs, func(x, y live) int { return x.started.Compare(y.started) })
 	ids := make([]string, 0, len(runs)+len(calls))
@@ -233,7 +234,7 @@ func (a *App) activity(botID, userID string, manager bool) (out []*v1.BotActivit
 		}
 		out = append(out, row)
 	}
-	return out, needsYou
+	return append(out, jobs...), needsYou
 }
 
 // boardsOf loads the taskboards of these chats (a subagent's is its lead's).

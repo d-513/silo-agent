@@ -47,7 +47,7 @@ drain:
 		return "woke at once: a new message is waiting", nil
 	}
 	if a.unreadResults(chatID) > 0 {
-		return "woke at once: a subagent finished or a Bot replied — check agent_status, or end your turn to read a Bot's reply", nil
+		return "woke at once: a subagent, a Bot or a background job you handed work to has finished — check agent_status or job_watch, or end your turn to read the report", nil
 	}
 	start := time.Now()
 	t := time.NewTimer(time.Duration(secs) * time.Second)

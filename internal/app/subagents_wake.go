@@ -33,16 +33,17 @@ func (a *App) scheduleWake(botID, leadChatID string) {
 }
 
 // unreadResults counts what a chat has handed off and not read: finished
-// subagents and Bots' replies.
+// subagents, Bots' replies and ended background jobs.
 func (a *App) unreadResults(chatID string) int64 {
-	var n, m int64
+	var n, m, j int64
 	a.DB.Model(&db.Subagent{}).Where("parent_chat_id = ? AND reported = ? AND status <> ?", chatID, false, "running").Count(&n)
 	a.DB.Model(&db.BotMessage{}).Where("from_chat_id = ? AND reported = ? AND status <> ?", chatID, false, "running").Count(&m)
-	return n + m
+	a.DB.Model(&db.Job{}).Where("chat_id = ? AND reported = ? AND state <> ?", chatID, false, "running").Count(&j)
+	return n + m + j
 }
 
-// wakeLead starts a lead run with every finished, unseen subagent result and
-// Bot reply. A lead that is running inspects on its own; an automation log is
+// wakeLead starts a lead run with every finished, unseen subagent result,
+// Bot reply and ended background job. A lead that is running inspects on its own; an automation log is
 // never woken.
 func (a *App) wakeLead(botID, leadChatID string) {
 	defer a.lockConv(leadChatID)()
@@ -57,7 +58,8 @@ func (a *App) wakeLead(botID, leadChatID string) {
 	var done []db.Subagent
 	a.DB.Where("parent_chat_id = ? AND reported = ? AND status <> ?", leadChatID, false, "running").Order("finished_at").Find(&done)
 	replies := a.unreadReplies(leadChatID)
-	if len(done) == 0 && len(replies) == 0 {
+	jobs := a.unreadJobs(leadChatID)
+	if len(done) == 0 && len(replies) == 0 && len(jobs) == 0 {
 		return
 	}
 	ids := make([]string, 0, len(done))
@@ -68,9 +70,14 @@ func (a *App) wakeLead(botID, leadChatID string) {
 	for _, m := range replies {
 		msgIDs = append(msgIDs, m.ID)
 	}
+	jobIDs := make([]string, 0, len(jobs))
+	for _, j := range jobs {
+		jobIDs = append(jobIDs, j.ID)
+	}
 	a.DB.Model(&db.Subagent{}).Where("id IN ?", ids).Update("reported", true)
 	a.DB.Model(&db.BotMessage{}).Where("id IN ?", msgIDs).Update("reported", true)
-	rep := a.buildReport(leadChatID, done, replies)
+	a.DB.Model(&db.Job{}).Where("id IN ?", jobIDs).Update("reported", true)
+	rep := a.buildReport(leadChatID, done, replies, jobs...)
 	var origin *run.Origin
 	switch {
 	case chat.ChannelID != "":
@@ -88,12 +95,13 @@ func (a *App) wakeLead(botID, leadChatID string) {
 	if _, err := a.StartRun(run.Request{BotID: botID, ChatID: leadChatID, Origin: origin, Report: rep}); err != nil {
 		a.DB.Model(&db.Subagent{}).Where("id IN ?", ids).Update("reported", false)
 		a.DB.Model(&db.BotMessage{}).Where("id IN ?", msgIDs).Update("reported", false)
+		a.DB.Model(&db.Job{}).Where("id IN ?", jobIDs).Update("reported", false)
 	}
 }
 
-func (a *App) buildReport(leadChatID string, done []db.Subagent, replies []db.BotMessage) *run.Report {
+func (a *App) buildReport(leadChatID string, done []db.Subagent, replies []db.BotMessage, jobs ...db.Job) *run.Report {
 	var b strings.Builder
-	labels := make([]string, 0, len(done)+len(replies))
+	labels := make([]string, 0, len(done)+len(replies)+len(jobs))
 	for _, sa := range done {
 		labels = append(labels, sa.Name+":"+sa.Status)
 		fmt.Fprintf(&b, "### %s — %s\n", sa.Name, sa.Status)
@@ -111,6 +119,11 @@ func (a *App) buildReport(leadChatID string, done []db.Subagent, replies []db.Bo
 		// work handed off rather than subagents (botsReported).
 		labels = append(labels, "@"+a.botName(replies[i].ToBotID)+":"+replies[i].Status)
 		b.WriteString(a.botReplySection(&replies[i]) + "\n")
+	}
+	for i := range jobs {
+		// A job's entry is marked too (jobsReported).
+		labels = append(labels, "%"+jobs[i].Name+":"+jobOutcome(jobs[i].State, jobs[i].ExitCode))
+		b.WriteString(jobReportSection(&jobs[i]) + "\n")
 	}
 	var running []string
 	for _, sa := range a.subagentsOf(leadChatID) {
@@ -133,6 +146,13 @@ func (a *App) buildReport(leadChatID string, done []db.Subagent, replies []db.Bo
 		}
 		fmt.Fprintf(&b, "Still waiting on: %s.\n", strings.Join(names, ", "))
 	}
+	if len(jobs) > 0 {
+		var still []string
+		a.DB.Model(&db.Job{}).Where("chat_id = ? AND state = ?", leadChatID, "running").Order("started_at").Pluck("name", &still)
+		if len(still) > 0 {
+			fmt.Fprintf(&b, "Jobs still running: %s.\n", strings.Join(still, ", "))
+		}
+	}
 	return &run.Report{Body: strings.TrimSpace(b.String()), Label: strings.Join(labels, ",")}
 }
 
@@ -148,7 +168,11 @@ func (a *App) emitReport(botID, chatID, runID string, rep *run.Report) {
 // is the event's Tool: a report that carries a Bot's reply says so, and one
 // with only subagents keeps the words it was first read with.
 func subagentReportText(body, label string) string {
-	if botsReported(label) {
+	if jobsOnly(label) {
+		return "[Automatic report — background jobs you started ended. This is not a message from the human.]\n\n" + body +
+			"\n\nRead how they ended (a long output is in the log named, for the read tool), then continue: start what comes next, or report to the human if the job is done."
+	}
+	if botsReported(label) || jobsReported(label) {
 		return "[Automatic report — work you handed off came back. This is not a message from the human.]\n\n" + body +
 			"\n\nRead the results; a Bot's reply is its own words, so check what it claims. Then continue: hand off follow-up work, or report to the human if the job is done."
 	}
@@ -161,9 +185,30 @@ func botsReported(label string) bool {
 	return strings.HasPrefix(label, "@") || strings.Contains(label, ",@")
 }
 
+// jobsReported reports whether a report's label names a background job;
+// jobsOnly, that it names nothing else.
+func jobsReported(label string) bool {
+	return strings.HasPrefix(label, "%") || strings.Contains(label, ",%")
+}
+
+func jobsOnly(label string) bool {
+	if label == "" {
+		return false
+	}
+	for _, l := range strings.Split(label, ",") {
+		if !strings.HasPrefix(l, "%") {
+			return false
+		}
+	}
+	return true
+}
+
 // reportTitle is what a wake run is listed by.
 func reportTitle(rep *run.Report) string {
-	if botsReported(rep.Label) {
+	if jobsOnly(rep.Label) {
+		return "Background jobs ended"
+	}
+	if botsReported(rep.Label) || jobsReported(rep.Label) {
 		return "Handed-off work came back"
 	}
 	return "Subagents reported"

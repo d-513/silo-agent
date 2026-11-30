@@ -486,6 +486,15 @@ public protocol Silo_V1_UiClientInterface: Sendable {
     func `stopSubagent`(request: Silo_V1_StopSubagentRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_StopSubagentResponse>
 
     @available(iOS 13, *)
+    func `listJobs`(request: Silo_V1_ListJobsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ListJobsResponse>
+
+    @available(iOS 13, *)
+    func `stopJob`(request: Silo_V1_StopJobRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_StopJobResponse>
+
+    @available(iOS 13, *)
+    func `getJobLog`(request: Silo_V1_GetJobLogRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_GetJobLogResponse>
+
+    @available(iOS 13, *)
     func `getTaskboard`(request: Silo_V1_GetTaskboardRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Taskboard>
 
     @available(iOS 13, *)
@@ -1561,6 +1570,21 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
     }
 
     @available(iOS 13, *)
+    public func `listJobs`(request: Silo_V1_ListJobsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_ListJobsResponse> {
+        return await self.client.unary(path: "/silo.v1.UI/ListJobs", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `stopJob`(request: Silo_V1_StopJobRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_StopJobResponse> {
+        return await self.client.unary(path: "/silo.v1.UI/StopJob", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `getJobLog`(request: Silo_V1_GetJobLogRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_GetJobLogResponse> {
+        return await self.client.unary(path: "/silo.v1.UI/GetJobLog", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `getTaskboard`(request: Silo_V1_GetTaskboardRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Taskboard> {
         return await self.client.unary(path: "/silo.v1.UI/GetTaskboard", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -2298,6 +2322,9 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
             public static let listSubagents = Connect.MethodSpec(name: "ListSubagents", service: "silo.v1.UI", type: .unary)
             public static let getSubagent = Connect.MethodSpec(name: "GetSubagent", service: "silo.v1.UI", type: .unary)
             public static let stopSubagent = Connect.MethodSpec(name: "StopSubagent", service: "silo.v1.UI", type: .unary)
+            public static let listJobs = Connect.MethodSpec(name: "ListJobs", service: "silo.v1.UI", type: .unary)
+            public static let stopJob = Connect.MethodSpec(name: "StopJob", service: "silo.v1.UI", type: .unary)
+            public static let getJobLog = Connect.MethodSpec(name: "GetJobLog", service: "silo.v1.UI", type: .unary)
             public static let getTaskboard = Connect.MethodSpec(name: "GetTaskboard", service: "silo.v1.UI", type: .unary)
             public static let clearTaskboard = Connect.MethodSpec(name: "ClearTaskboard", service: "silo.v1.UI", type: .unary)
             public static let listRooms = Connect.MethodSpec(name: "ListRooms", service: "silo.v1.UI", type: .unary)

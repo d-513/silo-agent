@@ -445,6 +445,7 @@ func (a *App) dropBot(ctx context.Context, b *db.Bot) {
 	_ = a.Pause.Drop(b.ID)
 	a.DB.Where("chat_id IN (?)", a.DB.Model(&db.Chat{}).Select("id").Where("bot_id = ?", b.ID)).Delete(&db.TaskItem{})
 	a.DB.Where("bot_id = ?", b.ID).Delete(&db.Subagent{})
+	a.DB.Where("bot_id = ?", b.ID).Delete(&db.Job{})
 	a.DB.Where("from_bot_id = ? OR to_bot_id = ?", b.ID, b.ID).Delete(&db.BotMessage{})
 	a.DB.Where("bot_id = ?", b.ID).Delete(&db.Secret{})
 	a.DB.Where("bot_id = ?", b.ID).Delete(&db.Rule{})

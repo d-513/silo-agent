@@ -52,6 +52,9 @@ const (
 	// Bots are the other Bots of the Workspace: messaging one hands it work
 	// on behalf of whoever this run is for, and its reply comes back.
 	Bots = "bots"
+	// Jobs are background commands on the Bot's machine: started without
+	// waiting, watched, stopped; the conversation hears when one ends.
+	Jobs = "jobs"
 )
 
 type Field struct {
@@ -87,7 +90,7 @@ type spec struct {
 
 var reserved = map[string]bool{
 	Python: true, Terminal: true, Files: true, Desktop: true, Bot: true, Secrets: true, Skills: true, Web: true, Artifact: true,
-	Channels: true, Chats: true, Model: true, Automations: true, Agents: true, Tasks: true, Tunnels: true, Mailbox: true, Bots: true,
+	Channels: true, Chats: true, Model: true, Automations: true, Agents: true, Tasks: true, Tunnels: true, Mailbox: true, Bots: true, Jobs: true,
 	// Drives are mounted folders, not a connector; keep the name free of MCP slugs.
 	"drives": true,
 }
@@ -141,6 +144,10 @@ var catalog = map[string]spec{
 	"tasks.add":            {title: "Add tasks", mode: Allow, summary: want("add tasks to the taskboard")},
 	"tasks.done":           {title: "Complete tasks", mode: Allow, summary: want("mark taskboard tasks done")},
 	"tasks.reset":          {title: "Reset taskboard", mode: Allow, summary: want("clear the taskboard")},
+	"jobs.start":           {title: "Start background job", mode: Allow, summary: want("start a background job on its machine")},
+	"jobs.list":            {title: "List background jobs", mode: Allow, summary: want("list its background jobs")},
+	"jobs.watch":           {title: "Check a background job", mode: Allow, summary: want("check on a background job")},
+	"jobs.stop":            {title: "Stop background job", mode: Allow, summary: want("stop a background job")},
 	"tunnels.open":         {title: "Open tunnel", mode: Allow, summary: tunnelSummary("open a tunnel to"), fields: tunnelFields},
 	"tunnels.list":         {title: "List tunnels", mode: Allow, summary: want("list its tunnels")},
 	"tunnels.close":        {title: "Close tunnel", mode: Allow, summary: want("close a tunnel")},
@@ -371,6 +378,10 @@ func BuiltinRows() []Row {
 		{Tasks, "add", "Add tasks"},
 		{Tasks, "done", "Complete tasks"},
 		{Tasks, "reset", "Reset taskboard"},
+		{Jobs, "start", "Start background job"},
+		{Jobs, "list", "List background jobs"},
+		{Jobs, "watch", "Check a background job"},
+		{Jobs, "stop", "Stop background job"},
 		{Tunnels, "open", "Open tunnel"},
 		{Tunnels, "list", "List tunnels"},
 		{Tunnels, "close", "Close tunnel"},

@@ -52,6 +52,9 @@ message Cmd {
     ArtifactForgetCmd artifact_forget = 33;
     RenderCmd render = 34;
     ReadDocCmd read_doc = 35;
+    JobStartCmd job_start = 36;
+    JobStopCmd job_stop = 37;
+    JobWatchCmd job_watch = 38;
   }
 }
 
@@ -80,6 +83,35 @@ message ToolRes {
 
 message TerminalCmd {
   string command = 1;
+  // session names the conversation whose working directory the command
+  // starts in and leaves behind for the next one. Empty starts in the
+  // workspace and remembers nothing.
+  string session = 2;
+}
+
+// JobStartCmd starts a background job: a bash command in its own session,
+// with no time limit, its output in a log file under bot/jobs/. It answers
+// JSON {id, log, state, exit_code, output} with the first moments of output.
+message JobStartCmd {
+  string job_id = 1;
+  string name = 2;
+  string command = 3;
+  // The conversation whose working directory the job starts in.
+  string session = 4;
+}
+
+// JobStopCmd stops a job: SIGTERM to its process group, SIGKILL after a grace.
+message JobStopCmd {
+  string job_id = 1;
+}
+
+// JobWatchCmd reads a job's state and output: mode "new" is what was added
+// since the last look with mode "new" (a digest when long), "tail" the end of
+// the log without moving that mark (the console's view).
+message JobWatchCmd {
+  string job_id = 1;
+  string mode = 2;
+  int32 max_bytes = 3;
 }
 
 message ExecPythonCmd {
@@ -342,7 +374,44 @@ message CmdEvent {
     OutputChunk chunk = 3;
     CmdDone done = 4;
     CmdError error = 5;
+    // How far a running command has come (id = the command's).
+    Progress progress = 6;
+    // A background job changed (id empty: jobs are not commands).
+    JobUpdate job = 7;
+    // Every job the worker knows, sent once per connection.
+    JobSnapshot jobs = 8;
   }
+}
+
+// Progress is what a command or job reported of itself (a ::silo-progress
+// line, silo_runtime.progress) or what a progress bar in its output showed.
+// total 0 means only done is known; a percentage is done of total 100.
+message Progress {
+  double done = 1;
+  double total = 2;
+  string label = 3;
+}
+
+message JobUpdate {
+  string job_id = 1;
+  string name = 2;
+  string command = 3;
+  string run_id = 4;
+  // running | exited | stopped
+  string state = 5;
+  int32 exit_code = 6;
+  Progress progress = 7;
+  // The newest line of output, for a glance.
+  string last_line = 8;
+  // Workspace-relative path of the full log.
+  string log = 9;
+  int64 started_ms = 10;
+  int64 ended_ms = 11;
+  int64 last_output_ms = 12;
+}
+
+message JobSnapshot {
+  repeated JobUpdate jobs = 1;
 }
 
 message Heartbeat {}

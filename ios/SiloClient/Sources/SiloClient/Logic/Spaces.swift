@@ -151,6 +151,7 @@ public func activitySource(kind: String, title: String) -> String {
     case "automation": return "Automation “\(title)”"
     case "channel": return "Channel “\(title)”"
     case "subagent": return title.isEmpty ? "Subagent" : title
+    case "job": return "Job “\(title)”"
     case "hidden": return "Someone else's chat"
     default: return title.isEmpty ? "New chat" : title
     }

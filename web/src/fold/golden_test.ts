@@ -35,6 +35,8 @@ const events: Ev[] = [
   ev("tool_args_chunk", 'de":"print(1)"}', "exec_python", { runId: R1 }),
   ev("tool", '{"code":"print(1)"}', "exec_python", { runId: R1 }),
   ev("tool_chunk", "1\n", "", { runId: R1 }),
+  ev("tool_progress", j({ done: 3, total: 10, label: "rows" }), "", { runId: R1 }),
+  ev("tool_progress", "not json", "", { runId: R1 }),
   ev("call", "GitHub · list repos", "github.list_repos", { runId: R1 }),
   ev("call_result", "[]", "github.list_repos", { runId: R1 }),
   ev("tool_result", "1\n", "exec_python", { runId: R1 }),

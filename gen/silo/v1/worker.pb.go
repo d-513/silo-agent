@@ -60,6 +60,9 @@ type Cmd struct {
 	//	*Cmd_ArtifactForget
 	//	*Cmd_Render
 	//	*Cmd_ReadDoc
+	//	*Cmd_JobStart
+	//	*Cmd_JobStop
+	//	*Cmd_JobWatch
 	Body          isCmd_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -413,6 +416,33 @@ func (x *Cmd) GetReadDoc() *ReadDocCmd {
 	return nil
 }
 
+func (x *Cmd) GetJobStart() *JobStartCmd {
+	if x != nil {
+		if x, ok := x.Body.(*Cmd_JobStart); ok {
+			return x.JobStart
+		}
+	}
+	return nil
+}
+
+func (x *Cmd) GetJobStop() *JobStopCmd {
+	if x != nil {
+		if x, ok := x.Body.(*Cmd_JobStop); ok {
+			return x.JobStop
+		}
+	}
+	return nil
+}
+
+func (x *Cmd) GetJobWatch() *JobWatchCmd {
+	if x != nil {
+		if x, ok := x.Body.(*Cmd_JobWatch); ok {
+			return x.JobWatch
+		}
+	}
+	return nil
+}
+
 type isCmd_Body interface {
 	isCmd_Body()
 }
@@ -549,6 +579,18 @@ type Cmd_ReadDoc struct {
 	ReadDoc *ReadDocCmd `protobuf:"bytes,35,opt,name=read_doc,json=readDoc,proto3,oneof"`
 }
 
+type Cmd_JobStart struct {
+	JobStart *JobStartCmd `protobuf:"bytes,36,opt,name=job_start,json=jobStart,proto3,oneof"`
+}
+
+type Cmd_JobStop struct {
+	JobStop *JobStopCmd `protobuf:"bytes,37,opt,name=job_stop,json=jobStop,proto3,oneof"`
+}
+
+type Cmd_JobWatch struct {
+	JobWatch *JobWatchCmd `protobuf:"bytes,38,opt,name=job_watch,json=jobWatch,proto3,oneof"`
+}
+
 func (*Cmd_Terminal) isCmd_Body() {}
 
 func (*Cmd_ExecPython) isCmd_Body() {}
@@ -614,6 +656,12 @@ func (*Cmd_ArtifactForget) isCmd_Body() {}
 func (*Cmd_Render) isCmd_Body() {}
 
 func (*Cmd_ReadDoc) isCmd_Body() {}
+
+func (*Cmd_JobStart) isCmd_Body() {}
+
+func (*Cmd_JobStop) isCmd_Body() {}
+
+func (*Cmd_JobWatch) isCmd_Body() {}
 
 type ToolStub struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -848,8 +896,12 @@ func (x *ToolRes) GetError() string {
 }
 
 type TerminalCmd struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Command       string                 `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Command string                 `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
+	// session names the conversation whose working directory the command
+	// starts in and leaves behind for the next one. Empty starts in the
+	// workspace and remembers nothing.
+	Session       string `protobuf:"bytes,2,opt,name=session,proto3" json:"session,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -891,6 +943,193 @@ func (x *TerminalCmd) GetCommand() string {
 	return ""
 }
 
+func (x *TerminalCmd) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
+}
+
+// JobStartCmd starts a background job: a bash command in its own session,
+// with no time limit, its output in a log file under bot/jobs/. It answers
+// JSON {id, log, state, exit_code, output} with the first moments of output.
+type JobStartCmd struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	JobId   string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Command string                 `protobuf:"bytes,3,opt,name=command,proto3" json:"command,omitempty"`
+	// The conversation whose working directory the job starts in.
+	Session       string `protobuf:"bytes,4,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobStartCmd) Reset() {
+	*x = JobStartCmd{}
+	mi := &file_silo_v1_worker_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobStartCmd) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobStartCmd) ProtoMessage() {}
+
+func (x *JobStartCmd) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobStartCmd.ProtoReflect.Descriptor instead.
+func (*JobStartCmd) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *JobStartCmd) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+func (x *JobStartCmd) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *JobStartCmd) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *JobStartCmd) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
+}
+
+// JobStopCmd stops a job: SIGTERM to its process group, SIGKILL after a grace.
+type JobStopCmd struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	JobId         string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobStopCmd) Reset() {
+	*x = JobStopCmd{}
+	mi := &file_silo_v1_worker_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobStopCmd) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobStopCmd) ProtoMessage() {}
+
+func (x *JobStopCmd) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobStopCmd.ProtoReflect.Descriptor instead.
+func (*JobStopCmd) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *JobStopCmd) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+// JobWatchCmd reads a job's state and output: mode "new" is what was added
+// since the last look with mode "new" (a digest when long), "tail" the end of
+// the log without moving that mark (the console's view).
+type JobWatchCmd struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	JobId         string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
+	Mode          string                 `protobuf:"bytes,2,opt,name=mode,proto3" json:"mode,omitempty"`
+	MaxBytes      int32                  `protobuf:"varint,3,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobWatchCmd) Reset() {
+	*x = JobWatchCmd{}
+	mi := &file_silo_v1_worker_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobWatchCmd) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobWatchCmd) ProtoMessage() {}
+
+func (x *JobWatchCmd) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobWatchCmd.ProtoReflect.Descriptor instead.
+func (*JobWatchCmd) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *JobWatchCmd) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+func (x *JobWatchCmd) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *JobWatchCmd) GetMaxBytes() int32 {
+	if x != nil {
+		return x.MaxBytes
+	}
+	return 0
+}
+
 type ExecPythonCmd struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -904,7 +1143,7 @@ type ExecPythonCmd struct {
 
 func (x *ExecPythonCmd) Reset() {
 	*x = ExecPythonCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[6]
+	mi := &file_silo_v1_worker_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -916,7 +1155,7 @@ func (x *ExecPythonCmd) String() string {
 func (*ExecPythonCmd) ProtoMessage() {}
 
 func (x *ExecPythonCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[6]
+	mi := &file_silo_v1_worker_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -929,7 +1168,7 @@ func (x *ExecPythonCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecPythonCmd.ProtoReflect.Descriptor instead.
 func (*ExecPythonCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{6}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ExecPythonCmd) GetCode() string {
@@ -957,7 +1196,7 @@ type FileReadCmd struct {
 
 func (x *FileReadCmd) Reset() {
 	*x = FileReadCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[7]
+	mi := &file_silo_v1_worker_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1208,7 @@ func (x *FileReadCmd) String() string {
 func (*FileReadCmd) ProtoMessage() {}
 
 func (x *FileReadCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[7]
+	mi := &file_silo_v1_worker_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +1221,7 @@ func (x *FileReadCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileReadCmd.ProtoReflect.Descriptor instead.
 func (*FileReadCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{7}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *FileReadCmd) GetPath() string {
@@ -1016,7 +1255,7 @@ type FileWriteCmd struct {
 
 func (x *FileWriteCmd) Reset() {
 	*x = FileWriteCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[8]
+	mi := &file_silo_v1_worker_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1028,7 +1267,7 @@ func (x *FileWriteCmd) String() string {
 func (*FileWriteCmd) ProtoMessage() {}
 
 func (x *FileWriteCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[8]
+	mi := &file_silo_v1_worker_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1041,7 +1280,7 @@ func (x *FileWriteCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileWriteCmd.ProtoReflect.Descriptor instead.
 func (*FileWriteCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{8}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *FileWriteCmd) GetPath() string {
@@ -1069,7 +1308,7 @@ type FilePatchCmd struct {
 
 func (x *FilePatchCmd) Reset() {
 	*x = FilePatchCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[9]
+	mi := &file_silo_v1_worker_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1081,7 +1320,7 @@ func (x *FilePatchCmd) String() string {
 func (*FilePatchCmd) ProtoMessage() {}
 
 func (x *FilePatchCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[9]
+	mi := &file_silo_v1_worker_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1094,7 +1333,7 @@ func (x *FilePatchCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilePatchCmd.ProtoReflect.Descriptor instead.
 func (*FilePatchCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{9}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FilePatchCmd) GetPath() string {
@@ -1130,7 +1369,7 @@ type GrepCmd struct {
 
 func (x *GrepCmd) Reset() {
 	*x = GrepCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[10]
+	mi := &file_silo_v1_worker_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1381,7 @@ func (x *GrepCmd) String() string {
 func (*GrepCmd) ProtoMessage() {}
 
 func (x *GrepCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[10]
+	mi := &file_silo_v1_worker_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1394,7 @@ func (x *GrepCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrepCmd.ProtoReflect.Descriptor instead.
 func (*GrepCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{10}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GrepCmd) GetPattern() string {
@@ -1195,7 +1434,7 @@ type CancelCmd struct {
 
 func (x *CancelCmd) Reset() {
 	*x = CancelCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[11]
+	mi := &file_silo_v1_worker_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1207,7 +1446,7 @@ func (x *CancelCmd) String() string {
 func (*CancelCmd) ProtoMessage() {}
 
 func (x *CancelCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[11]
+	mi := &file_silo_v1_worker_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1220,7 +1459,7 @@ func (x *CancelCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelCmd.ProtoReflect.Descriptor instead.
 func (*CancelCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{11}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CancelCmd) GetCmdId() string {
@@ -1239,7 +1478,7 @@ type DirListCmd struct {
 
 func (x *DirListCmd) Reset() {
 	*x = DirListCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[12]
+	mi := &file_silo_v1_worker_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1251,7 +1490,7 @@ func (x *DirListCmd) String() string {
 func (*DirListCmd) ProtoMessage() {}
 
 func (x *DirListCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[12]
+	mi := &file_silo_v1_worker_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1264,7 +1503,7 @@ func (x *DirListCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirListCmd.ProtoReflect.Descriptor instead.
 func (*DirListCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{12}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DirListCmd) GetPath() string {
@@ -1284,7 +1523,7 @@ type BrowseFileCmd struct {
 
 func (x *BrowseFileCmd) Reset() {
 	*x = BrowseFileCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[13]
+	mi := &file_silo_v1_worker_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1296,7 +1535,7 @@ func (x *BrowseFileCmd) String() string {
 func (*BrowseFileCmd) ProtoMessage() {}
 
 func (x *BrowseFileCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[13]
+	mi := &file_silo_v1_worker_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1309,7 +1548,7 @@ func (x *BrowseFileCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseFileCmd.ProtoReflect.Descriptor instead.
 func (*BrowseFileCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{13}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *BrowseFileCmd) GetPath() string {
@@ -1340,7 +1579,7 @@ type WalkCmd struct {
 
 func (x *WalkCmd) Reset() {
 	*x = WalkCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[14]
+	mi := &file_silo_v1_worker_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1352,7 +1591,7 @@ func (x *WalkCmd) String() string {
 func (*WalkCmd) ProtoMessage() {}
 
 func (x *WalkCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[14]
+	mi := &file_silo_v1_worker_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1365,7 +1604,7 @@ func (x *WalkCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalkCmd.ProtoReflect.Descriptor instead.
 func (*WalkCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{14}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *WalkCmd) GetPath() string {
@@ -1398,7 +1637,7 @@ type ExtractCmd struct {
 
 func (x *ExtractCmd) Reset() {
 	*x = ExtractCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[15]
+	mi := &file_silo_v1_worker_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1410,7 +1649,7 @@ func (x *ExtractCmd) String() string {
 func (*ExtractCmd) ProtoMessage() {}
 
 func (x *ExtractCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[15]
+	mi := &file_silo_v1_worker_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1423,7 +1662,7 @@ func (x *ExtractCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractCmd.ProtoReflect.Descriptor instead.
 func (*ExtractCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{15}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ExtractCmd) GetPath() string {
@@ -1465,7 +1704,7 @@ type RenderCmd struct {
 
 func (x *RenderCmd) Reset() {
 	*x = RenderCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[16]
+	mi := &file_silo_v1_worker_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1477,7 +1716,7 @@ func (x *RenderCmd) String() string {
 func (*RenderCmd) ProtoMessage() {}
 
 func (x *RenderCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[16]
+	mi := &file_silo_v1_worker_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1490,7 +1729,7 @@ func (x *RenderCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderCmd.ProtoReflect.Descriptor instead.
 func (*RenderCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{16}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RenderCmd) GetUrl() string {
@@ -1529,7 +1768,7 @@ type ReadDocCmd struct {
 
 func (x *ReadDocCmd) Reset() {
 	*x = ReadDocCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[17]
+	mi := &file_silo_v1_worker_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1541,7 +1780,7 @@ func (x *ReadDocCmd) String() string {
 func (*ReadDocCmd) ProtoMessage() {}
 
 func (x *ReadDocCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[17]
+	mi := &file_silo_v1_worker_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1554,7 +1793,7 @@ func (x *ReadDocCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadDocCmd.ProtoReflect.Descriptor instead.
 func (*ReadDocCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{17}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ReadDocCmd) GetName() string {
@@ -1595,7 +1834,7 @@ type HistoryLimits struct {
 
 func (x *HistoryLimits) Reset() {
 	*x = HistoryLimits{}
-	mi := &file_silo_v1_worker_proto_msgTypes[18]
+	mi := &file_silo_v1_worker_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1607,7 +1846,7 @@ func (x *HistoryLimits) String() string {
 func (*HistoryLimits) ProtoMessage() {}
 
 func (x *HistoryLimits) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[18]
+	mi := &file_silo_v1_worker_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1620,7 +1859,7 @@ func (x *HistoryLimits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryLimits.ProtoReflect.Descriptor instead.
 func (*HistoryLimits) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{18}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *HistoryLimits) GetMaxFileBytes() int64 {
@@ -1667,7 +1906,7 @@ type CheckpointCmd struct {
 
 func (x *CheckpointCmd) Reset() {
 	*x = CheckpointCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[19]
+	mi := &file_silo_v1_worker_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1679,7 +1918,7 @@ func (x *CheckpointCmd) String() string {
 func (*CheckpointCmd) ProtoMessage() {}
 
 func (x *CheckpointCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[19]
+	mi := &file_silo_v1_worker_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1692,7 +1931,7 @@ func (x *CheckpointCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckpointCmd.ProtoReflect.Descriptor instead.
 func (*CheckpointCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{19}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CheckpointCmd) GetNote() string {
@@ -1722,7 +1961,7 @@ type ChangesCmd struct {
 
 func (x *ChangesCmd) Reset() {
 	*x = ChangesCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[20]
+	mi := &file_silo_v1_worker_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +1973,7 @@ func (x *ChangesCmd) String() string {
 func (*ChangesCmd) ProtoMessage() {}
 
 func (x *ChangesCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[20]
+	mi := &file_silo_v1_worker_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +1986,7 @@ func (x *ChangesCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangesCmd.ProtoReflect.Descriptor instead.
 func (*ChangesCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{20}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ChangesCmd) GetLimit() int32 {
@@ -1778,7 +2017,7 @@ type ChangeFilesCmd struct {
 
 func (x *ChangeFilesCmd) Reset() {
 	*x = ChangeFilesCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[21]
+	mi := &file_silo_v1_worker_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1790,7 +2029,7 @@ func (x *ChangeFilesCmd) String() string {
 func (*ChangeFilesCmd) ProtoMessage() {}
 
 func (x *ChangeFilesCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[21]
+	mi := &file_silo_v1_worker_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1803,7 +2042,7 @@ func (x *ChangeFilesCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeFilesCmd.ProtoReflect.Descriptor instead.
 func (*ChangeFilesCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{21}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ChangeFilesCmd) GetBase() string {
@@ -1843,7 +2082,7 @@ type ChangePatchCmd struct {
 
 func (x *ChangePatchCmd) Reset() {
 	*x = ChangePatchCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[22]
+	mi := &file_silo_v1_worker_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1855,7 +2094,7 @@ func (x *ChangePatchCmd) String() string {
 func (*ChangePatchCmd) ProtoMessage() {}
 
 func (x *ChangePatchCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[22]
+	mi := &file_silo_v1_worker_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1868,7 +2107,7 @@ func (x *ChangePatchCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangePatchCmd.ProtoReflect.Descriptor instead.
 func (*ChangePatchCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{22}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ChangePatchCmd) GetBase() string {
@@ -1929,7 +2168,7 @@ type RestoreCmd struct {
 
 func (x *RestoreCmd) Reset() {
 	*x = RestoreCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[23]
+	mi := &file_silo_v1_worker_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1941,7 +2180,7 @@ func (x *RestoreCmd) String() string {
 func (*RestoreCmd) ProtoMessage() {}
 
 func (x *RestoreCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[23]
+	mi := &file_silo_v1_worker_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1954,7 +2193,7 @@ func (x *RestoreCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreCmd.ProtoReflect.Descriptor instead.
 func (*RestoreCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{23}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RestoreCmd) GetTo() string {
@@ -2025,7 +2264,7 @@ type ArtifactPinCmd struct {
 
 func (x *ArtifactPinCmd) Reset() {
 	*x = ArtifactPinCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[24]
+	mi := &file_silo_v1_worker_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2037,7 +2276,7 @@ func (x *ArtifactPinCmd) String() string {
 func (*ArtifactPinCmd) ProtoMessage() {}
 
 func (x *ArtifactPinCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[24]
+	mi := &file_silo_v1_worker_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2050,7 +2289,7 @@ func (x *ArtifactPinCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactPinCmd.ProtoReflect.Descriptor instead.
 func (*ArtifactPinCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{24}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ArtifactPinCmd) GetPath() string {
@@ -2121,7 +2360,7 @@ type ArtifactReadCmd struct {
 
 func (x *ArtifactReadCmd) Reset() {
 	*x = ArtifactReadCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[25]
+	mi := &file_silo_v1_worker_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2133,7 +2372,7 @@ func (x *ArtifactReadCmd) String() string {
 func (*ArtifactReadCmd) ProtoMessage() {}
 
 func (x *ArtifactReadCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[25]
+	mi := &file_silo_v1_worker_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2146,7 +2385,7 @@ func (x *ArtifactReadCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactReadCmd.ProtoReflect.Descriptor instead.
 func (*ArtifactReadCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{25}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ArtifactReadCmd) GetId() string {
@@ -2166,7 +2405,7 @@ type ArtifactForgetCmd struct {
 
 func (x *ArtifactForgetCmd) Reset() {
 	*x = ArtifactForgetCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[26]
+	mi := &file_silo_v1_worker_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2178,7 +2417,7 @@ func (x *ArtifactForgetCmd) String() string {
 func (*ArtifactForgetCmd) ProtoMessage() {}
 
 func (x *ArtifactForgetCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[26]
+	mi := &file_silo_v1_worker_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2191,7 +2430,7 @@ func (x *ArtifactForgetCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactForgetCmd.ProtoReflect.Descriptor instead.
 func (*ArtifactForgetCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{26}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ArtifactForgetCmd) GetIds() []string {
@@ -2214,7 +2453,7 @@ type OpenTunnelCmd struct {
 
 func (x *OpenTunnelCmd) Reset() {
 	*x = OpenTunnelCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[27]
+	mi := &file_silo_v1_worker_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2465,7 @@ func (x *OpenTunnelCmd) String() string {
 func (*OpenTunnelCmd) ProtoMessage() {}
 
 func (x *OpenTunnelCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[27]
+	mi := &file_silo_v1_worker_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2478,7 @@ func (x *OpenTunnelCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenTunnelCmd.ProtoReflect.Descriptor instead.
 func (*OpenTunnelCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{27}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *OpenTunnelCmd) GetConnId() string {
@@ -2270,7 +2509,7 @@ type TunnelFrame struct {
 
 func (x *TunnelFrame) Reset() {
 	*x = TunnelFrame{}
-	mi := &file_silo_v1_worker_proto_msgTypes[28]
+	mi := &file_silo_v1_worker_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2282,7 +2521,7 @@ func (x *TunnelFrame) String() string {
 func (*TunnelFrame) ProtoMessage() {}
 
 func (x *TunnelFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[28]
+	mi := &file_silo_v1_worker_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2295,7 +2534,7 @@ func (x *TunnelFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TunnelFrame.ProtoReflect.Descriptor instead.
 func (*TunnelFrame) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{28}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *TunnelFrame) GetConnId() string {
@@ -2328,7 +2567,7 @@ type MkdirCmd struct {
 
 func (x *MkdirCmd) Reset() {
 	*x = MkdirCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[29]
+	mi := &file_silo_v1_worker_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2340,7 +2579,7 @@ func (x *MkdirCmd) String() string {
 func (*MkdirCmd) ProtoMessage() {}
 
 func (x *MkdirCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[29]
+	mi := &file_silo_v1_worker_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2353,7 +2592,7 @@ func (x *MkdirCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MkdirCmd.ProtoReflect.Descriptor instead.
 func (*MkdirCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{29}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *MkdirCmd) GetPath() string {
@@ -2372,7 +2611,7 @@ type RemoveCmd struct {
 
 func (x *RemoveCmd) Reset() {
 	*x = RemoveCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[30]
+	mi := &file_silo_v1_worker_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2384,7 +2623,7 @@ func (x *RemoveCmd) String() string {
 func (*RemoveCmd) ProtoMessage() {}
 
 func (x *RemoveCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[30]
+	mi := &file_silo_v1_worker_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2636,7 @@ func (x *RemoveCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveCmd.ProtoReflect.Descriptor instead.
 func (*RemoveCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{30}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RemoveCmd) GetPath() string {
@@ -2417,7 +2656,7 @@ type PutFileCmd struct {
 
 func (x *PutFileCmd) Reset() {
 	*x = PutFileCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[31]
+	mi := &file_silo_v1_worker_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2429,7 +2668,7 @@ func (x *PutFileCmd) String() string {
 func (*PutFileCmd) ProtoMessage() {}
 
 func (x *PutFileCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[31]
+	mi := &file_silo_v1_worker_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2442,7 +2681,7 @@ func (x *PutFileCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutFileCmd.ProtoReflect.Descriptor instead.
 func (*PutFileCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{31}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *PutFileCmd) GetPath() string {
@@ -2467,7 +2706,7 @@ type EnsureChromeCmd struct {
 
 func (x *EnsureChromeCmd) Reset() {
 	*x = EnsureChromeCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[32]
+	mi := &file_silo_v1_worker_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2479,7 +2718,7 @@ func (x *EnsureChromeCmd) String() string {
 func (*EnsureChromeCmd) ProtoMessage() {}
 
 func (x *EnsureChromeCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[32]
+	mi := &file_silo_v1_worker_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2492,7 +2731,7 @@ func (x *EnsureChromeCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnsureChromeCmd.ProtoReflect.Descriptor instead.
 func (*EnsureChromeCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{32}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{35}
 }
 
 type LookCmd struct {
@@ -2503,7 +2742,7 @@ type LookCmd struct {
 
 func (x *LookCmd) Reset() {
 	*x = LookCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[33]
+	mi := &file_silo_v1_worker_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2515,7 +2754,7 @@ func (x *LookCmd) String() string {
 func (*LookCmd) ProtoMessage() {}
 
 func (x *LookCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[33]
+	mi := &file_silo_v1_worker_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2528,7 +2767,7 @@ func (x *LookCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LookCmd.ProtoReflect.Descriptor instead.
 func (*LookCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{33}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{36}
 }
 
 type ClickCmd struct {
@@ -2542,7 +2781,7 @@ type ClickCmd struct {
 
 func (x *ClickCmd) Reset() {
 	*x = ClickCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[34]
+	mi := &file_silo_v1_worker_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2554,7 +2793,7 @@ func (x *ClickCmd) String() string {
 func (*ClickCmd) ProtoMessage() {}
 
 func (x *ClickCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[34]
+	mi := &file_silo_v1_worker_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2567,7 +2806,7 @@ func (x *ClickCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClickCmd.ProtoReflect.Descriptor instead.
 func (*ClickCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{34}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ClickCmd) GetX() int32 {
@@ -2600,7 +2839,7 @@ type TypeCmd struct {
 
 func (x *TypeCmd) Reset() {
 	*x = TypeCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[35]
+	mi := &file_silo_v1_worker_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2612,7 +2851,7 @@ func (x *TypeCmd) String() string {
 func (*TypeCmd) ProtoMessage() {}
 
 func (x *TypeCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[35]
+	mi := &file_silo_v1_worker_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2625,7 +2864,7 @@ func (x *TypeCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TypeCmd.ProtoReflect.Descriptor instead.
 func (*TypeCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{35}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *TypeCmd) GetText() string {
@@ -2644,7 +2883,7 @@ type KeyCmd struct {
 
 func (x *KeyCmd) Reset() {
 	*x = KeyCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[36]
+	mi := &file_silo_v1_worker_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2656,7 +2895,7 @@ func (x *KeyCmd) String() string {
 func (*KeyCmd) ProtoMessage() {}
 
 func (x *KeyCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[36]
+	mi := &file_silo_v1_worker_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2669,7 +2908,7 @@ func (x *KeyCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyCmd.ProtoReflect.Descriptor instead.
 func (*KeyCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{36}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *KeyCmd) GetName() string {
@@ -2690,7 +2929,7 @@ type ScrollCmd struct {
 
 func (x *ScrollCmd) Reset() {
 	*x = ScrollCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[37]
+	mi := &file_silo_v1_worker_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2702,7 +2941,7 @@ func (x *ScrollCmd) String() string {
 func (*ScrollCmd) ProtoMessage() {}
 
 func (x *ScrollCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[37]
+	mi := &file_silo_v1_worker_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2715,7 +2954,7 @@ func (x *ScrollCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScrollCmd.ProtoReflect.Descriptor instead.
 func (*ScrollCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{37}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ScrollCmd) GetX() int32 {
@@ -2749,7 +2988,7 @@ type SkillFile struct {
 
 func (x *SkillFile) Reset() {
 	*x = SkillFile{}
-	mi := &file_silo_v1_worker_proto_msgTypes[38]
+	mi := &file_silo_v1_worker_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2761,7 +3000,7 @@ func (x *SkillFile) String() string {
 func (*SkillFile) ProtoMessage() {}
 
 func (x *SkillFile) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[38]
+	mi := &file_silo_v1_worker_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2774,7 +3013,7 @@ func (x *SkillFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillFile.ProtoReflect.Descriptor instead.
 func (*SkillFile) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{38}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SkillFile) GetPath() string {
@@ -2800,7 +3039,7 @@ type SyncSkillsCmd struct {
 
 func (x *SyncSkillsCmd) Reset() {
 	*x = SyncSkillsCmd{}
-	mi := &file_silo_v1_worker_proto_msgTypes[39]
+	mi := &file_silo_v1_worker_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2812,7 +3051,7 @@ func (x *SyncSkillsCmd) String() string {
 func (*SyncSkillsCmd) ProtoMessage() {}
 
 func (x *SyncSkillsCmd) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[39]
+	mi := &file_silo_v1_worker_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2825,7 +3064,7 @@ func (x *SyncSkillsCmd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncSkillsCmd.ProtoReflect.Descriptor instead.
 func (*SyncSkillsCmd) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{39}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SyncSkillsCmd) GetFiles() []*SkillFile {
@@ -2844,6 +3083,9 @@ type CmdEvent struct {
 	//	*CmdEvent_Chunk
 	//	*CmdEvent_Done
 	//	*CmdEvent_Error
+	//	*CmdEvent_Progress
+	//	*CmdEvent_Job
+	//	*CmdEvent_Jobs
 	Body          isCmdEvent_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2851,7 +3093,7 @@ type CmdEvent struct {
 
 func (x *CmdEvent) Reset() {
 	*x = CmdEvent{}
-	mi := &file_silo_v1_worker_proto_msgTypes[40]
+	mi := &file_silo_v1_worker_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2863,7 +3105,7 @@ func (x *CmdEvent) String() string {
 func (*CmdEvent) ProtoMessage() {}
 
 func (x *CmdEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[40]
+	mi := &file_silo_v1_worker_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2876,7 +3118,7 @@ func (x *CmdEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CmdEvent.ProtoReflect.Descriptor instead.
 func (*CmdEvent) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{40}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CmdEvent) GetId() string {
@@ -2929,6 +3171,33 @@ func (x *CmdEvent) GetError() *CmdError {
 	return nil
 }
 
+func (x *CmdEvent) GetProgress() *Progress {
+	if x != nil {
+		if x, ok := x.Body.(*CmdEvent_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *CmdEvent) GetJob() *JobUpdate {
+	if x != nil {
+		if x, ok := x.Body.(*CmdEvent_Job); ok {
+			return x.Job
+		}
+	}
+	return nil
+}
+
+func (x *CmdEvent) GetJobs() *JobSnapshot {
+	if x != nil {
+		if x, ok := x.Body.(*CmdEvent_Jobs); ok {
+			return x.Jobs
+		}
+	}
+	return nil
+}
+
 type isCmdEvent_Body interface {
 	isCmdEvent_Body()
 }
@@ -2949,6 +3218,21 @@ type CmdEvent_Error struct {
 	Error *CmdError `protobuf:"bytes,5,opt,name=error,proto3,oneof"`
 }
 
+type CmdEvent_Progress struct {
+	// How far a running command has come (id = the command's).
+	Progress *Progress `protobuf:"bytes,6,opt,name=progress,proto3,oneof"`
+}
+
+type CmdEvent_Job struct {
+	// A background job changed (id empty: jobs are not commands).
+	Job *JobUpdate `protobuf:"bytes,7,opt,name=job,proto3,oneof"`
+}
+
+type CmdEvent_Jobs struct {
+	// Every job the worker knows, sent once per connection.
+	Jobs *JobSnapshot `protobuf:"bytes,8,opt,name=jobs,proto3,oneof"`
+}
+
 func (*CmdEvent_Heartbeat) isCmdEvent_Body() {}
 
 func (*CmdEvent_Chunk) isCmdEvent_Body() {}
@@ -2956,6 +3240,254 @@ func (*CmdEvent_Chunk) isCmdEvent_Body() {}
 func (*CmdEvent_Done) isCmdEvent_Body() {}
 
 func (*CmdEvent_Error) isCmdEvent_Body() {}
+
+func (*CmdEvent_Progress) isCmdEvent_Body() {}
+
+func (*CmdEvent_Job) isCmdEvent_Body() {}
+
+func (*CmdEvent_Jobs) isCmdEvent_Body() {}
+
+// Progress is what a command or job reported of itself (a ::silo-progress
+// line, silo_runtime.progress) or what a progress bar in its output showed.
+// total 0 means only done is known; a percentage is done of total 100.
+type Progress struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Done          float64                `protobuf:"fixed64,1,opt,name=done,proto3" json:"done,omitempty"`
+	Total         float64                `protobuf:"fixed64,2,opt,name=total,proto3" json:"total,omitempty"`
+	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Progress) Reset() {
+	*x = Progress{}
+	mi := &file_silo_v1_worker_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Progress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Progress) ProtoMessage() {}
+
+func (x *Progress) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Progress.ProtoReflect.Descriptor instead.
+func (*Progress) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *Progress) GetDone() float64 {
+	if x != nil {
+		return x.Done
+	}
+	return 0
+}
+
+func (x *Progress) GetTotal() float64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *Progress) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type JobUpdate struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	JobId   string                 `protobuf:"bytes,1,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Command string                 `protobuf:"bytes,3,opt,name=command,proto3" json:"command,omitempty"`
+	RunId   string                 `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// running | exited | stopped
+	State    string    `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
+	ExitCode int32     `protobuf:"varint,6,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	Progress *Progress `protobuf:"bytes,7,opt,name=progress,proto3" json:"progress,omitempty"`
+	// The newest line of output, for a glance.
+	LastLine string `protobuf:"bytes,8,opt,name=last_line,json=lastLine,proto3" json:"last_line,omitempty"`
+	// Workspace-relative path of the full log.
+	Log           string `protobuf:"bytes,9,opt,name=log,proto3" json:"log,omitempty"`
+	StartedMs     int64  `protobuf:"varint,10,opt,name=started_ms,json=startedMs,proto3" json:"started_ms,omitempty"`
+	EndedMs       int64  `protobuf:"varint,11,opt,name=ended_ms,json=endedMs,proto3" json:"ended_ms,omitempty"`
+	LastOutputMs  int64  `protobuf:"varint,12,opt,name=last_output_ms,json=lastOutputMs,proto3" json:"last_output_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobUpdate) Reset() {
+	*x = JobUpdate{}
+	mi := &file_silo_v1_worker_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobUpdate) ProtoMessage() {}
+
+func (x *JobUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobUpdate.ProtoReflect.Descriptor instead.
+func (*JobUpdate) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *JobUpdate) GetJobId() string {
+	if x != nil {
+		return x.JobId
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *JobUpdate) GetProgress() *Progress {
+	if x != nil {
+		return x.Progress
+	}
+	return nil
+}
+
+func (x *JobUpdate) GetLastLine() string {
+	if x != nil {
+		return x.LastLine
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetLog() string {
+	if x != nil {
+		return x.Log
+	}
+	return ""
+}
+
+func (x *JobUpdate) GetStartedMs() int64 {
+	if x != nil {
+		return x.StartedMs
+	}
+	return 0
+}
+
+func (x *JobUpdate) GetEndedMs() int64 {
+	if x != nil {
+		return x.EndedMs
+	}
+	return 0
+}
+
+func (x *JobUpdate) GetLastOutputMs() int64 {
+	if x != nil {
+		return x.LastOutputMs
+	}
+	return 0
+}
+
+type JobSnapshot struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Jobs          []*JobUpdate           `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JobSnapshot) Reset() {
+	*x = JobSnapshot{}
+	mi := &file_silo_v1_worker_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JobSnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JobSnapshot) ProtoMessage() {}
+
+func (x *JobSnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_worker_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JobSnapshot.ProtoReflect.Descriptor instead.
+func (*JobSnapshot) Descriptor() ([]byte, []int) {
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *JobSnapshot) GetJobs() []*JobUpdate {
+	if x != nil {
+		return x.Jobs
+	}
+	return nil
+}
 
 type Heartbeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2965,7 +3497,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_silo_v1_worker_proto_msgTypes[41]
+	mi := &file_silo_v1_worker_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2977,7 +3509,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[41]
+	mi := &file_silo_v1_worker_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2990,7 +3522,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{41}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{47}
 }
 
 type OutputChunk struct {
@@ -3002,7 +3534,7 @@ type OutputChunk struct {
 
 func (x *OutputChunk) Reset() {
 	*x = OutputChunk{}
-	mi := &file_silo_v1_worker_proto_msgTypes[42]
+	mi := &file_silo_v1_worker_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3014,7 +3546,7 @@ func (x *OutputChunk) String() string {
 func (*OutputChunk) ProtoMessage() {}
 
 func (x *OutputChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[42]
+	mi := &file_silo_v1_worker_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3027,7 +3559,7 @@ func (x *OutputChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OutputChunk.ProtoReflect.Descriptor instead.
 func (*OutputChunk) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{42}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *OutputChunk) GetText() string {
@@ -3049,7 +3581,7 @@ type CmdDone struct {
 
 func (x *CmdDone) Reset() {
 	*x = CmdDone{}
-	mi := &file_silo_v1_worker_proto_msgTypes[43]
+	mi := &file_silo_v1_worker_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3061,7 +3593,7 @@ func (x *CmdDone) String() string {
 func (*CmdDone) ProtoMessage() {}
 
 func (x *CmdDone) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[43]
+	mi := &file_silo_v1_worker_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3074,7 +3606,7 @@ func (x *CmdDone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CmdDone.ProtoReflect.Descriptor instead.
 func (*CmdDone) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{43}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CmdDone) GetResult() string {
@@ -3100,7 +3632,7 @@ type CmdError struct {
 
 func (x *CmdError) Reset() {
 	*x = CmdError{}
-	mi := &file_silo_v1_worker_proto_msgTypes[44]
+	mi := &file_silo_v1_worker_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3112,7 +3644,7 @@ func (x *CmdError) String() string {
 func (*CmdError) ProtoMessage() {}
 
 func (x *CmdError) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[44]
+	mi := &file_silo_v1_worker_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3125,7 +3657,7 @@ func (x *CmdError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CmdError.ProtoReflect.Descriptor instead.
 func (*CmdError) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{44}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CmdError) GetMessage() string {
@@ -3145,7 +3677,7 @@ type SecretReq struct {
 
 func (x *SecretReq) Reset() {
 	*x = SecretReq{}
-	mi := &file_silo_v1_worker_proto_msgTypes[45]
+	mi := &file_silo_v1_worker_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3157,7 +3689,7 @@ func (x *SecretReq) String() string {
 func (*SecretReq) ProtoMessage() {}
 
 func (x *SecretReq) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[45]
+	mi := &file_silo_v1_worker_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3170,7 +3702,7 @@ func (x *SecretReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretReq.ProtoReflect.Descriptor instead.
 func (*SecretReq) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{45}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SecretReq) GetName() string {
@@ -3197,7 +3729,7 @@ type SecretRes struct {
 
 func (x *SecretRes) Reset() {
 	*x = SecretRes{}
-	mi := &file_silo_v1_worker_proto_msgTypes[46]
+	mi := &file_silo_v1_worker_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3209,7 +3741,7 @@ func (x *SecretRes) String() string {
 func (*SecretRes) ProtoMessage() {}
 
 func (x *SecretRes) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[46]
+	mi := &file_silo_v1_worker_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3222,7 +3754,7 @@ func (x *SecretRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretRes.ProtoReflect.Descriptor instead.
 func (*SecretRes) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{46}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SecretRes) GetValue() string {
@@ -3248,7 +3780,7 @@ type Frame struct {
 
 func (x *Frame) Reset() {
 	*x = Frame{}
-	mi := &file_silo_v1_worker_proto_msgTypes[47]
+	mi := &file_silo_v1_worker_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3260,7 +3792,7 @@ func (x *Frame) String() string {
 func (*Frame) ProtoMessage() {}
 
 func (x *Frame) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[47]
+	mi := &file_silo_v1_worker_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3273,7 +3805,7 @@ func (x *Frame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Frame.ProtoReflect.Descriptor instead.
 func (*Frame) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{47}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Frame) GetData() []byte {
@@ -3294,7 +3826,7 @@ type ConsoleIO struct {
 
 func (x *ConsoleIO) Reset() {
 	*x = ConsoleIO{}
-	mi := &file_silo_v1_worker_proto_msgTypes[48]
+	mi := &file_silo_v1_worker_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3306,7 +3838,7 @@ func (x *ConsoleIO) String() string {
 func (*ConsoleIO) ProtoMessage() {}
 
 func (x *ConsoleIO) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_worker_proto_msgTypes[48]
+	mi := &file_silo_v1_worker_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3319,7 +3851,7 @@ func (x *ConsoleIO) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleIO.ProtoReflect.Descriptor instead.
 func (*ConsoleIO) Descriptor() ([]byte, []int) {
-	return file_silo_v1_worker_proto_rawDescGZIP(), []int{48}
+	return file_silo_v1_worker_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ConsoleIO) GetData() []byte {
@@ -3347,7 +3879,7 @@ var File_silo_v1_worker_proto protoreflect.FileDescriptor
 
 const file_silo_v1_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x14silo/v1/worker.proto\x12\asilo.v1\"\xea\r\n" +
+	"\x14silo/v1/worker.proto\x12\asilo.v1\"\x86\x0f\n" +
 	"\x03Cmd\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06run_id\x18\t \x01(\tR\x05runId\x122\n" +
@@ -3393,7 +3925,10 @@ const file_silo_v1_worker_proto_rawDesc = "" +
 	"\rartifact_read\x18  \x01(\v2\x18.silo.v1.ArtifactReadCmdH\x00R\fartifactRead\x12E\n" +
 	"\x0fartifact_forget\x18! \x01(\v2\x1a.silo.v1.ArtifactForgetCmdH\x00R\x0eartifactForget\x12,\n" +
 	"\x06render\x18\" \x01(\v2\x12.silo.v1.RenderCmdH\x00R\x06render\x120\n" +
-	"\bread_doc\x18# \x01(\v2\x13.silo.v1.ReadDocCmdH\x00R\areadDocB\x06\n" +
+	"\bread_doc\x18# \x01(\v2\x13.silo.v1.ReadDocCmdH\x00R\areadDoc\x123\n" +
+	"\tjob_start\x18$ \x01(\v2\x14.silo.v1.JobStartCmdH\x00R\bjobStart\x120\n" +
+	"\bjob_stop\x18% \x01(\v2\x13.silo.v1.JobStopCmdH\x00R\ajobStop\x123\n" +
+	"\tjob_watch\x18& \x01(\v2\x14.silo.v1.JobWatchCmdH\x00R\bjobWatchB\x06\n" +
 	"\x04body\"\x8c\x01\n" +
 	"\bToolStub\x12\x1c\n" +
 	"\tconnector\x18\x01 \x01(\tR\tconnector\x12\x16\n" +
@@ -3410,9 +3945,22 @@ const file_silo_v1_worker_proto_rawDesc = "" +
 	"\aToolRes\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\tR\n" +
 	"resultJson\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"'\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"A\n" +
 	"\vTerminalCmd\x12\x18\n" +
-	"\acommand\x18\x01 \x01(\tR\acommand\"=\n" +
+	"\acommand\x18\x01 \x01(\tR\acommand\x12\x18\n" +
+	"\asession\x18\x02 \x01(\tR\asession\"l\n" +
+	"\vJobStartCmd\x12\x15\n" +
+	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\acommand\x18\x03 \x01(\tR\acommand\x12\x18\n" +
+	"\asession\x18\x04 \x01(\tR\asession\"#\n" +
+	"\n" +
+	"JobStopCmd\x12\x15\n" +
+	"\x06job_id\x18\x01 \x01(\tR\x05jobId\"U\n" +
+	"\vJobWatchCmd\x12\x15\n" +
+	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x12\n" +
+	"\x04mode\x18\x02 \x01(\tR\x04mode\x12\x1b\n" +
+	"\tmax_bytes\x18\x03 \x01(\x05R\bmaxBytes\"=\n" +
 	"\rExecPythonCmd\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\asession\x18\x02 \x01(\tR\asession\"O\n" +
@@ -3534,14 +4082,38 @@ const file_silo_v1_worker_proto_rawDesc = "" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"9\n" +
 	"\rSyncSkillsCmd\x12(\n" +
-	"\x05files\x18\x01 \x03(\v2\x12.silo.v1.SkillFileR\x05files\"\xd7\x01\n" +
+	"\x05files\x18\x01 \x03(\v2\x12.silo.v1.SkillFileR\x05files\"\xdc\x02\n" +
 	"\bCmdEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x12.silo.v1.HeartbeatH\x00R\theartbeat\x12,\n" +
 	"\x05chunk\x18\x03 \x01(\v2\x14.silo.v1.OutputChunkH\x00R\x05chunk\x12&\n" +
 	"\x04done\x18\x04 \x01(\v2\x10.silo.v1.CmdDoneH\x00R\x04done\x12)\n" +
-	"\x05error\x18\x05 \x01(\v2\x11.silo.v1.CmdErrorH\x00R\x05errorB\x06\n" +
-	"\x04body\"\v\n" +
+	"\x05error\x18\x05 \x01(\v2\x11.silo.v1.CmdErrorH\x00R\x05error\x12/\n" +
+	"\bprogress\x18\x06 \x01(\v2\x11.silo.v1.ProgressH\x00R\bprogress\x12&\n" +
+	"\x03job\x18\a \x01(\v2\x12.silo.v1.JobUpdateH\x00R\x03job\x12*\n" +
+	"\x04jobs\x18\b \x01(\v2\x14.silo.v1.JobSnapshotH\x00R\x04jobsB\x06\n" +
+	"\x04body\"J\n" +
+	"\bProgress\x12\x12\n" +
+	"\x04done\x18\x01 \x01(\x01R\x04done\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x01R\x05total\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\"\xd8\x02\n" +
+	"\tJobUpdate\x12\x15\n" +
+	"\x06job_id\x18\x01 \x01(\tR\x05jobId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\acommand\x18\x03 \x01(\tR\acommand\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x14\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\x12\x1b\n" +
+	"\texit_code\x18\x06 \x01(\x05R\bexitCode\x12-\n" +
+	"\bprogress\x18\a \x01(\v2\x11.silo.v1.ProgressR\bprogress\x12\x1b\n" +
+	"\tlast_line\x18\b \x01(\tR\blastLine\x12\x10\n" +
+	"\x03log\x18\t \x01(\tR\x03log\x12\x1d\n" +
+	"\n" +
+	"started_ms\x18\n" +
+	" \x01(\x03R\tstartedMs\x12\x19\n" +
+	"\bended_ms\x18\v \x01(\x03R\aendedMs\x12$\n" +
+	"\x0elast_output_ms\x18\f \x01(\x03R\flastOutputMs\"5\n" +
+	"\vJobSnapshot\x12&\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x12.silo.v1.JobUpdateR\x04jobs\"\v\n" +
 	"\tHeartbeat\"!\n" +
 	"\vOutputChunk\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\"7\n" +
@@ -3582,7 +4154,7 @@ func file_silo_v1_worker_proto_rawDescGZIP() []byte {
 	return file_silo_v1_worker_proto_rawDescData
 }
 
-var file_silo_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_silo_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_silo_v1_worker_proto_goTypes = []any{
 	(*Cmd)(nil),               // 0: silo.v1.Cmd
 	(*ToolStub)(nil),          // 1: silo.v1.ToolStub
@@ -3590,110 +4162,124 @@ var file_silo_v1_worker_proto_goTypes = []any{
 	(*ToolReq)(nil),           // 3: silo.v1.ToolReq
 	(*ToolRes)(nil),           // 4: silo.v1.ToolRes
 	(*TerminalCmd)(nil),       // 5: silo.v1.TerminalCmd
-	(*ExecPythonCmd)(nil),     // 6: silo.v1.ExecPythonCmd
-	(*FileReadCmd)(nil),       // 7: silo.v1.FileReadCmd
-	(*FileWriteCmd)(nil),      // 8: silo.v1.FileWriteCmd
-	(*FilePatchCmd)(nil),      // 9: silo.v1.FilePatchCmd
-	(*GrepCmd)(nil),           // 10: silo.v1.GrepCmd
-	(*CancelCmd)(nil),         // 11: silo.v1.CancelCmd
-	(*DirListCmd)(nil),        // 12: silo.v1.DirListCmd
-	(*BrowseFileCmd)(nil),     // 13: silo.v1.BrowseFileCmd
-	(*WalkCmd)(nil),           // 14: silo.v1.WalkCmd
-	(*ExtractCmd)(nil),        // 15: silo.v1.ExtractCmd
-	(*RenderCmd)(nil),         // 16: silo.v1.RenderCmd
-	(*ReadDocCmd)(nil),        // 17: silo.v1.ReadDocCmd
-	(*HistoryLimits)(nil),     // 18: silo.v1.HistoryLimits
-	(*CheckpointCmd)(nil),     // 19: silo.v1.CheckpointCmd
-	(*ChangesCmd)(nil),        // 20: silo.v1.ChangesCmd
-	(*ChangeFilesCmd)(nil),    // 21: silo.v1.ChangeFilesCmd
-	(*ChangePatchCmd)(nil),    // 22: silo.v1.ChangePatchCmd
-	(*RestoreCmd)(nil),        // 23: silo.v1.RestoreCmd
-	(*ArtifactPinCmd)(nil),    // 24: silo.v1.ArtifactPinCmd
-	(*ArtifactReadCmd)(nil),   // 25: silo.v1.ArtifactReadCmd
-	(*ArtifactForgetCmd)(nil), // 26: silo.v1.ArtifactForgetCmd
-	(*OpenTunnelCmd)(nil),     // 27: silo.v1.OpenTunnelCmd
-	(*TunnelFrame)(nil),       // 28: silo.v1.TunnelFrame
-	(*MkdirCmd)(nil),          // 29: silo.v1.MkdirCmd
-	(*RemoveCmd)(nil),         // 30: silo.v1.RemoveCmd
-	(*PutFileCmd)(nil),        // 31: silo.v1.PutFileCmd
-	(*EnsureChromeCmd)(nil),   // 32: silo.v1.EnsureChromeCmd
-	(*LookCmd)(nil),           // 33: silo.v1.LookCmd
-	(*ClickCmd)(nil),          // 34: silo.v1.ClickCmd
-	(*TypeCmd)(nil),           // 35: silo.v1.TypeCmd
-	(*KeyCmd)(nil),            // 36: silo.v1.KeyCmd
-	(*ScrollCmd)(nil),         // 37: silo.v1.ScrollCmd
-	(*SkillFile)(nil),         // 38: silo.v1.SkillFile
-	(*SyncSkillsCmd)(nil),     // 39: silo.v1.SyncSkillsCmd
-	(*CmdEvent)(nil),          // 40: silo.v1.CmdEvent
-	(*Heartbeat)(nil),         // 41: silo.v1.Heartbeat
-	(*OutputChunk)(nil),       // 42: silo.v1.OutputChunk
-	(*CmdDone)(nil),           // 43: silo.v1.CmdDone
-	(*CmdError)(nil),          // 44: silo.v1.CmdError
-	(*SecretReq)(nil),         // 45: silo.v1.SecretReq
-	(*SecretRes)(nil),         // 46: silo.v1.SecretRes
-	(*Frame)(nil),             // 47: silo.v1.Frame
-	(*ConsoleIO)(nil),         // 48: silo.v1.ConsoleIO
+	(*JobStartCmd)(nil),       // 6: silo.v1.JobStartCmd
+	(*JobStopCmd)(nil),        // 7: silo.v1.JobStopCmd
+	(*JobWatchCmd)(nil),       // 8: silo.v1.JobWatchCmd
+	(*ExecPythonCmd)(nil),     // 9: silo.v1.ExecPythonCmd
+	(*FileReadCmd)(nil),       // 10: silo.v1.FileReadCmd
+	(*FileWriteCmd)(nil),      // 11: silo.v1.FileWriteCmd
+	(*FilePatchCmd)(nil),      // 12: silo.v1.FilePatchCmd
+	(*GrepCmd)(nil),           // 13: silo.v1.GrepCmd
+	(*CancelCmd)(nil),         // 14: silo.v1.CancelCmd
+	(*DirListCmd)(nil),        // 15: silo.v1.DirListCmd
+	(*BrowseFileCmd)(nil),     // 16: silo.v1.BrowseFileCmd
+	(*WalkCmd)(nil),           // 17: silo.v1.WalkCmd
+	(*ExtractCmd)(nil),        // 18: silo.v1.ExtractCmd
+	(*RenderCmd)(nil),         // 19: silo.v1.RenderCmd
+	(*ReadDocCmd)(nil),        // 20: silo.v1.ReadDocCmd
+	(*HistoryLimits)(nil),     // 21: silo.v1.HistoryLimits
+	(*CheckpointCmd)(nil),     // 22: silo.v1.CheckpointCmd
+	(*ChangesCmd)(nil),        // 23: silo.v1.ChangesCmd
+	(*ChangeFilesCmd)(nil),    // 24: silo.v1.ChangeFilesCmd
+	(*ChangePatchCmd)(nil),    // 25: silo.v1.ChangePatchCmd
+	(*RestoreCmd)(nil),        // 26: silo.v1.RestoreCmd
+	(*ArtifactPinCmd)(nil),    // 27: silo.v1.ArtifactPinCmd
+	(*ArtifactReadCmd)(nil),   // 28: silo.v1.ArtifactReadCmd
+	(*ArtifactForgetCmd)(nil), // 29: silo.v1.ArtifactForgetCmd
+	(*OpenTunnelCmd)(nil),     // 30: silo.v1.OpenTunnelCmd
+	(*TunnelFrame)(nil),       // 31: silo.v1.TunnelFrame
+	(*MkdirCmd)(nil),          // 32: silo.v1.MkdirCmd
+	(*RemoveCmd)(nil),         // 33: silo.v1.RemoveCmd
+	(*PutFileCmd)(nil),        // 34: silo.v1.PutFileCmd
+	(*EnsureChromeCmd)(nil),   // 35: silo.v1.EnsureChromeCmd
+	(*LookCmd)(nil),           // 36: silo.v1.LookCmd
+	(*ClickCmd)(nil),          // 37: silo.v1.ClickCmd
+	(*TypeCmd)(nil),           // 38: silo.v1.TypeCmd
+	(*KeyCmd)(nil),            // 39: silo.v1.KeyCmd
+	(*ScrollCmd)(nil),         // 40: silo.v1.ScrollCmd
+	(*SkillFile)(nil),         // 41: silo.v1.SkillFile
+	(*SyncSkillsCmd)(nil),     // 42: silo.v1.SyncSkillsCmd
+	(*CmdEvent)(nil),          // 43: silo.v1.CmdEvent
+	(*Progress)(nil),          // 44: silo.v1.Progress
+	(*JobUpdate)(nil),         // 45: silo.v1.JobUpdate
+	(*JobSnapshot)(nil),       // 46: silo.v1.JobSnapshot
+	(*Heartbeat)(nil),         // 47: silo.v1.Heartbeat
+	(*OutputChunk)(nil),       // 48: silo.v1.OutputChunk
+	(*CmdDone)(nil),           // 49: silo.v1.CmdDone
+	(*CmdError)(nil),          // 50: silo.v1.CmdError
+	(*SecretReq)(nil),         // 51: silo.v1.SecretReq
+	(*SecretRes)(nil),         // 52: silo.v1.SecretRes
+	(*Frame)(nil),             // 53: silo.v1.Frame
+	(*ConsoleIO)(nil),         // 54: silo.v1.ConsoleIO
 }
 var file_silo_v1_worker_proto_depIdxs = []int32{
 	5,  // 0: silo.v1.Cmd.terminal:type_name -> silo.v1.TerminalCmd
-	6,  // 1: silo.v1.Cmd.exec_python:type_name -> silo.v1.ExecPythonCmd
-	7,  // 2: silo.v1.Cmd.file_read:type_name -> silo.v1.FileReadCmd
-	8,  // 3: silo.v1.Cmd.file_write:type_name -> silo.v1.FileWriteCmd
-	9,  // 4: silo.v1.Cmd.file_patch:type_name -> silo.v1.FilePatchCmd
-	10, // 5: silo.v1.Cmd.grep:type_name -> silo.v1.GrepCmd
-	11, // 6: silo.v1.Cmd.cancel:type_name -> silo.v1.CancelCmd
-	12, // 7: silo.v1.Cmd.dir_list:type_name -> silo.v1.DirListCmd
-	13, // 8: silo.v1.Cmd.browse_file:type_name -> silo.v1.BrowseFileCmd
-	29, // 9: silo.v1.Cmd.mkdir:type_name -> silo.v1.MkdirCmd
-	30, // 10: silo.v1.Cmd.remove:type_name -> silo.v1.RemoveCmd
-	31, // 11: silo.v1.Cmd.put_file:type_name -> silo.v1.PutFileCmd
+	9,  // 1: silo.v1.Cmd.exec_python:type_name -> silo.v1.ExecPythonCmd
+	10, // 2: silo.v1.Cmd.file_read:type_name -> silo.v1.FileReadCmd
+	11, // 3: silo.v1.Cmd.file_write:type_name -> silo.v1.FileWriteCmd
+	12, // 4: silo.v1.Cmd.file_patch:type_name -> silo.v1.FilePatchCmd
+	13, // 5: silo.v1.Cmd.grep:type_name -> silo.v1.GrepCmd
+	14, // 6: silo.v1.Cmd.cancel:type_name -> silo.v1.CancelCmd
+	15, // 7: silo.v1.Cmd.dir_list:type_name -> silo.v1.DirListCmd
+	16, // 8: silo.v1.Cmd.browse_file:type_name -> silo.v1.BrowseFileCmd
+	32, // 9: silo.v1.Cmd.mkdir:type_name -> silo.v1.MkdirCmd
+	33, // 10: silo.v1.Cmd.remove:type_name -> silo.v1.RemoveCmd
+	34, // 11: silo.v1.Cmd.put_file:type_name -> silo.v1.PutFileCmd
 	2,  // 12: silo.v1.Cmd.sync_tools:type_name -> silo.v1.SyncToolsCmd
-	32, // 13: silo.v1.Cmd.ensure_chrome:type_name -> silo.v1.EnsureChromeCmd
-	33, // 14: silo.v1.Cmd.look:type_name -> silo.v1.LookCmd
-	34, // 15: silo.v1.Cmd.click:type_name -> silo.v1.ClickCmd
-	35, // 16: silo.v1.Cmd.type:type_name -> silo.v1.TypeCmd
-	36, // 17: silo.v1.Cmd.key:type_name -> silo.v1.KeyCmd
-	37, // 18: silo.v1.Cmd.scroll:type_name -> silo.v1.ScrollCmd
-	39, // 19: silo.v1.Cmd.sync_skills:type_name -> silo.v1.SyncSkillsCmd
-	14, // 20: silo.v1.Cmd.walk:type_name -> silo.v1.WalkCmd
-	15, // 21: silo.v1.Cmd.extract:type_name -> silo.v1.ExtractCmd
-	27, // 22: silo.v1.Cmd.open_tunnel:type_name -> silo.v1.OpenTunnelCmd
-	19, // 23: silo.v1.Cmd.checkpoint:type_name -> silo.v1.CheckpointCmd
-	20, // 24: silo.v1.Cmd.changes:type_name -> silo.v1.ChangesCmd
-	21, // 25: silo.v1.Cmd.change_files:type_name -> silo.v1.ChangeFilesCmd
-	22, // 26: silo.v1.Cmd.change_patch:type_name -> silo.v1.ChangePatchCmd
-	23, // 27: silo.v1.Cmd.restore:type_name -> silo.v1.RestoreCmd
-	24, // 28: silo.v1.Cmd.artifact_pin:type_name -> silo.v1.ArtifactPinCmd
-	25, // 29: silo.v1.Cmd.artifact_read:type_name -> silo.v1.ArtifactReadCmd
-	26, // 30: silo.v1.Cmd.artifact_forget:type_name -> silo.v1.ArtifactForgetCmd
-	16, // 31: silo.v1.Cmd.render:type_name -> silo.v1.RenderCmd
-	17, // 32: silo.v1.Cmd.read_doc:type_name -> silo.v1.ReadDocCmd
-	1,  // 33: silo.v1.SyncToolsCmd.stubs:type_name -> silo.v1.ToolStub
-	18, // 34: silo.v1.CheckpointCmd.limits:type_name -> silo.v1.HistoryLimits
-	18, // 35: silo.v1.ChangesCmd.limits:type_name -> silo.v1.HistoryLimits
-	18, // 36: silo.v1.RestoreCmd.limits:type_name -> silo.v1.HistoryLimits
-	38, // 37: silo.v1.SyncSkillsCmd.files:type_name -> silo.v1.SkillFile
-	41, // 38: silo.v1.CmdEvent.heartbeat:type_name -> silo.v1.Heartbeat
-	42, // 39: silo.v1.CmdEvent.chunk:type_name -> silo.v1.OutputChunk
-	43, // 40: silo.v1.CmdEvent.done:type_name -> silo.v1.CmdDone
-	44, // 41: silo.v1.CmdEvent.error:type_name -> silo.v1.CmdError
-	40, // 42: silo.v1.BotWorker.Commands:input_type -> silo.v1.CmdEvent
-	45, // 43: silo.v1.BotWorker.GetSecret:input_type -> silo.v1.SecretReq
-	3,  // 44: silo.v1.BotWorker.CallTool:input_type -> silo.v1.ToolReq
-	47, // 45: silo.v1.BotWorker.VNC:input_type -> silo.v1.Frame
-	48, // 46: silo.v1.BotWorker.Console:input_type -> silo.v1.ConsoleIO
-	28, // 47: silo.v1.BotWorker.Tunnel:input_type -> silo.v1.TunnelFrame
-	0,  // 48: silo.v1.BotWorker.Commands:output_type -> silo.v1.Cmd
-	46, // 49: silo.v1.BotWorker.GetSecret:output_type -> silo.v1.SecretRes
-	4,  // 50: silo.v1.BotWorker.CallTool:output_type -> silo.v1.ToolRes
-	47, // 51: silo.v1.BotWorker.VNC:output_type -> silo.v1.Frame
-	48, // 52: silo.v1.BotWorker.Console:output_type -> silo.v1.ConsoleIO
-	28, // 53: silo.v1.BotWorker.Tunnel:output_type -> silo.v1.TunnelFrame
-	48, // [48:54] is the sub-list for method output_type
-	42, // [42:48] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	35, // 13: silo.v1.Cmd.ensure_chrome:type_name -> silo.v1.EnsureChromeCmd
+	36, // 14: silo.v1.Cmd.look:type_name -> silo.v1.LookCmd
+	37, // 15: silo.v1.Cmd.click:type_name -> silo.v1.ClickCmd
+	38, // 16: silo.v1.Cmd.type:type_name -> silo.v1.TypeCmd
+	39, // 17: silo.v1.Cmd.key:type_name -> silo.v1.KeyCmd
+	40, // 18: silo.v1.Cmd.scroll:type_name -> silo.v1.ScrollCmd
+	42, // 19: silo.v1.Cmd.sync_skills:type_name -> silo.v1.SyncSkillsCmd
+	17, // 20: silo.v1.Cmd.walk:type_name -> silo.v1.WalkCmd
+	18, // 21: silo.v1.Cmd.extract:type_name -> silo.v1.ExtractCmd
+	30, // 22: silo.v1.Cmd.open_tunnel:type_name -> silo.v1.OpenTunnelCmd
+	22, // 23: silo.v1.Cmd.checkpoint:type_name -> silo.v1.CheckpointCmd
+	23, // 24: silo.v1.Cmd.changes:type_name -> silo.v1.ChangesCmd
+	24, // 25: silo.v1.Cmd.change_files:type_name -> silo.v1.ChangeFilesCmd
+	25, // 26: silo.v1.Cmd.change_patch:type_name -> silo.v1.ChangePatchCmd
+	26, // 27: silo.v1.Cmd.restore:type_name -> silo.v1.RestoreCmd
+	27, // 28: silo.v1.Cmd.artifact_pin:type_name -> silo.v1.ArtifactPinCmd
+	28, // 29: silo.v1.Cmd.artifact_read:type_name -> silo.v1.ArtifactReadCmd
+	29, // 30: silo.v1.Cmd.artifact_forget:type_name -> silo.v1.ArtifactForgetCmd
+	19, // 31: silo.v1.Cmd.render:type_name -> silo.v1.RenderCmd
+	20, // 32: silo.v1.Cmd.read_doc:type_name -> silo.v1.ReadDocCmd
+	6,  // 33: silo.v1.Cmd.job_start:type_name -> silo.v1.JobStartCmd
+	7,  // 34: silo.v1.Cmd.job_stop:type_name -> silo.v1.JobStopCmd
+	8,  // 35: silo.v1.Cmd.job_watch:type_name -> silo.v1.JobWatchCmd
+	1,  // 36: silo.v1.SyncToolsCmd.stubs:type_name -> silo.v1.ToolStub
+	21, // 37: silo.v1.CheckpointCmd.limits:type_name -> silo.v1.HistoryLimits
+	21, // 38: silo.v1.ChangesCmd.limits:type_name -> silo.v1.HistoryLimits
+	21, // 39: silo.v1.RestoreCmd.limits:type_name -> silo.v1.HistoryLimits
+	41, // 40: silo.v1.SyncSkillsCmd.files:type_name -> silo.v1.SkillFile
+	47, // 41: silo.v1.CmdEvent.heartbeat:type_name -> silo.v1.Heartbeat
+	48, // 42: silo.v1.CmdEvent.chunk:type_name -> silo.v1.OutputChunk
+	49, // 43: silo.v1.CmdEvent.done:type_name -> silo.v1.CmdDone
+	50, // 44: silo.v1.CmdEvent.error:type_name -> silo.v1.CmdError
+	44, // 45: silo.v1.CmdEvent.progress:type_name -> silo.v1.Progress
+	45, // 46: silo.v1.CmdEvent.job:type_name -> silo.v1.JobUpdate
+	46, // 47: silo.v1.CmdEvent.jobs:type_name -> silo.v1.JobSnapshot
+	44, // 48: silo.v1.JobUpdate.progress:type_name -> silo.v1.Progress
+	45, // 49: silo.v1.JobSnapshot.jobs:type_name -> silo.v1.JobUpdate
+	43, // 50: silo.v1.BotWorker.Commands:input_type -> silo.v1.CmdEvent
+	51, // 51: silo.v1.BotWorker.GetSecret:input_type -> silo.v1.SecretReq
+	3,  // 52: silo.v1.BotWorker.CallTool:input_type -> silo.v1.ToolReq
+	53, // 53: silo.v1.BotWorker.VNC:input_type -> silo.v1.Frame
+	54, // 54: silo.v1.BotWorker.Console:input_type -> silo.v1.ConsoleIO
+	31, // 55: silo.v1.BotWorker.Tunnel:input_type -> silo.v1.TunnelFrame
+	0,  // 56: silo.v1.BotWorker.Commands:output_type -> silo.v1.Cmd
+	52, // 57: silo.v1.BotWorker.GetSecret:output_type -> silo.v1.SecretRes
+	4,  // 58: silo.v1.BotWorker.CallTool:output_type -> silo.v1.ToolRes
+	53, // 59: silo.v1.BotWorker.VNC:output_type -> silo.v1.Frame
+	54, // 60: silo.v1.BotWorker.Console:output_type -> silo.v1.ConsoleIO
+	31, // 61: silo.v1.BotWorker.Tunnel:output_type -> silo.v1.TunnelFrame
+	56, // [56:62] is the sub-list for method output_type
+	50, // [50:56] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_silo_v1_worker_proto_init() }
@@ -3735,12 +4321,18 @@ func file_silo_v1_worker_proto_init() {
 		(*Cmd_ArtifactForget)(nil),
 		(*Cmd_Render)(nil),
 		(*Cmd_ReadDoc)(nil),
+		(*Cmd_JobStart)(nil),
+		(*Cmd_JobStop)(nil),
+		(*Cmd_JobWatch)(nil),
 	}
-	file_silo_v1_worker_proto_msgTypes[40].OneofWrappers = []any{
+	file_silo_v1_worker_proto_msgTypes[43].OneofWrappers = []any{
 		(*CmdEvent_Heartbeat)(nil),
 		(*CmdEvent_Chunk)(nil),
 		(*CmdEvent_Done)(nil),
 		(*CmdEvent_Error)(nil),
+		(*CmdEvent_Progress)(nil),
+		(*CmdEvent_Job)(nil),
+		(*CmdEvent_Jobs)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -3748,7 +4340,7 @@ func file_silo_v1_worker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_silo_v1_worker_proto_rawDesc), len(file_silo_v1_worker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -43,10 +43,18 @@
   "args": "{\"code\":\"print(1)\"}",
   "running": false,
   "runId": "r1",
+  "startedAt": 1600,
   "result": "1\n",
+  "stream": "1\n",
+  "lastOutAt": 1750,
+  "progress": {
+   "done": 3,
+   "total": 10,
+   "label": "rows"
+  },
   "calls": [
    {
-    "key": "call-12",
+    "key": "call-14",
     "title": "GitHub · list repos",
     "name": "github.list_repos",
     "running": false,
@@ -57,28 +65,30 @@
   "waiting": false
  },
  {
-  "key": "tool-15",
+  "key": "tool-17",
   "type": "tool",
   "name": "read",
   "args": "{\"path\":\"x\"}",
   "running": false,
   "runId": "r1",
+  "startedAt": 2050,
   "result": "contents",
   "waiting": false
  },
  {
-  "key": "tool-18",
+  "key": "tool-20",
   "type": "tool",
   "name": "write",
   "args": "{\"path\":\"w\"}",
   "running": false,
   "runId": "r1",
+  "startedAt": 2200,
   "waiting": false,
   "approvalId": "ap1",
   "result": "ok"
  },
  {
-  "key": "decision-20",
+  "key": "decision-22",
   "type": "receipt",
   "decision": "allow_once",
   "title": "Write file",
@@ -86,19 +96,20 @@
   "runId": "r1"
  },
  {
-  "key": "tool-22",
+  "key": "tool-24",
   "type": "tool",
   "name": "terminal",
   "args": "{\"cmd\":\"rm\"}",
   "running": false,
   "runId": "r1",
+  "startedAt": 2400,
   "waiting": false,
   "approvalId": "ap2",
   "outcome": "denied",
   "result": "denied"
  },
  {
-  "key": "decision-24",
+  "key": "decision-26",
   "type": "receipt",
   "decision": "deny",
   "title": "Run command",
@@ -106,15 +117,16 @@
   "runId": "r1"
  },
  {
-  "key": "tool-26",
+  "key": "tool-28",
   "type": "tool",
   "name": "exec_python",
   "args": "{\"code\":\"x\"}",
   "running": false,
   "runId": "r1",
+  "startedAt": 2600,
   "calls": [
    {
-    "key": "call-27",
+    "key": "call-29",
     "title": "Slack · post",
     "name": "slack.post",
     "running": false,
@@ -128,7 +140,7 @@
   "result": "failed"
  },
  {
-  "key": "decision-29",
+  "key": "decision-31",
   "type": "receipt",
   "decision": "deny",
   "title": "Post",
@@ -136,7 +148,7 @@
   "runId": "r1"
  },
  {
-  "key": "decision-32",
+  "key": "decision-34",
   "type": "receipt",
   "decision": "",
   "title": "files.write",
@@ -144,18 +156,18 @@
   "runId": "r1"
  },
  {
-  "key": "section_live-33",
+  "key": "section_live-35",
   "type": "assistant",
   "text": "part one"
  },
  {
-  "key": "section-34",
+  "key": "section-36",
   "type": "assistant",
   "text": "part twotail",
   "streaming": false
  },
  {
-  "key": "compacting-38",
+  "key": "compacting-40",
   "type": "compaction",
   "text": "Summary of earlier turns",
   "reason": "auto",
@@ -163,14 +175,14 @@
   "runId": "r1"
  },
  {
-  "key": "compaction-40",
+  "key": "compaction-42",
   "type": "compaction",
   "text": "Manual summary",
   "reason": "manual",
   "runId": "r1"
  },
  {
-  "key": "compacting-41",
+  "key": "compacting-43",
   "type": "compaction",
   "text": "",
   "reason": "manual",
@@ -178,19 +190,19 @@
   "runId": "r1"
  },
  {
-  "key": "error-42",
+  "key": "error-44",
   "type": "error",
   "text": "provider exploded"
  },
  {
-  "key": "feed_quote-43",
+  "key": "feed_quote-45",
   "type": "quote",
   "text": "A post",
   "source": "automation “Digest”",
   "createdAt": "2026-10-03T09:00:00Z"
  },
  {
-  "key": "subagent_report-44",
+  "key": "subagent_report-46",
   "type": "report",
   "text": "### a — done\nok",
   "agents": [
@@ -210,7 +222,7 @@
   "runId": "r2"
  },
  {
-  "key": "artifact-45",
+  "key": "artifact-47",
   "type": "artifact",
   "artifactId": "s1",
   "artifactType": "skill",
@@ -230,7 +242,7 @@
   "runId": "r2"
  },
  {
-  "key": "artifact-47",
+  "key": "artifact-49",
   "type": "artifact",
   "artifactId": "f1",
   "artifactType": "file",
@@ -260,7 +272,7 @@
   "runId": "r2"
  },
  {
-  "key": "artifact-48",
+  "key": "artifact-50",
   "type": "artifact_update",
   "artifactId": "f1",
   "title": "r.pdf",
@@ -268,7 +280,7 @@
   "runId": "r2"
  },
  {
-  "key": "artifact-49",
+  "key": "artifact-51",
   "type": "artifact",
   "artifactId": "a1",
   "artifactType": "app",
@@ -288,7 +300,7 @@
   "runId": "r2"
  },
  {
-  "key": "call-52",
+  "key": "call-54",
   "type": "tool",
   "name": "exec_python",
   "args": "{\"code\":\"slow\"}",
@@ -296,7 +308,7 @@
   "runId": "r2",
   "calls": [
    {
-    "key": "call-52",
+    "key": "call-54",
     "title": "Bare call",
     "name": "python.thing",
     "running": false,
@@ -304,7 +316,7 @@
     "waiting": false
    },
    {
-    "key": "call-56",
+    "key": "call-58",
     "title": "Nested",
     "name": "a.b",
     "running": false,
@@ -316,21 +328,21 @@
   "waiting": false
  },
  {
-  "key": "thinking_chunk-54",
+  "key": "thinking_chunk-56",
   "type": "thinking",
   "text": "pondering",
   "streaming": false,
-  "startAt": 3900,
+  "startAt": 4000,
   "ms": 50
  },
  {
-  "key": "chunk-57",
+  "key": "chunk-59",
   "type": "assistant",
   "text": "partial reply",
   "streaming": false
  },
  {
-  "key": "done-58",
+  "key": "done-60",
   "type": "receipt",
   "decision": "stopped",
   "title": "this run",
@@ -338,27 +350,29 @@
   "runId": "r2"
  },
  {
-  "key": "tool-59",
+  "key": "tool-61",
   "type": "tool",
   "name": "other",
   "args": "{\"x\":1}",
   "running": false,
   "runId": "r1",
+  "startedAt": 4250,
   "outcome": "stopped",
   "waiting": false
  },
  {
-  "key": "tool-62",
+  "key": "tool-64",
   "type": "tool",
   "name": "after",
   "args": "{\"y\":2}",
   "running": false,
   "runId": "r2",
+  "startedAt": 4400,
   "outcome": "stopped",
   "waiting": false
  },
  {
-  "key": "compacting-63",
+  "key": "compacting-65",
   "type": "compaction",
   "text": "",
   "reason": "auto",

@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { botPollMs, putRow, retryable, streamRetryMs, subagentPollMs } from "./queryPolicy.ts";
+import { botPollMs, jobPollMs, putRow, retryable, streamRetryMs, subagentPollMs } from "./queryPolicy.ts";
 import { eq } from "./testing.ts";
 
 // Retry: only a call that never reached a working CP is worth repeating.
@@ -38,3 +38,5 @@ eq(streamRetryMs(new ConnectError("", Code.Unavailable), 800), 1600, "a CP that 
 eq(streamRetryMs(new TypeError("Failed to fetch"), 8000), 8000, "down: at most 8 s");
 eq(streamRetryMs(new ConnectError("boom", Code.Internal), 800), 1600, "any other failure backs off too");
 eq(streamRetryMs(new ConnectError("boom", Code.Internal), 16000), 30000, "other failures: at most 30 s");
+eq(jobPollMs([{ state: "exited" }, { state: "running" }]), 2000, "a running job is polled");
+eq(jobPollMs([{ state: "stopped" }]), false, "ended jobs are not");

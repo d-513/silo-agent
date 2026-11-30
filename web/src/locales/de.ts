@@ -2416,6 +2416,17 @@ const de: Record<string, string> = {
   "Let's Encrypt has not certified this name, so Silo's own certificate authority stands in: browsers warn unless the root certificate is installed. Caddy asks Let's Encrypt again about every half hour and switches once it can. Caddy's log says why it failed (on SiloOS, siloctl logs silocaddy).": "Let's Encrypt hat für diesen Namen kein Zertifikat ausgestellt, daher springt Silos eigene Zertifizierungsstelle ein: Browser warnen, solange das Stammzertifikat nicht installiert ist. Caddy fragt Let's Encrypt etwa jede halbe Stunde erneut und wechselt, sobald es klappt. Warum es fehlschlug, steht im Protokoll von Caddy (auf SiloOS: siloctl logs silocaddy).",
   "DNS check resolvers": "Resolver für die DNS-Prüfung",
   "Where Caddy checks that the DNS provider's record is up before Let's Encrypt is told to look: comma-separated IPs, each optionally with a port (1.1.1.1, 8.8.8.8). Set it when this network's own DNS answers for the domain, which hides the public record. Empty uses the system's.": "Wo Caddy prüft, ob der Eintrag beim DNS-Anbieter schon sichtbar ist, bevor Let's Encrypt nachsehen soll: kommagetrennte IPs, jeweils optional mit Port (1.1.1.1, 8.8.8.8). Setze es, wenn das eigene DNS dieses Netzes für die Domain antwortet und den öffentlichen Eintrag verdeckt. Leer nutzt die des Systems.",
+  "No output yet.": "Noch keine Ausgabe.",
+  "Job “{{name}}”": "Job „{{name}}“",
+  "Running {{name}}": "{{name}} läuft",
+  "a background job": "einen Hintergrundjob",
+  "Exit {{code}}": "Exitcode {{code}}",
+  "Lost": "Verloren",
+  "No output for {{time}}": "Seit {{time}} keine Ausgabe",
+  "Started": "Gestartet",
+  "The Bot read a digest of this output.": "Der Bot hat eine Zusammenfassung dieser Ausgabe gelesen.",
+  "Hide the full log": "Vollständiges Log ausblenden",
+  "Show the full log": "Vollständiges Log anzeigen",
 };
 
 export default de;

@@ -1,5 +1,5 @@
 import { isGone, isSignedOut, isTransient } from "./errors.ts";
-import { machineStarting } from "./statusLook.ts";
+import { jobRunning, machineStarting } from "./statusLook.ts";
 
 // queryPolicy.ts is the part of the query layer with no React and no generated
 // code in it: when to retry, how fast to poll. It is unit tested with node.
@@ -22,6 +22,12 @@ export function botPollMs(bot: { machine: string } | undefined): number {
 export function subagentPollMs(agents: { running: boolean }[], lead: boolean): number | false {
   if (agents.some((a) => a.running)) return 2500;
   return lead ? false : 5000;
+}
+
+/** How often a chat's jobs are asked again: while one runs, so its card's
+ * progress and last line move; never otherwise (a ping says when one ends). */
+export function jobPollMs(jobs: { state: string }[]): number | false {
+  return jobs.some(jobRunning) ? 2000 : false;
 }
 
 /** The list with `row` in place of the one sharing its id; unknown ids are not added. */

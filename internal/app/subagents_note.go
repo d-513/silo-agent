@@ -40,6 +40,9 @@ func (a *App) turnNote(chatID string, origin *run.Origin) string {
 			parts = append(parts, b.String())
 		}
 	}
+	if jobs := a.jobsState(chatID); jobs != "" {
+		parts = append(parts, jobs)
+	}
 	if len(parts) == 0 {
 		return ""
 	}

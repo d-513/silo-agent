@@ -912,6 +912,8 @@ func (a *App) cancelBot(botID string) {
 		a.stopBotMessages(chatID)
 	}
 	a.cancelRuns(botID, "", "interrupted")
+	// Its background jobs end with the machine.
+	a.jobsLost(botID, "the machine was stopped")
 }
 
 func (a *App) stopChat(botID, chatID string) {

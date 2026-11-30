@@ -8,6 +8,9 @@ import { FoldRow, type RowState } from "./FoldRow";
 import { ToolIcon, type ConnectorMarks } from "./toolIcons";
 import { asStr, parseToolArgs, prettyJson } from "./toolInfo";
 import { t } from "../i18n.ts";
+import type { Progress } from "../fold/types";
+import { elapsed, progressShare, progressWord, quietFor, terminalText } from "./liveRow";
+import { useNow } from "./useNow";
 
 function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const displayLang = lang || (resultLang(code) ?? "");
@@ -29,6 +32,10 @@ function filterWord(f: Filtered): string {
   return f.mode === "flag" ? t("Marked untrusted") : t("Flagged");
 }
 
+// RunInfo is what a running shell command or cell shows on its line: how
+// long it has run, its newest line of output, how far it says it has come.
+export type RunInfo = { startedAt?: number; lastOutAt?: number; glance?: string; progress?: Progress };
+
 export function ToolRow({
   state,
   icon,
@@ -38,6 +45,7 @@ export function ToolRow({
   action,
   live,
   filter,
+  run,
   children,
 }: {
   state: RowState;
@@ -49,11 +57,16 @@ export function ToolRow({
   live?: boolean;
   // What the owner's output rule did to this call's result.
   filter?: Filtered;
+  // Set while it runs (and the thread is live): see RunInfo.
+  run?: RunInfo;
   children?: ReactNode;
 }) {
+  const running = state === "running" && !!run;
+  const share = running ? progressShare(run.progress) : null;
   return (
     <FoldRow
       live={live}
+      foot={share != null ? <ProgressLine share={share} /> : undefined}
       lead={<ToolIcon name={icon} marks={marks} />}
       title={
         state === "running" ? (
@@ -75,8 +88,9 @@ export function ToolRow({
               <span className="breathe h-[7px] w-[7px] rounded-full bg-vermilion" aria-hidden />{t("Waiting for you")}
             </span>
           ) : null}
+          {running ? <RunTail run={run} /> : null}
           {filter ? <span className={`shrink-0 text-meta ${filter.verdict === "withheld" ? "text-vermilion" : "text-ink-3"}`}>{filterWord(filter)}</span> : null}
-          {action ? <span className="min-w-0 truncate font-mono text-meta text-ink-3">{action}</span> : null}
+          {action && !(running && run.glance) ? <span className="min-w-0 truncate font-mono text-meta text-ink-3">{action}</span> : null}
         </>
       }
     >
@@ -88,6 +102,41 @@ export function ToolRow({
       ) : null}
       {children}
     </FoldRow>
+  );
+}
+
+// RunTail is a running command's line: its newest output (in place of the
+// command, which the row shows once it ends), its progress, and its clock,
+// or how long it has been quiet once that is long enough to matter.
+function RunTail({ run }: { run: RunInfo }) {
+  const now = useNow(true);
+  const quiet = quietFor(now, run.startedAt, run.lastOutAt);
+  const p = progressWord(run.progress);
+  return (
+    <>
+      {run.glance ? <span className="min-w-0 truncate font-mono text-meta text-ink-3">{run.glance}</span> : null}
+      {p ? (
+        <span className="shrink-0 font-mono text-meta text-ink-2">
+          {p}
+          {run.progress?.label ? <span className="font-sans text-ink-3"> · {run.progress.label}</span> : null}
+        </span>
+      ) : null}
+      {quiet ? (
+        <span className="shrink-0 text-meta text-ink-3">{t("No output for {{time}}", { time: elapsed(quiet) })}</span>
+      ) : run.startedAt ? (
+        <span className="shrink-0 font-mono text-meta text-ink-3 tabular-nums">{elapsed(now - run.startedAt)}</span>
+      ) : null}
+    </>
+  );
+}
+
+// ProgressLine is the 2px bar under a running command's row, as the
+// Taskboard's: emerald on the pressed track.
+function ProgressLine({ share }: { share: number }) {
+  return (
+    <div className="mx-2 h-[2px] overflow-hidden rounded-full bg-pressed" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+      <div className="h-full bg-emerald transition-[width] duration-[260ms] ease-quiet motion-reduce:transition-none" style={{ width: `${share * 100}%` }} />
+    </div>
   );
 }
 
@@ -206,9 +255,11 @@ export function ToolInput({ name, args, running }: { name: string; args: string;
   return <pre className="overflow-x-auto whitespace-pre-wrap rounded-sm bg-well p-3 font-mono text-meta leading-5">{dump}</pre>;
 }
 
-// Live output shows its tail (that is what is changing); finished output its head.
-export function ToolResult({ text, live }: { text: string; live?: boolean }) {
-  const sliced = text.length > 4000 ? (live ? `…${text.slice(-4000)}` : `${text.slice(0, 4000)}…`) : text;
+// Live output shows its tail (that is what is changing); finished output its
+// head, or its tail with `tail` (a long command's end is what it came to).
+export function ToolResult({ text: raw, live, tail }: { text: string; live?: boolean; tail?: boolean }) {
+  const text = terminalText(raw);
+  const sliced = text.length > 4000 ? (live || tail ? `…${text.slice(-4000)}` : `${text.slice(0, 4000)}…`) : text;
   const lang = resultLang(sliced);
   const inner = lang ? (
     <Highlighted code={sliced} lang={lang} preClass="whitespace-pre-wrap break-words font-mono text-meta leading-5 text-ink-2" />

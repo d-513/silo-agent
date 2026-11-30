@@ -75,6 +75,12 @@ type worker struct {
 	// artMu makes its commands take turns.
 	artifacts *artifactStore
 	artMu     sync.Mutex
+	// cwds is where each conversation's next terminal command starts.
+	cwds map[string]string
+	// jobs are the background jobs (jobs.go); stream is the open Commands
+	// stream their updates go out on, nil between connections.
+	jobs   jobTable
+	stream *connect.BidiStreamForClient[v1.CmdEvent, v1.Cmd]
 }
 
 // screenDataURL reads the latest model-facing screenshot as a data: URL.
@@ -116,6 +122,19 @@ func (w *worker) commands(client silov1connect.BotWorkerClient) error {
 	if err := w.send(st, &v1.CmdEvent{Body: &v1.CmdEvent_Heartbeat{Heartbeat: &v1.Heartbeat{}}}); err != nil {
 		return err
 	}
+	// Background jobs report on this stream from now on, starting with
+	// everything they are, so the CP knows what a restart lost.
+	w.mu.Lock()
+	w.stream = st
+	w.mu.Unlock()
+	defer func() {
+		w.mu.Lock()
+		if w.stream == st {
+			w.stream = nil
+		}
+		w.mu.Unlock()
+	}()
+	_ = w.send(st, &v1.CmdEvent{Body: &v1.CmdEvent_Jobs{Jobs: w.jobs.snapshot(w)}})
 	go func() {
 		t := time.NewTicker(10 * time.Second)
 		defer t.Stop()
@@ -159,9 +178,26 @@ func (w *worker) run(st *connect.BidiStreamForClient[v1.CmdEvent, v1.Cmd], cmd *
 		_ = w.send(st, ev)
 	}
 	shots := w.shotSeq.Load()
-	out, err := w.exec(ctx, cmd, func(chunk string) {
+	stream := func(chunk string) {
 		send(&v1.CmdEvent{Body: &v1.CmdEvent_Chunk{Chunk: &v1.OutputChunk{Text: validUTF8(w.mask.Apply(chunk))}}})
-	})
+	}
+	// A shell command's or a cell's output goes out in batches, its
+	// progress lines lifted out; the model reads it shaped when it ends.
+	shaped := cmdShaped(cmd)
+	var filter *outFilter
+	if shaped {
+		filter = newOutFilter(stream, func(p *v1.Progress) {
+			send(&v1.CmdEvent{Body: &v1.CmdEvent_Progress{Progress: p}})
+		})
+		stream = filter.Write
+	}
+	out, err := w.exec(ctx, cmd, stream)
+	if filter != nil {
+		filter.Close()
+	}
+	if shaped && err == nil {
+		out = w.shapeResult(out)
+	}
 	if err != nil {
 		send(&v1.CmdEvent{Body: &v1.CmdEvent_Error{Error: &v1.CmdError{Message: validUTF8(err.Error())}}})
 		return
@@ -180,6 +216,16 @@ func (w *worker) cmdResult(cmd *v1.Cmd, out string) string {
 		return out
 	}
 	return validUTF8(w.mask.Apply(out))
+}
+
+// cmdShaped reports whether a command's output is a program's, streamed and
+// shaped (shapeResult) rather than a tool's own answer.
+func cmdShaped(cmd *v1.Cmd) bool {
+	switch cmd.GetBody().(type) {
+	case *v1.Cmd_ExecPython, *v1.Cmd_Terminal:
+		return true
+	}
+	return false
 }
 
 // cmdTakesShot reports whether a command can take a desktop look as a side
@@ -205,7 +251,13 @@ func validUTF8(s string) string {
 func (w *worker) exec(ctx context.Context, cmd *v1.Cmd, chunk func(string)) (string, error) {
 	switch b := cmd.GetBody().(type) {
 	case *v1.Cmd_Terminal:
-		return w.shell(ctx, cmd.GetRunId(), b.Terminal.GetCommand(), chunk)
+		return w.shell(ctx, cmd.GetRunId(), b.Terminal.GetSession(), b.Terminal.GetCommand(), chunk)
+	case *v1.Cmd_JobStart:
+		return w.startJob(ctx, cmd.GetRunId(), b.JobStart)
+	case *v1.Cmd_JobStop:
+		return w.stopJob(b.JobStop.GetJobId())
+	case *v1.Cmd_JobWatch:
+		return w.watchJob(b.JobWatch)
 	case *v1.Cmd_ExecPython:
 		return w.python(ctx, cmd.GetRunId(), b.ExecPython.GetSession(), b.ExecPython.GetCode(), chunk)
 	case *v1.Cmd_FileRead:

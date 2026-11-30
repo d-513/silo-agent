@@ -547,7 +547,10 @@ func (a *App) runLoop(ctx context.Context, req run.Request, runID string, lr *li
 		a.emitReport(botID, chatID, runID, req.Report)
 		a.bumpChat(chatID)
 	case req.Resume:
-		// Nothing is written: the history already ends on what to answer.
+		// The history already ends on what to answer, so no message is
+		// written; a retrying event opens the run for viewers (a thread
+		// counts a run busy from its opening), and replay skips it.
+		a.Emit(botID, chatID, runID, retryingKind, "", "")
 	case !req.Compact:
 		a.emitUser(botID, chatID, runID, userText, req.Extra, req.From)
 		a.bumpChat(chatID)

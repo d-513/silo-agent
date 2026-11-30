@@ -58,12 +58,15 @@ export function FoldRow({
   lead,
   title,
   tail,
+  foot,
   live = false,
   children,
 }: {
   lead?: ReactNode;
   title: ReactNode;
   tail?: ReactNode;
+  // Under the row's line, open or shut (a running command's progress bar).
+  foot?: ReactNode;
   live?: boolean;
   children?: ReactNode;
 }) {
@@ -94,6 +97,7 @@ export function FoldRow({
           />
         ) : null}
       </button>
+      {foot}
       {has ? (
         <Collapse open={open}>
           <div className="mr-2 ml-[15px] border-l border-line pt-0.5 pb-2 pl-4">

@@ -63,18 +63,26 @@ func (a *App) toolDefs() []tool.Def {
 	tunnelsOn := func(string) bool { return a.Tunnels.Usable() }
 	mailOn := func(string) bool { return a.Mail.Usable() }
 
-	return []tool.Def{
+	return append([]tool.Def{
 		{
 			Name:        "terminal",
-			Description: "Run a shell command in the Bot workspace. Packages, git, and one-off shell work; use exec_python for logic and parsing.",
+			Description: "Run a command in bash (`bash -lc`), non-interactive: no terminal, stdin is empty (pass -y/--yes to anything that asks). It starts in the directory this conversation's last command ended in (the workspace at first); only the directory carries over, not variables, functions or `set` options. pipefail is off. A call is stopped after five minutes. For anything longer (a build, a download, a server, a training run), pass background: true: it runs as a background job with no time limit and its output in a log, this call returns at once, and you are told when it ends. Packages, git, and one-off shell work; use exec_python for logic and parsing.",
 			Params: tool.Object(map[string]any{
-				"command": map[string]any{"type": "string"},
+				"command":    map[string]any{"type": "string"},
+				"background": map[string]any{"type": "boolean", "description": "run as a background job and return at once"},
+				"name":       map[string]any{"type": "string", "description": "with background: a few words naming the job for the human"},
 			}, "command"),
 			Connector: security.Terminal, Action: "run",
 			ExposeCompletion: true, Writes: true,
-			Run: a.onWorker(func(c *tool.Call) *v1.Cmd {
-				return &v1.Cmd{Body: &v1.Cmd_Terminal{Terminal: &v1.TerminalCmd{Command: c.Str("command")}}}
-			}, nil),
+			Run: func(ctx context.Context, c *tool.Call) (tool.Result, error) {
+				if b, _ := c.Args["background"].(bool); b {
+					out, err := a.startJob(ctx, c, c.Str("command"), c.Str("name"))
+					return tool.Result{Text: out}, err
+				}
+				return a.onWorker(func(c *tool.Call) *v1.Cmd {
+					return &v1.Cmd{Body: &v1.Cmd_Terminal{Terminal: &v1.TerminalCmd{Command: c.Str("command"), Session: a.pySession(c.RunID)}}}
+				}, nil)(ctx, c)
+			},
 		},
 		{
 			Name:        "exec_python",
@@ -955,5 +963,5 @@ func (a *App) toolDefs() []tool.Def {
 			Run: text(func(ctx context.Context, c *tool.Call) (string, error) {
 				return a.Channels.ChatsTool(ctx, c.Bot.ID, c.RunID, c.Args)
 			}),
-		}}
+		}}, a.jobDefs()...)
 }

@@ -10,12 +10,14 @@ import { quoteFromProto } from "./quote/model";
 export type Usage = { input: number; output: number; cacheRead: number; cacheWrite: number; window: number };
 
 // chatBusy: a conversation is busy while any run that opened with a user
-// message (or a manual compaction, or a subagent report) has not reached done
-// or error.
+// message (or a manual compaction, a subagent report, or a retry) has not
+// reached done or error.
+const opens = new Set(["user", "compacting", "subagent_report", "retrying"]);
+
 export function chatBusy(events: Ev[]): boolean {
   const open = new Set<string>();
   for (const ev of events) {
-    if (ev.runId && (ev.kind === "user" || ev.kind === "compacting" || ev.kind === "subagent_report")) open.add(ev.runId);
+    if (ev.runId && opens.has(ev.kind)) open.add(ev.runId);
     if (ev.runId && (ev.kind === "done" || ev.kind === "error")) open.delete(ev.runId);
   }
   return open.size > 0;
@@ -25,12 +27,12 @@ type Handlers = {
   onApproval?: () => void;
   onTitle?: (title: string) => void;
   onDone?: () => void;
-  // Transient pings ("board", "subagents") that say the chat's taskboard or
-  // subagents moved; they are never part of the thread.
+  // Transient pings ("board", "subagents", "jobs") that say the chat's
+  // taskboard, subagents or background jobs moved; never part of the thread.
   onPing?: (kind: string) => void;
 };
 
-const pings = new Set(["board", "subagents"]);
+const pings = new Set(["board", "subagents", "jobs"]);
 
 function toEv(ev: RunEvent): Ev {
   return {

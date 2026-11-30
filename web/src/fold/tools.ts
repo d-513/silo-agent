@@ -11,7 +11,7 @@ function upsertTool(out: Block[], e: Ev, key: string, fallback: (b: ToolBlock) =
   const named = e.tool ? lastRunning(out, (b) => b.name === e.tool && runOk(b, e.runId)) : undefined;
   const t = named || lastRunning(out, (b) => fallback(b) && runOk(b, e.runId));
   if (!t) {
-    out.push({ key, type: "tool", name: e.tool || "tool", args: e.body, running: true, runId: e.runId });
+    out.push({ key, type: "tool", name: e.tool || "tool", args: e.body, running: true, runId: e.runId, startedAt: evTime(e) });
     return;
   }
   setArgs(t);
@@ -33,12 +33,41 @@ export const tool: Handler = (out, e, key) => {
   });
 };
 
+// evTime is when an event happened: its stored time, else when it arrived.
+function evTime(e: Ev): number | undefined {
+  const t = e.createdAt ? Date.parse(e.createdAt) : NaN;
+  return Number.isNaN(t) ? e.at : t;
+}
+
+// streamMax is how much streamed output a row keeps (its end).
+const streamMax = 200_000;
+
 export const toolChunk: Handler = (out, e) => {
   closeThinking(out, e.at);
   for (let j = out.length - 1; j >= 0; j--) {
     const b = out[j];
     if (b.type === "tool" && b.running && (!e.runId || b.runId === e.runId)) {
       b.result = (b.result || "") + e.body;
+      const s = (b.stream || "") + e.body;
+      b.stream = s.length > streamMax ? s.slice(-streamMax) : s;
+      b.lastOutAt = evTime(e);
+      break;
+    }
+  }
+};
+
+// toolProgress is how far a running command says it has come.
+export const toolProgress: Handler = (out, e) => {
+  let p: { done?: number; total?: number; label?: string };
+  try {
+    p = JSON.parse(e.body);
+  } catch {
+    return;
+  }
+  for (let j = out.length - 1; j >= 0; j--) {
+    const b = out[j];
+    if (b.type === "tool" && b.running && (!e.runId || b.runId === e.runId)) {
+      b.progress = { done: p.done ?? 0, total: p.total ?? 0, label: p.label ?? "" };
       break;
     }
   }

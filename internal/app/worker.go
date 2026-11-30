@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log"
@@ -38,6 +39,15 @@ func (a *App) Commands(ctx context.Context, stream *connect.BidiStream[v1.CmdEve
 			case *v1.CmdEvent_Chunk:
 				runID := a.runOfCmd(ev.GetId())
 				a.Emit(bot.ID, a.ChatOfRun(runID), runID, "tool_chunk", b.Chunk.GetText(), "")
+			case *v1.CmdEvent_Progress:
+				if runID := a.runOfCmd(ev.GetId()); runID != "" {
+					b, _ := json.Marshal(b.Progress)
+					a.Emit(bot.ID, a.ChatOfRun(runID), runID, toolProgressKind, string(b), "")
+				}
+			case *v1.CmdEvent_Job:
+				a.jobUpdated(bot.ID, b.Job)
+			case *v1.CmdEvent_Jobs:
+				go a.jobsSeen(bot.ID, b.Jobs)
 			case *v1.CmdEvent_Done:
 				sess.Resolve(ev.GetId(), a.Mask(bot.ID).Apply(b.Done.GetResult()), b.Done.GetImage(), nil)
 			case *v1.CmdEvent_Error:

@@ -226,6 +226,9 @@ service UI {
   rpc ListSubagents(ListSubagentsRequest) returns (ListSubagentsResponse);
   rpc GetSubagent(GetSubagentRequest) returns (Subagent);
   rpc StopSubagent(StopSubagentRequest) returns (StopSubagentResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc StopJob(StopJobRequest) returns (StopJobResponse);
+  rpc GetJobLog(GetJobLogRequest) returns (GetJobLogResponse);
   rpc GetTaskboard(GetTaskboardRequest) returns (Taskboard);
   rpc ClearTaskboard(ClearTaskboardRequest) returns (Taskboard);
 
@@ -1098,7 +1101,7 @@ message OtherBot {
 // BotActivity is one live run or call of a Bot, as the viewer may see it.
 message BotActivity {
   string chat_id = 1;
-  // chat, main, automation, channel, subagent or call; hidden for a
+  // chat, main, automation, channel, subagent, job or call; hidden for a
   // conversation the viewer may not read, which carries only its state.
   string kind = 2;
   // The chat's title, the automation's or channel's name, the subagent's.
@@ -2496,6 +2499,60 @@ message StopSubagentRequest {
 }
 
 message StopSubagentResponse {}
+
+// Job is a background command a conversation started on the Bot's machine
+// (terminal with background, silo_runtime.job_start). It outlives the run;
+// when it ends, the conversation is woken with its result.
+message Job {
+  string id = 1;
+  string bot_id = 2;
+  string chat_id = 3;
+  string name = 4;
+  string command = 5;
+  // running | exited | stopped | lost (the machine restarted under it)
+  string state = 6;
+  int32 exit_code = 7;
+  // Progress the job reported; total 0 when only done is known.
+  double progress_done = 8;
+  double progress_total = 9;
+  string progress_label = 10;
+  bool has_progress = 11;
+  string last_line = 12;
+  // Workspace-relative path of its full log.
+  string log = 13;
+  string started_at = 14;
+  string ended_at = 15;
+  string last_output_at = 16;
+}
+
+message ListJobsRequest {
+  string bot_id = 1;
+  string chat_id = 2;
+}
+
+message ListJobsResponse {
+  // Running jobs first, then the newest ended ones.
+  repeated Job jobs = 1;
+}
+
+message StopJobRequest {
+  string bot_id = 1;
+  string id = 2;
+}
+
+message StopJobResponse {}
+
+message GetJobLogRequest {
+  string bot_id = 1;
+  string id = 2;
+}
+
+message GetJobLogResponse {
+  // The end of the log, masked.
+  string text = 1;
+  // The log is longer than what was sent.
+  bool truncated = 2;
+}
 
 // Room is a conversation several Bots and people of one Workspace share.
 message Room {

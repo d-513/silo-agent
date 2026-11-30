@@ -72,7 +72,11 @@ func (a *App) contextFromRuns(runs []db.Run) replayed {
 // command output as they streamed, and its token counts. Replay reads none of
 // them, and they are most of a long conversation's rows. Nor does it read a
 // run's side calls, which are there for its managers.
-var streamedKinds = []string{"chunk", "thinking_chunk", "thinking", "tool_chunk", "usage", runlog.SideKind}
+var streamedKinds = []string{"chunk", "thinking_chunk", "thinking", "tool_chunk", toolProgressKind, "usage", runlog.SideKind}
+
+// toolProgressKind is how far a running command has come, as JSON {done,
+// total, label} (a Progress): for the thread's progress bar, never replayed.
+const toolProgressKind = "tool_progress"
 
 // replayRows loads the events replay reads for runs, in one query, ordered by
 // run (as given) and then by seq.
@@ -123,6 +127,10 @@ func (a *App) reanchorCompactions(evs []db.RunEvent) {
 		}
 	}
 }
+
+// retryingKind opens a retry (run.Request.Resume), which writes no message:
+// it tells a viewer the run is busy. No replay reads it.
+const retryingKind = "retrying"
 
 // The run log holds a few events only replay reads. They are what makes a
 // replayed conversation identical, byte for byte, to the requests the live run

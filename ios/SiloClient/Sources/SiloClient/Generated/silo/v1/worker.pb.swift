@@ -300,6 +300,30 @@ public nonisolated struct Silo_V1_Cmd: Sendable {
     set {body = .readDoc(newValue)}
   }
 
+  public var jobStart: Silo_V1_JobStartCmd {
+    get {
+      if case .jobStart(let v)? = body {return v}
+      return Silo_V1_JobStartCmd()
+    }
+    set {body = .jobStart(newValue)}
+  }
+
+  public var jobStop: Silo_V1_JobStopCmd {
+    get {
+      if case .jobStop(let v)? = body {return v}
+      return Silo_V1_JobStopCmd()
+    }
+    set {body = .jobStop(newValue)}
+  }
+
+  public var jobWatch: Silo_V1_JobWatchCmd {
+    get {
+      if case .jobWatch(let v)? = body {return v}
+      return Silo_V1_JobWatchCmd()
+    }
+    set {body = .jobWatch(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Body: Equatable, Sendable {
@@ -336,6 +360,9 @@ public nonisolated struct Silo_V1_Cmd: Sendable {
     case artifactForget(Silo_V1_ArtifactForgetCmd)
     case render(Silo_V1_RenderCmd)
     case readDoc(Silo_V1_ReadDocCmd)
+    case jobStart(Silo_V1_JobStartCmd)
+    case jobStop(Silo_V1_JobStopCmd)
+    case jobWatch(Silo_V1_JobWatchCmd)
 
   }
 
@@ -410,6 +437,65 @@ public nonisolated struct Silo_V1_TerminalCmd: Sendable {
   // methods supported on all messages.
 
   public var command: String = String()
+
+  /// session names the conversation whose working directory the command
+  /// starts in and leaves behind for the next one. Empty starts in the
+  /// workspace and remembers nothing.
+  public var session: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// JobStartCmd starts a background job: a bash command in its own session,
+/// with no time limit, its output in a log file under bot/jobs/. It answers
+/// JSON {id, log, state, exit_code, output} with the first moments of output.
+public nonisolated struct Silo_V1_JobStartCmd: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var jobID: String = String()
+
+  public var name: String = String()
+
+  public var command: String = String()
+
+  /// The conversation whose working directory the job starts in.
+  public var session: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// JobStopCmd stops a job: SIGTERM to its process group, SIGKILL after a grace.
+public nonisolated struct Silo_V1_JobStopCmd: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var jobID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// JobWatchCmd reads a job's state and output: mode "new" is what was added
+/// since the last look with mode "new" (a digest when long), "tail" the end of
+/// the log without moving that mark (the console's view).
+public nonisolated struct Silo_V1_JobWatchCmd: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var jobID: String = String()
+
+  public var mode: String = String()
+
+  public var maxBytes: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1058,6 +1144,33 @@ public nonisolated struct Silo_V1_CmdEvent: Sendable {
     set {body = .error(newValue)}
   }
 
+  /// How far a running command has come (id = the command's).
+  public var progress: Silo_V1_Progress {
+    get {
+      if case .progress(let v)? = body {return v}
+      return Silo_V1_Progress()
+    }
+    set {body = .progress(newValue)}
+  }
+
+  /// A background job changed (id empty: jobs are not commands).
+  public var job: Silo_V1_JobUpdate {
+    get {
+      if case .job(let v)? = body {return v}
+      return Silo_V1_JobUpdate()
+    }
+    set {body = .job(newValue)}
+  }
+
+  /// Every job the worker knows, sent once per connection.
+  public var jobs: Silo_V1_JobSnapshot {
+    get {
+      if case .jobs(let v)? = body {return v}
+      return Silo_V1_JobSnapshot()
+    }
+    set {body = .jobs(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Body: Equatable, Sendable {
@@ -1065,8 +1178,91 @@ public nonisolated struct Silo_V1_CmdEvent: Sendable {
     case chunk(Silo_V1_OutputChunk)
     case done(Silo_V1_CmdDone)
     case error(Silo_V1_CmdError)
+    /// How far a running command has come (id = the command's).
+    case progress(Silo_V1_Progress)
+    /// A background job changed (id empty: jobs are not commands).
+    case job(Silo_V1_JobUpdate)
+    /// Every job the worker knows, sent once per connection.
+    case jobs(Silo_V1_JobSnapshot)
 
   }
+
+  public init() {}
+}
+
+/// Progress is what a command or job reported of itself (a ::silo-progress
+/// line, silo_runtime.progress) or what a progress bar in its output showed.
+/// total 0 means only done is known; a percentage is done of total 100.
+public nonisolated struct Silo_V1_Progress: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var done: Double = 0
+
+  public var total: Double = 0
+
+  public var label: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Silo_V1_JobUpdate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var jobID: String = String()
+
+  public var name: String = String()
+
+  public var command: String = String()
+
+  public var runID: String = String()
+
+  /// running | exited | stopped
+  public var state: String = String()
+
+  public var exitCode: Int32 = 0
+
+  public var progress: Silo_V1_Progress {
+    get {_progress ?? Silo_V1_Progress()}
+    set {_progress = newValue}
+  }
+  /// Returns true if `progress` has been explicitly set.
+  public var hasProgress: Bool {self._progress != nil}
+  /// Clears the value of `progress`. Subsequent reads from it will return its default value.
+  public mutating func clearProgress() {self._progress = nil}
+
+  /// The newest line of output, for a glance.
+  public var lastLine: String = String()
+
+  /// Workspace-relative path of the full log.
+  public var log: String = String()
+
+  public var startedMs: Int64 = 0
+
+  public var endedMs: Int64 = 0
+
+  public var lastOutputMs: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _progress: Silo_V1_Progress? = nil
+}
+
+public nonisolated struct Silo_V1_JobSnapshot: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var jobs: [Silo_V1_JobUpdate] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
@@ -1183,7 +1379,7 @@ fileprivate nonisolated let _protobuf_package = "silo.v1"
 
 nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Cmd"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}terminal\0\u{3}exec_python\0\u{3}file_read\0\u{3}file_write\0\u{3}file_patch\0\u{1}grep\0\u{1}cancel\0\u{3}run_id\0\u{3}dir_list\0\u{3}browse_file\0\u{1}mkdir\0\u{1}remove\0\u{3}put_file\0\u{3}sync_tools\0\u{3}ensure_chrome\0\u{1}look\0\u{1}click\0\u{1}type\0\u{1}key\0\u{1}scroll\0\u{3}sync_skills\0\u{1}walk\0\u{1}extract\0\u{3}open_tunnel\0\u{1}checkpoint\0\u{1}changes\0\u{3}change_files\0\u{3}change_patch\0\u{1}restore\0\u{3}artifact_pin\0\u{3}artifact_read\0\u{3}artifact_forget\0\u{1}render\0\u{3}read_doc\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}terminal\0\u{3}exec_python\0\u{3}file_read\0\u{3}file_write\0\u{3}file_patch\0\u{1}grep\0\u{1}cancel\0\u{3}run_id\0\u{3}dir_list\0\u{3}browse_file\0\u{1}mkdir\0\u{1}remove\0\u{3}put_file\0\u{3}sync_tools\0\u{3}ensure_chrome\0\u{1}look\0\u{1}click\0\u{1}type\0\u{1}key\0\u{1}scroll\0\u{3}sync_skills\0\u{1}walk\0\u{1}extract\0\u{3}open_tunnel\0\u{1}checkpoint\0\u{1}changes\0\u{3}change_files\0\u{3}change_patch\0\u{1}restore\0\u{3}artifact_pin\0\u{3}artifact_read\0\u{3}artifact_forget\0\u{1}render\0\u{3}read_doc\0\u{3}job_start\0\u{3}job_stop\0\u{3}job_watch\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1622,6 +1818,45 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
           self.body = .readDoc(v)
         }
       }()
+      case 36: try {
+        var v: Silo_V1_JobStartCmd?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .jobStart(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .jobStart(v)
+        }
+      }()
+      case 37: try {
+        var v: Silo_V1_JobStopCmd?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .jobStop(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .jobStop(v)
+        }
+      }()
+      case 38: try {
+        var v: Silo_V1_JobWatchCmd?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .jobWatch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .jobWatch(v)
+        }
+      }()
       default: break
       }
     }
@@ -1773,6 +2008,18 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
     case .readDoc?: try {
       guard case .readDoc(let v)? = self.body else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .jobStart?: try {
+      guard case .jobStart(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
+    }()
+    case .jobStop?: try {
+      guard case .jobStop(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
+    }()
+    case .jobWatch?: try {
+      guard case .jobWatch(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
     }()
     default: break
     }
@@ -1945,7 +2192,7 @@ nonisolated extension Silo_V1_ToolRes: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Silo_V1_TerminalCmd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalCmd"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}command\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}command\0\u{1}session\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1954,6 +2201,7 @@ nonisolated extension Silo_V1_TerminalCmd: SwiftProtobuf.Message, SwiftProtobuf.
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.command) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.session) }()
       default: break
       }
     }
@@ -1963,11 +2211,130 @@ nonisolated extension Silo_V1_TerminalCmd: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.command.isEmpty {
       try visitor.visitSingularStringField(value: self.command, fieldNumber: 1)
     }
+    if !self.session.isEmpty {
+      try visitor.visitSingularStringField(value: self.session, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Silo_V1_TerminalCmd, rhs: Silo_V1_TerminalCmd) -> Bool {
     if lhs.command != rhs.command {return false}
+    if lhs.session != rhs.session {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_JobStartCmd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JobStartCmd"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}job_id\0\u{1}name\0\u{1}command\0\u{1}session\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.command) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.session) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.command.isEmpty {
+      try visitor.visitSingularStringField(value: self.command, fieldNumber: 3)
+    }
+    if !self.session.isEmpty {
+      try visitor.visitSingularStringField(value: self.session, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_JobStartCmd, rhs: Silo_V1_JobStartCmd) -> Bool {
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.command != rhs.command {return false}
+    if lhs.session != rhs.session {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_JobStopCmd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JobStopCmd"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}job_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_JobStopCmd, rhs: Silo_V1_JobStopCmd) -> Bool {
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_JobWatchCmd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JobWatchCmd"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}job_id\0\u{1}mode\0\u{3}max_bytes\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.mode) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.maxBytes) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 1)
+    }
+    if !self.mode.isEmpty {
+      try visitor.visitSingularStringField(value: self.mode, fieldNumber: 2)
+    }
+    if self.maxBytes != 0 {
+      try visitor.visitSingularInt32Field(value: self.maxBytes, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_JobWatchCmd, rhs: Silo_V1_JobWatchCmd) -> Bool {
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.mode != rhs.mode {return false}
+    if lhs.maxBytes != rhs.maxBytes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3230,7 +3597,7 @@ nonisolated extension Silo_V1_SyncSkillsCmd: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CmdEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}heartbeat\0\u{1}chunk\0\u{1}done\0\u{1}error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}heartbeat\0\u{1}chunk\0\u{1}done\0\u{1}error\0\u{1}progress\0\u{1}job\0\u{1}jobs\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3291,6 +3658,45 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
           self.body = .error(v)
         }
       }()
+      case 6: try {
+        var v: Silo_V1_Progress?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .progress(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .progress(v)
+        }
+      }()
+      case 7: try {
+        var v: Silo_V1_JobUpdate?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .job(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .job(v)
+        }
+      }()
+      case 8: try {
+        var v: Silo_V1_JobSnapshot?
+        var hadOneofValue = false
+        if let current = self.body {
+          hadOneofValue = true
+          if case .jobs(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.body = .jobs(v)
+        }
+      }()
       default: break
       }
     }
@@ -3321,6 +3727,18 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
       guard case .error(let v)? = self.body else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
+    case .progress?: try {
+      guard case .progress(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .job?: try {
+      guard case .job(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .jobs?: try {
+      guard case .jobs(let v)? = self.body else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -3329,6 +3747,165 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
   public static func ==(lhs: Silo_V1_CmdEvent, rhs: Silo_V1_CmdEvent) -> Bool {
     if lhs.id != rhs.id {return false}
     if lhs.body != rhs.body {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_Progress: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Progress"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}done\0\u{1}total\0\u{1}label\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularDoubleField(value: &self.done) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.total) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.label) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.done.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.done, fieldNumber: 1)
+    }
+    if self.total.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.total, fieldNumber: 2)
+    }
+    if !self.label.isEmpty {
+      try visitor.visitSingularStringField(value: self.label, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_Progress, rhs: Silo_V1_Progress) -> Bool {
+    if lhs.done != rhs.done {return false}
+    if lhs.total != rhs.total {return false}
+    if lhs.label != rhs.label {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_JobUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JobUpdate"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}job_id\0\u{1}name\0\u{1}command\0\u{3}run_id\0\u{1}state\0\u{3}exit_code\0\u{1}progress\0\u{3}last_line\0\u{1}log\0\u{3}started_ms\0\u{3}ended_ms\0\u{3}last_output_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.jobID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.command) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.runID) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 6: try { try decoder.decodeSingularInt32Field(value: &self.exitCode) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._progress) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.lastLine) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.log) }()
+      case 10: try { try decoder.decodeSingularInt64Field(value: &self.startedMs) }()
+      case 11: try { try decoder.decodeSingularInt64Field(value: &self.endedMs) }()
+      case 12: try { try decoder.decodeSingularInt64Field(value: &self.lastOutputMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.jobID.isEmpty {
+      try visitor.visitSingularStringField(value: self.jobID, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.command.isEmpty {
+      try visitor.visitSingularStringField(value: self.command, fieldNumber: 3)
+    }
+    if !self.runID.isEmpty {
+      try visitor.visitSingularStringField(value: self.runID, fieldNumber: 4)
+    }
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 5)
+    }
+    if self.exitCode != 0 {
+      try visitor.visitSingularInt32Field(value: self.exitCode, fieldNumber: 6)
+    }
+    try { if let v = self._progress {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
+    if !self.lastLine.isEmpty {
+      try visitor.visitSingularStringField(value: self.lastLine, fieldNumber: 8)
+    }
+    if !self.log.isEmpty {
+      try visitor.visitSingularStringField(value: self.log, fieldNumber: 9)
+    }
+    if self.startedMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.startedMs, fieldNumber: 10)
+    }
+    if self.endedMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.endedMs, fieldNumber: 11)
+    }
+    if self.lastOutputMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.lastOutputMs, fieldNumber: 12)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_JobUpdate, rhs: Silo_V1_JobUpdate) -> Bool {
+    if lhs.jobID != rhs.jobID {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.command != rhs.command {return false}
+    if lhs.runID != rhs.runID {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.exitCode != rhs.exitCode {return false}
+    if lhs._progress != rhs._progress {return false}
+    if lhs.lastLine != rhs.lastLine {return false}
+    if lhs.log != rhs.log {return false}
+    if lhs.startedMs != rhs.startedMs {return false}
+    if lhs.endedMs != rhs.endedMs {return false}
+    if lhs.lastOutputMs != rhs.lastOutputMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_JobSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JobSnapshot"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}jobs\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.jobs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.jobs.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.jobs, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_JobSnapshot, rhs: Silo_V1_JobSnapshot) -> Bool {
+    if lhs.jobs != rhs.jobs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

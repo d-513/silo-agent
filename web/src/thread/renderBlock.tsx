@@ -1,6 +1,6 @@
 import type { AgentLink } from "../links";
 import { RotateCcw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArtifactCard, ArtifactUpdateRow, type Artifact } from "../Artifact";
 import type { Attachment, Block, Quote } from "../fold";
 import { Boundary, CallMark, Compaction, InterviewMark, Receipt, Thinking } from "./ActivityRows";
@@ -12,6 +12,7 @@ import { asDesktopAction, asStr, parseToolArgs, toolAction, toolMeta } from "./t
 import { OfferGroup } from "../setup/OfferCard";
 import { ThreadCard } from "./ThreadCard";
 import { ToolInput, ToolResult, ToolRow } from "./ToolRow";
+import { digestLog, lastLine } from "./liveRow";
 import { t } from "../i18n.ts";
 import { isPass, passSoFar } from "../room/roomText.ts";
 
@@ -71,17 +72,30 @@ function renderTool(block: ToolBlock, c: BlockCtx): ReactNode {
   if (b.name === "present" && !b.running && b.result && !failed && path) {
     return <PresentFile botId={botId} path={path} />;
   }
-  const { app } = toolMeta(b.name);
+  let { app } = toolMeta(b.name);
+  let verb = rowVerb(state, b.outcome, t("Using"), t("Used", { context: "tool" }));
+  // A program's output: a terminal command or a cell.
+  const program = b.name === "terminal" || b.name === "exec_python";
+  if (b.name === "terminal" && parseToolArgs(b.args).background === true) {
+    app = t("a background job");
+    verb = rowVerb(state, b.outcome, t("Starting"), t("Started"));
+  }
+  // The Bot read a digest of a long output; the human sees what streamed,
+  // and the whole of it is in the log the digest names.
+  const log = program && !b.running ? digestLog(b.result) : "";
+  const shown = log && b.stream ? b.stream : b.result;
   const body =
     b.args || b.result ? (
       <>
         <ToolInput name={b.name} args={b.args} running={b.running} />
-        {b.result ? <ToolResult text={b.result} live={live} /> : null}
+        {shown ? <ToolResult text={shown} live={live} tail={!!log} /> : null}
+        {log ? <DigestNote botId={botId} path={log} /> : null}
       </>
     ) : undefined;
+  const run = program && live ? { startedAt: b.startedAt, lastOutAt: b.lastOutAt, glance: lastLine(b.stream), progress: b.progress } : undefined;
   const python =
     b.name === "call" ? null : (
-      <ToolRow state={state} icon={b.name} verb={rowVerb(state, b.outcome, t("Using"), t("Used", { context: "tool" }))} app={app} action={toolAction(b.name, b.args)} live={live} filter={b.filter}>
+      <ToolRow state={state} icon={b.name} verb={verb} app={app} action={toolAction(b.name, b.args)} live={live} filter={b.filter} run={run}>
         {body}
       </ToolRow>
     );
@@ -108,6 +122,23 @@ function renderTool(block: ToolBlock, c: BlockCtx): ReactNode {
         );
       })}
       {python}
+    </div>
+  );
+}
+
+// DigestNote says the Bot read a shortened output and opens the full log.
+function DigestNote({ botId, path }: { botId: string; path: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-meta text-ink-3">
+        <span>{t("The Bot read a digest of this output.")}</span>
+        <button type="button" onClick={() => setOpen((v) => !v)} className="font-medium text-ink-2 hover:text-ink" aria-expanded={open}>
+          {open ? t("Hide the full log") : t("Show the full log")}
+        </button>
+        <span className="min-w-0 truncate font-mono">{path}</span>
+      </div>
+      {open ? <QuietPreview botId={botId} path={path} /> : null}
     </div>
   );
 }

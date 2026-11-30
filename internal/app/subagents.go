@@ -147,6 +147,7 @@ func (a *App) dropSubagents(botID, leadChatID string) {
 	}
 	a.clearBoard(leadChatID)
 	a.dropBotMessages(leadChatID)
+	a.dropJobs(botID, leadChatID)
 }
 
 // --- finishing and waking ---

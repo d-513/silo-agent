@@ -190,7 +190,11 @@ export function RunPane({
           botId={id}
           chatId={chatId}
           agents={subs.agents}
+          jobs={subs.jobs}
           bot={bot}
+          onStopJob={(jid) => {
+            ui.stopJob({ botId: id, id: jid }).then(subs.refresh).catch((e) => onError(fail(e)));
+          }}
           onStop={(sid) => {
             ui.stopSubagent({ botId: id, id: sid }).then(subs.refresh).catch((e) => onError(fail(e)));
           }}

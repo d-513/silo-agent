@@ -900,6 +900,35 @@ type Subagent struct {
 	FinishedAt   *time.Time
 }
 
+// Job is a background command a conversation started on its Bot's machine
+// (terminal with background, silo_runtime.job_start). The worker runs it and
+// reports its state; ChatID is the conversation it is woken in when it ends
+// (Reported flips once that conversation has read the result), RunID the run
+// that started it. State is running, exited, stopped or lost (the machine
+// went away under it). Progress is what it reported of itself.
+type Job struct {
+	ID            string `gorm:"primaryKey"`
+	BotID         string `gorm:"index"`
+	ChatID        string `gorm:"index"`
+	RunID         string
+	Name          string
+	Command       string
+	State         string `gorm:"not null;default:'running'"`
+	ExitCode      int    `gorm:"not null;default:0"`
+	ProgressDone  float64
+	ProgressTotal float64
+	ProgressLabel string
+	HasProgress   bool `gorm:"not null;default:false"`
+	LastLine      string
+	Log           string
+	// Result is the end of its output, kept when it ends for the report.
+	Result       string
+	Reported     bool `gorm:"not null;default:false"`
+	StartedAt    time.Time
+	EndedAt      *time.Time
+	LastOutputAt *time.Time
+}
+
 // BotMessage is one request a Bot sent another Bot of its Workspace with
 // message_bot. It is answered in ToChatID, the receiving Bot's conversation
 // for the sender (Chat.PeerBotID), and its reply wakes FromChatID like a
@@ -1206,7 +1235,7 @@ func Models() []any {
 		&User{}, &Session{}, &Invite{}, &RecoveryCode{}, &Space{}, &SpaceMember{}, &SpaceInvite{}, &SpaceRule{}, &BotAccess{}, &SpaceSkill{}, &Bot{}, &Secret{}, &Rule{}, &OperatorRule{},
 		&Chat{}, &Run{}, &RunEvent{}, &Approval{}, &AuditEvent{}, &LLMLog{},
 		&Connector{}, &BotConnector{}, &BotSkill{}, &Channel{}, &CatalogSeed{},
-		&Memory{}, &MemoryDigest{}, &DesktopPause{}, &Automation{}, &FeedPost{}, &DashboardCard{}, &SetupOffer{}, &DashboardWidget{}, &Subagent{}, &BotMessage{}, &TaskItem{},
+		&Memory{}, &MemoryDigest{}, &DesktopPause{}, &Automation{}, &FeedPost{}, &DashboardCard{}, &SetupOffer{}, &DashboardWidget{}, &Subagent{}, &Job{}, &BotMessage{}, &TaskItem{},
 		&Room{}, &RoomPerson{}, &RoomBot{}, &RoomMessage{},
 		&Drive{}, &BotDrive{}, &DriveHost{}, &DriveChange{},
 		&KnowledgeFolder{}, &KnowledgeSource{}, &KnowledgeChunk{},

@@ -102,7 +102,17 @@ export type ToolBlock = {
   approvalId?: string;
   outcome?: Outcome;
   filter?: Filtered;
+  // A shell command's or a cell's output as it streamed (the result is what
+  // the Bot read, a digest when it was long), when it started, when it last
+  // printed, and how far it said it had come.
+  stream?: string;
+  startedAt?: number;
+  lastOutAt?: number;
+  progress?: Progress;
 };
+
+// Progress a command reported; total 0 when only done is known.
+export type Progress = { done: number; total: number; label: string };
 
 export type CompactionBlock = { key: string; type: "compaction"; text: string; reason: string; running?: boolean; runId?: string };
 

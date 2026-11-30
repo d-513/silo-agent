@@ -19,7 +19,7 @@ const needsYouLook = (): StatusLook => ({ lamp: "needs_you", word: t("Needs you"
 const onCall = (): StatusLook => ({ lamp: "online", word: t("On a call"), tone: "text-emerald" });
 
 // What a run is about, for the status lines.
-export type Doing = Pick<BotActivity, "state" | "waitingOn" | "task" | "step">;
+export type Doing = Pick<BotActivity, "state" | "waitingOn" | "task" | "step"> & Partial<Pick<BotActivity, "kind" | "title">>;
 
 // runLook says what one live run or call is doing, first match wins: waiting
 // for you, for someone else, the task in hand, the tool, else Thinking. The
@@ -37,6 +37,8 @@ export function runLook(a: Doing): StatusLook {
     case "on_call":
       return onCall();
   }
+  // A background job is its name; its progress label is not a task.
+  if (a.kind === "job") return { lamp: "working", word: t("Running {{name}}", { name: a.title || t("a background job") }), tone: "text-emerald" };
   const word = a.task || (a.step ? t("Using {{app}}", { app: toolMeta(a.step).app || a.step }) : t("Thinking"));
   return { lamp: "working", word, tone: "text-emerald" };
 }
@@ -180,6 +182,25 @@ export function ranLook(status: string): StatusLook {
     default:
       return finishedLook(status);
   }
+}
+
+// A background job: running, or how it ended.
+export function jobLook(state: string, exitCode: number): StatusLook {
+  switch (state) {
+    case "running":
+      return { lamp: "working", word: t("Running"), tone: "text-emerald" };
+    case "exited":
+      return exitCode === 0 ? { lamp: "none", word: t("Done"), tone: "text-emerald" } : { lamp: "none", word: t("Exit {{code}}", { code: exitCode }), tone: "text-vermilion" };
+    case "lost":
+      return { lamp: "stopped", word: t("Lost"), tone: "text-ink-3" };
+    default:
+      return { lamp: "stopped", word: t("Stopped"), tone: "text-ink-3" };
+  }
+}
+
+/** A background job that has not ended. */
+export function jobRunning(j: { state: string }): boolean {
+  return j.state === "running";
 }
 
 /** A listed run that has not ended. */

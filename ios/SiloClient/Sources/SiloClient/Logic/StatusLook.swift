@@ -36,16 +36,21 @@ public struct Doing: Equatable, Sendable {
     public var waitingOn: String
     public var task: String
     public var step: String
+    /// The row's kind and title: a background job is its name.
+    public var kind: String
+    public var title: String
 
-    public init(state: String = "working", waitingOn: String = "", task: String = "", step: String = "") {
+    public init(state: String = "working", waitingOn: String = "", task: String = "", step: String = "", kind: String = "", title: String = "") {
         self.state = state
         self.waitingOn = waitingOn
         self.task = task
         self.step = step
+        self.kind = kind
+        self.title = title
     }
 
     public init(_ row: Silo_V1_BotActivity) {
-        self.init(state: row.state, waitingOn: row.waitingOn, task: row.task, step: row.step)
+        self.init(state: row.state, waitingOn: row.waitingOn, task: row.task, step: row.step, kind: row.kind, title: row.title)
     }
 
     /// A run with nothing known about it yet: a reply just sent.
@@ -64,6 +69,9 @@ public func runLook(_ a: Doing) -> StatusLook {
     case "on_call":
         return onCall()
     default:
+        if a.kind == "job" {
+            return StatusLook(lamp: .working, word: "Running \(a.title.isEmpty ? "a background job" : a.title)", tone: .emerald)
+        }
         let word: String
         if !a.task.isEmpty {
             word = a.task

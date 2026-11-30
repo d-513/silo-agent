@@ -51,6 +51,10 @@ func TestRetryAnswersAFailedReply(t *testing.T) {
 	if _, ok := find(evs, "user"); ok {
 		t.Fatal("the retry wrote the message again")
 	}
+	// A viewer counts a run busy from its opening: a retry opens with this.
+	if _, ok := find(evs, "retrying"); !ok {
+		t.Fatalf("the retry has no opening for viewers: %v", kinds(evs))
+	}
 	var r db.Run
 	h.DB.Where("id = ?", again).Find(&r)
 	if r.Trigger != run.TriggerRetry || r.Origin != "chat" {

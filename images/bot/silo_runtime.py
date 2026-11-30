@@ -554,6 +554,73 @@ def close_tunnel(name: str | None = None, port: int | None = None) -> dict:
     return call("tunnels", "close", {"name": name, "port": port})
 
 
+def sh(command: str, capture: bool = False, check: bool = False, timeout: float | None = None):
+    """Run `command` in bash, as the terminal tool does (not /bin/sh, which is
+    what subprocess's shell=True and os.system use).
+
+    It starts in this cell's working directory. Its output goes to the cell's
+    own output as it is written, so the human watches it and a long one is
+    digested for you like any output; with capture=True it is returned
+    instead (stdout and stderr together). Returns a CompletedProcess
+    (.returncode, .stdout when captured); check=True raises on a nonzero exit.
+    The cell's five-minute limit still holds: for anything longer, job_start.
+    """
+    import subprocess
+
+    return subprocess.run(
+        ["bash", "-lc", command],
+        stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.STDOUT if capture else None,
+        text=True,
+        check=check,
+        timeout=timeout,
+    )
+
+
+def progress(done: float, total: float | None = None, label: str = "") -> None:
+    """Say how far a long loop has come: progress(i + 1, len(items), "Pages").
+
+    The human sees a progress bar on the running call (or on the job's card,
+    from a background job); you do not see these lines in the output, so
+    call it as often as you like. From a shell script, print a line
+    `::silo-progress 3/10 label` (or `42%`) instead.
+    """
+    head = f"{done:g}/{total:g}" if total else f"{done:g}"
+    label = " ".join(str(label).split())
+    print(f"::silo-progress {head} {label}".rstrip(), flush=True)
+
+
+def job_start(command: str, name: str | None = None) -> dict:
+    """Start `command` (bash) as a background job on this machine and return
+    at once: {id, name, log, state, output} with its first two seconds of
+    output. It has no time limit, writes everything to `log` (under
+    bot/jobs/), and outlives this cell and this turn. When it ends, you are
+    told with its result (woken if you are not running). Same as the
+    terminal tool with background: true.
+    """
+    return call("jobs", "start", {"command": command, "name": name})
+
+
+def jobs() -> dict:
+    """This conversation's background jobs: {jobs: [{id, name, state,
+    exit_code, progress, last_line, log, running_for}, ...]}, running first."""
+    return call("jobs", "list", {})
+
+
+def job_watch(id: str) -> dict:
+    """A job's state and the output it printed since your last job_watch of
+    it: {id, state, exit_code, progress, output, log}. A long stretch comes
+    as a digest naming the log; read the log with the read tool. Checking
+    never re-reads what you already saw."""
+    return call("jobs", "watch", {"id": id})
+
+
+def job_stop(id: str) -> dict:
+    """Stop a background job (SIGTERM to everything it started, then
+    SIGKILL). Returns {id, state}."""
+    return call("jobs", "stop", {"id": id})
+
+
 def list_mail(unread: bool | None = None, limit: int | None = None) -> dict:
     """List the mail in this Bot's own receive-only mailbox, newest first.
 

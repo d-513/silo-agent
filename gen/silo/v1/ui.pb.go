@@ -5770,7 +5770,7 @@ func (x *OtherBot) GetGrants() int32 {
 type BotActivity struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	ChatId string                 `protobuf:"bytes,1,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
-	// chat, main, automation, channel, subagent or call; hidden for a
+	// chat, main, automation, channel, subagent, job or call; hidden for a
 	// conversation the viewer may not read, which carries only its state.
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// The chat's title, the automation's or channel's name, the subagent's.
@@ -16847,6 +16847,467 @@ func (*StopSubagentResponse) Descriptor() ([]byte, []int) {
 	return file_silo_v1_ui_proto_rawDescGZIP(), []int{260}
 }
 
+// Job is a background command a conversation started on the Bot's machine
+// (terminal with background, silo_runtime.job_start). It outlives the run;
+// when it ends, the conversation is woken with its result.
+type Job struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	BotId   string                 `protobuf:"bytes,2,opt,name=bot_id,json=botId,proto3" json:"bot_id,omitempty"`
+	ChatId  string                 `protobuf:"bytes,3,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	Name    string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Command string                 `protobuf:"bytes,5,opt,name=command,proto3" json:"command,omitempty"`
+	// running | exited | stopped | lost (the machine restarted under it)
+	State    string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	ExitCode int32  `protobuf:"varint,7,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	// Progress the job reported; total 0 when only done is known.
+	ProgressDone  float64 `protobuf:"fixed64,8,opt,name=progress_done,json=progressDone,proto3" json:"progress_done,omitempty"`
+	ProgressTotal float64 `protobuf:"fixed64,9,opt,name=progress_total,json=progressTotal,proto3" json:"progress_total,omitempty"`
+	ProgressLabel string  `protobuf:"bytes,10,opt,name=progress_label,json=progressLabel,proto3" json:"progress_label,omitempty"`
+	HasProgress   bool    `protobuf:"varint,11,opt,name=has_progress,json=hasProgress,proto3" json:"has_progress,omitempty"`
+	LastLine      string  `protobuf:"bytes,12,opt,name=last_line,json=lastLine,proto3" json:"last_line,omitempty"`
+	// Workspace-relative path of its full log.
+	Log           string `protobuf:"bytes,13,opt,name=log,proto3" json:"log,omitempty"`
+	StartedAt     string `protobuf:"bytes,14,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	EndedAt       string `protobuf:"bytes,15,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	LastOutputAt  string `protobuf:"bytes,16,opt,name=last_output_at,json=lastOutputAt,proto3" json:"last_output_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Job) Reset() {
+	*x = Job{}
+	mi := &file_silo_v1_ui_proto_msgTypes[261]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Job) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Job) ProtoMessage() {}
+
+func (x *Job) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[261]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Job.ProtoReflect.Descriptor instead.
+func (*Job) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{261}
+}
+
+func (x *Job) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Job) GetBotId() string {
+	if x != nil {
+		return x.BotId
+	}
+	return ""
+}
+
+func (x *Job) GetChatId() string {
+	if x != nil {
+		return x.ChatId
+	}
+	return ""
+}
+
+func (x *Job) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Job) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *Job) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Job) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *Job) GetProgressDone() float64 {
+	if x != nil {
+		return x.ProgressDone
+	}
+	return 0
+}
+
+func (x *Job) GetProgressTotal() float64 {
+	if x != nil {
+		return x.ProgressTotal
+	}
+	return 0
+}
+
+func (x *Job) GetProgressLabel() string {
+	if x != nil {
+		return x.ProgressLabel
+	}
+	return ""
+}
+
+func (x *Job) GetHasProgress() bool {
+	if x != nil {
+		return x.HasProgress
+	}
+	return false
+}
+
+func (x *Job) GetLastLine() string {
+	if x != nil {
+		return x.LastLine
+	}
+	return ""
+}
+
+func (x *Job) GetLog() string {
+	if x != nil {
+		return x.Log
+	}
+	return ""
+}
+
+func (x *Job) GetStartedAt() string {
+	if x != nil {
+		return x.StartedAt
+	}
+	return ""
+}
+
+func (x *Job) GetEndedAt() string {
+	if x != nil {
+		return x.EndedAt
+	}
+	return ""
+}
+
+func (x *Job) GetLastOutputAt() string {
+	if x != nil {
+		return x.LastOutputAt
+	}
+	return ""
+}
+
+type ListJobsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BotId         string                 `protobuf:"bytes,1,opt,name=bot_id,json=botId,proto3" json:"bot_id,omitempty"`
+	ChatId        string                 `protobuf:"bytes,2,opt,name=chat_id,json=chatId,proto3" json:"chat_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListJobsRequest) Reset() {
+	*x = ListJobsRequest{}
+	mi := &file_silo_v1_ui_proto_msgTypes[262]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListJobsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListJobsRequest) ProtoMessage() {}
+
+func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[262]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListJobsRequest.ProtoReflect.Descriptor instead.
+func (*ListJobsRequest) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{262}
+}
+
+func (x *ListJobsRequest) GetBotId() string {
+	if x != nil {
+		return x.BotId
+	}
+	return ""
+}
+
+func (x *ListJobsRequest) GetChatId() string {
+	if x != nil {
+		return x.ChatId
+	}
+	return ""
+}
+
+type ListJobsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Running jobs first, then the newest ended ones.
+	Jobs          []*Job `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListJobsResponse) Reset() {
+	*x = ListJobsResponse{}
+	mi := &file_silo_v1_ui_proto_msgTypes[263]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListJobsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListJobsResponse) ProtoMessage() {}
+
+func (x *ListJobsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[263]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListJobsResponse.ProtoReflect.Descriptor instead.
+func (*ListJobsResponse) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{263}
+}
+
+func (x *ListJobsResponse) GetJobs() []*Job {
+	if x != nil {
+		return x.Jobs
+	}
+	return nil
+}
+
+type StopJobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BotId         string                 `protobuf:"bytes,1,opt,name=bot_id,json=botId,proto3" json:"bot_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopJobRequest) Reset() {
+	*x = StopJobRequest{}
+	mi := &file_silo_v1_ui_proto_msgTypes[264]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopJobRequest) ProtoMessage() {}
+
+func (x *StopJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[264]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopJobRequest.ProtoReflect.Descriptor instead.
+func (*StopJobRequest) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{264}
+}
+
+func (x *StopJobRequest) GetBotId() string {
+	if x != nil {
+		return x.BotId
+	}
+	return ""
+}
+
+func (x *StopJobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type StopJobResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopJobResponse) Reset() {
+	*x = StopJobResponse{}
+	mi := &file_silo_v1_ui_proto_msgTypes[265]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopJobResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopJobResponse) ProtoMessage() {}
+
+func (x *StopJobResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[265]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopJobResponse.ProtoReflect.Descriptor instead.
+func (*StopJobResponse) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{265}
+}
+
+type GetJobLogRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BotId         string                 `protobuf:"bytes,1,opt,name=bot_id,json=botId,proto3" json:"bot_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJobLogRequest) Reset() {
+	*x = GetJobLogRequest{}
+	mi := &file_silo_v1_ui_proto_msgTypes[266]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJobLogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJobLogRequest) ProtoMessage() {}
+
+func (x *GetJobLogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[266]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJobLogRequest.ProtoReflect.Descriptor instead.
+func (*GetJobLogRequest) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{266}
+}
+
+func (x *GetJobLogRequest) GetBotId() string {
+	if x != nil {
+		return x.BotId
+	}
+	return ""
+}
+
+func (x *GetJobLogRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetJobLogResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The end of the log, masked.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// The log is longer than what was sent.
+	Truncated     bool `protobuf:"varint,2,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJobLogResponse) Reset() {
+	*x = GetJobLogResponse{}
+	mi := &file_silo_v1_ui_proto_msgTypes[267]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJobLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJobLogResponse) ProtoMessage() {}
+
+func (x *GetJobLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_ui_proto_msgTypes[267]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJobLogResponse.ProtoReflect.Descriptor instead.
+func (*GetJobLogResponse) Descriptor() ([]byte, []int) {
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{267}
+}
+
+func (x *GetJobLogResponse) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *GetJobLogResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
 // Room is a conversation several Bots and people of one Workspace share.
 type Room struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -16873,7 +17334,7 @@ type Room struct {
 
 func (x *Room) Reset() {
 	*x = Room{}
-	mi := &file_silo_v1_ui_proto_msgTypes[261]
+	mi := &file_silo_v1_ui_proto_msgTypes[268]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16885,7 +17346,7 @@ func (x *Room) String() string {
 func (*Room) ProtoMessage() {}
 
 func (x *Room) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[261]
+	mi := &file_silo_v1_ui_proto_msgTypes[268]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16898,7 +17359,7 @@ func (x *Room) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Room.ProtoReflect.Descriptor instead.
 func (*Room) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{261}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{268}
 }
 
 func (x *Room) GetId() string {
@@ -17005,7 +17466,7 @@ type RoomBot struct {
 
 func (x *RoomBot) Reset() {
 	*x = RoomBot{}
-	mi := &file_silo_v1_ui_proto_msgTypes[262]
+	mi := &file_silo_v1_ui_proto_msgTypes[269]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17017,7 +17478,7 @@ func (x *RoomBot) String() string {
 func (*RoomBot) ProtoMessage() {}
 
 func (x *RoomBot) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[262]
+	mi := &file_silo_v1_ui_proto_msgTypes[269]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17030,7 +17491,7 @@ func (x *RoomBot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomBot.ProtoReflect.Descriptor instead.
 func (*RoomBot) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{262}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{269}
 }
 
 func (x *RoomBot) GetBotId() string {
@@ -17093,7 +17554,7 @@ type RoomPerson struct {
 
 func (x *RoomPerson) Reset() {
 	*x = RoomPerson{}
-	mi := &file_silo_v1_ui_proto_msgTypes[263]
+	mi := &file_silo_v1_ui_proto_msgTypes[270]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17105,7 +17566,7 @@ func (x *RoomPerson) String() string {
 func (*RoomPerson) ProtoMessage() {}
 
 func (x *RoomPerson) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[263]
+	mi := &file_silo_v1_ui_proto_msgTypes[270]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17118,7 +17579,7 @@ func (x *RoomPerson) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomPerson.ProtoReflect.Descriptor instead.
 func (*RoomPerson) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{263}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{270}
 }
 
 func (x *RoomPerson) GetUserId() string {
@@ -17164,7 +17625,7 @@ type RoomMessage struct {
 
 func (x *RoomMessage) Reset() {
 	*x = RoomMessage{}
-	mi := &file_silo_v1_ui_proto_msgTypes[264]
+	mi := &file_silo_v1_ui_proto_msgTypes[271]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17176,7 +17637,7 @@ func (x *RoomMessage) String() string {
 func (*RoomMessage) ProtoMessage() {}
 
 func (x *RoomMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[264]
+	mi := &file_silo_v1_ui_proto_msgTypes[271]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17189,7 +17650,7 @@ func (x *RoomMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomMessage.ProtoReflect.Descriptor instead.
 func (*RoomMessage) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{264}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{271}
 }
 
 func (x *RoomMessage) GetId() string {
@@ -17284,7 +17745,7 @@ type RoomEvent struct {
 
 func (x *RoomEvent) Reset() {
 	*x = RoomEvent{}
-	mi := &file_silo_v1_ui_proto_msgTypes[265]
+	mi := &file_silo_v1_ui_proto_msgTypes[272]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17296,7 +17757,7 @@ func (x *RoomEvent) String() string {
 func (*RoomEvent) ProtoMessage() {}
 
 func (x *RoomEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[265]
+	mi := &file_silo_v1_ui_proto_msgTypes[272]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17309,7 +17770,7 @@ func (x *RoomEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomEvent.ProtoReflect.Descriptor instead.
 func (*RoomEvent) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{265}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{272}
 }
 
 func (x *RoomEvent) GetMessage() *RoomMessage {
@@ -17349,7 +17810,7 @@ type ListRoomsRequest struct {
 
 func (x *ListRoomsRequest) Reset() {
 	*x = ListRoomsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[266]
+	mi := &file_silo_v1_ui_proto_msgTypes[273]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17361,7 +17822,7 @@ func (x *ListRoomsRequest) String() string {
 func (*ListRoomsRequest) ProtoMessage() {}
 
 func (x *ListRoomsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[266]
+	mi := &file_silo_v1_ui_proto_msgTypes[273]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17374,7 +17835,7 @@ func (x *ListRoomsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoomsRequest.ProtoReflect.Descriptor instead.
 func (*ListRoomsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{266}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{273}
 }
 
 func (x *ListRoomsRequest) GetSpaceId() string {
@@ -17393,7 +17854,7 @@ type ListRoomsResponse struct {
 
 func (x *ListRoomsResponse) Reset() {
 	*x = ListRoomsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[267]
+	mi := &file_silo_v1_ui_proto_msgTypes[274]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17405,7 +17866,7 @@ func (x *ListRoomsResponse) String() string {
 func (*ListRoomsResponse) ProtoMessage() {}
 
 func (x *ListRoomsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[267]
+	mi := &file_silo_v1_ui_proto_msgTypes[274]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17418,7 +17879,7 @@ func (x *ListRoomsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoomsResponse.ProtoReflect.Descriptor instead.
 func (*ListRoomsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{267}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{274}
 }
 
 func (x *ListRoomsResponse) GetRooms() []*Room {
@@ -17440,7 +17901,7 @@ type CreateRoomRequest struct {
 
 func (x *CreateRoomRequest) Reset() {
 	*x = CreateRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[268]
+	mi := &file_silo_v1_ui_proto_msgTypes[275]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17452,7 +17913,7 @@ func (x *CreateRoomRequest) String() string {
 func (*CreateRoomRequest) ProtoMessage() {}
 
 func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[268]
+	mi := &file_silo_v1_ui_proto_msgTypes[275]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17465,7 +17926,7 @@ func (x *CreateRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoomRequest.ProtoReflect.Descriptor instead.
 func (*CreateRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{268}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{275}
 }
 
 func (x *CreateRoomRequest) GetSpaceId() string {
@@ -17505,7 +17966,7 @@ type GetRoomRequest struct {
 
 func (x *GetRoomRequest) Reset() {
 	*x = GetRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[269]
+	mi := &file_silo_v1_ui_proto_msgTypes[276]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17517,7 +17978,7 @@ func (x *GetRoomRequest) String() string {
 func (*GetRoomRequest) ProtoMessage() {}
 
 func (x *GetRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[269]
+	mi := &file_silo_v1_ui_proto_msgTypes[276]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17530,7 +17991,7 @@ func (x *GetRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoomRequest.ProtoReflect.Descriptor instead.
 func (*GetRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{269}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{276}
 }
 
 func (x *GetRoomRequest) GetRoomId() string {
@@ -17551,7 +18012,7 @@ type UpdateRoomRequest struct {
 
 func (x *UpdateRoomRequest) Reset() {
 	*x = UpdateRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[270]
+	mi := &file_silo_v1_ui_proto_msgTypes[277]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17563,7 +18024,7 @@ func (x *UpdateRoomRequest) String() string {
 func (*UpdateRoomRequest) ProtoMessage() {}
 
 func (x *UpdateRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[270]
+	mi := &file_silo_v1_ui_proto_msgTypes[277]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17576,7 +18037,7 @@ func (x *UpdateRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRoomRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{270}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{277}
 }
 
 func (x *UpdateRoomRequest) GetRoomId() string {
@@ -17609,7 +18070,7 @@ type DeleteRoomRequest struct {
 
 func (x *DeleteRoomRequest) Reset() {
 	*x = DeleteRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[271]
+	mi := &file_silo_v1_ui_proto_msgTypes[278]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17621,7 +18082,7 @@ func (x *DeleteRoomRequest) String() string {
 func (*DeleteRoomRequest) ProtoMessage() {}
 
 func (x *DeleteRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[271]
+	mi := &file_silo_v1_ui_proto_msgTypes[278]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17634,7 +18095,7 @@ func (x *DeleteRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoomRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{271}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{278}
 }
 
 func (x *DeleteRoomRequest) GetRoomId() string {
@@ -17652,7 +18113,7 @@ type DeleteRoomResponse struct {
 
 func (x *DeleteRoomResponse) Reset() {
 	*x = DeleteRoomResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[272]
+	mi := &file_silo_v1_ui_proto_msgTypes[279]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17664,7 +18125,7 @@ func (x *DeleteRoomResponse) String() string {
 func (*DeleteRoomResponse) ProtoMessage() {}
 
 func (x *DeleteRoomResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[272]
+	mi := &file_silo_v1_ui_proto_msgTypes[279]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17677,7 +18138,7 @@ func (x *DeleteRoomResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoomResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRoomResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{272}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{279}
 }
 
 type RoomBotRequest struct {
@@ -17690,7 +18151,7 @@ type RoomBotRequest struct {
 
 func (x *RoomBotRequest) Reset() {
 	*x = RoomBotRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[273]
+	mi := &file_silo_v1_ui_proto_msgTypes[280]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17702,7 +18163,7 @@ func (x *RoomBotRequest) String() string {
 func (*RoomBotRequest) ProtoMessage() {}
 
 func (x *RoomBotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[273]
+	mi := &file_silo_v1_ui_proto_msgTypes[280]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17715,7 +18176,7 @@ func (x *RoomBotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomBotRequest.ProtoReflect.Descriptor instead.
 func (*RoomBotRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{273}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{280}
 }
 
 func (x *RoomBotRequest) GetRoomId() string {
@@ -17742,7 +18203,7 @@ type RoomPersonRequest struct {
 
 func (x *RoomPersonRequest) Reset() {
 	*x = RoomPersonRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[274]
+	mi := &file_silo_v1_ui_proto_msgTypes[281]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17754,7 +18215,7 @@ func (x *RoomPersonRequest) String() string {
 func (*RoomPersonRequest) ProtoMessage() {}
 
 func (x *RoomPersonRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[274]
+	mi := &file_silo_v1_ui_proto_msgTypes[281]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17767,7 +18228,7 @@ func (x *RoomPersonRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomPersonRequest.ProtoReflect.Descriptor instead.
 func (*RoomPersonRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{274}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{281}
 }
 
 func (x *RoomPersonRequest) GetRoomId() string {
@@ -17795,7 +18256,7 @@ type RemoveRoomPersonResponse struct {
 
 func (x *RemoveRoomPersonResponse) Reset() {
 	*x = RemoveRoomPersonResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[275]
+	mi := &file_silo_v1_ui_proto_msgTypes[282]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17807,7 +18268,7 @@ func (x *RemoveRoomPersonResponse) String() string {
 func (*RemoveRoomPersonResponse) ProtoMessage() {}
 
 func (x *RemoveRoomPersonResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[275]
+	mi := &file_silo_v1_ui_proto_msgTypes[282]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17820,7 +18281,7 @@ func (x *RemoveRoomPersonResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRoomPersonResponse.ProtoReflect.Descriptor instead.
 func (*RemoveRoomPersonResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{275}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{282}
 }
 
 func (x *RemoveRoomPersonResponse) GetRoom() *Room {
@@ -17840,7 +18301,7 @@ type PostRoomMessageRequest struct {
 
 func (x *PostRoomMessageRequest) Reset() {
 	*x = PostRoomMessageRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[276]
+	mi := &file_silo_v1_ui_proto_msgTypes[283]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17852,7 +18313,7 @@ func (x *PostRoomMessageRequest) String() string {
 func (*PostRoomMessageRequest) ProtoMessage() {}
 
 func (x *PostRoomMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[276]
+	mi := &file_silo_v1_ui_proto_msgTypes[283]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17865,7 +18326,7 @@ func (x *PostRoomMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostRoomMessageRequest.ProtoReflect.Descriptor instead.
 func (*PostRoomMessageRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{276}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{283}
 }
 
 func (x *PostRoomMessageRequest) GetRoomId() string {
@@ -17892,7 +18353,7 @@ type StreamRoomRequest struct {
 
 func (x *StreamRoomRequest) Reset() {
 	*x = StreamRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[277]
+	mi := &file_silo_v1_ui_proto_msgTypes[284]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17904,7 +18365,7 @@ func (x *StreamRoomRequest) String() string {
 func (*StreamRoomRequest) ProtoMessage() {}
 
 func (x *StreamRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[277]
+	mi := &file_silo_v1_ui_proto_msgTypes[284]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17917,7 +18378,7 @@ func (x *StreamRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamRoomRequest.ProtoReflect.Descriptor instead.
 func (*StreamRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{277}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{284}
 }
 
 func (x *StreamRoomRequest) GetRoomId() string {
@@ -17943,7 +18404,7 @@ type StopRoomRequest struct {
 
 func (x *StopRoomRequest) Reset() {
 	*x = StopRoomRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[278]
+	mi := &file_silo_v1_ui_proto_msgTypes[285]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17955,7 +18416,7 @@ func (x *StopRoomRequest) String() string {
 func (*StopRoomRequest) ProtoMessage() {}
 
 func (x *StopRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[278]
+	mi := &file_silo_v1_ui_proto_msgTypes[285]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17968,7 +18429,7 @@ func (x *StopRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRoomRequest.ProtoReflect.Descriptor instead.
 func (*StopRoomRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{278}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{285}
 }
 
 func (x *StopRoomRequest) GetRoomId() string {
@@ -17986,7 +18447,7 @@ type StopRoomResponse struct {
 
 func (x *StopRoomResponse) Reset() {
 	*x = StopRoomResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[279]
+	mi := &file_silo_v1_ui_proto_msgTypes[286]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17998,7 +18459,7 @@ func (x *StopRoomResponse) String() string {
 func (*StopRoomResponse) ProtoMessage() {}
 
 func (x *StopRoomResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[279]
+	mi := &file_silo_v1_ui_proto_msgTypes[286]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18011,7 +18472,7 @@ func (x *StopRoomResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopRoomResponse.ProtoReflect.Descriptor instead.
 func (*StopRoomResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{279}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{286}
 }
 
 type TaskItem struct {
@@ -18030,7 +18491,7 @@ type TaskItem struct {
 
 func (x *TaskItem) Reset() {
 	*x = TaskItem{}
-	mi := &file_silo_v1_ui_proto_msgTypes[280]
+	mi := &file_silo_v1_ui_proto_msgTypes[287]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18042,7 +18503,7 @@ func (x *TaskItem) String() string {
 func (*TaskItem) ProtoMessage() {}
 
 func (x *TaskItem) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[280]
+	mi := &file_silo_v1_ui_proto_msgTypes[287]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18055,7 +18516,7 @@ func (x *TaskItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskItem.ProtoReflect.Descriptor instead.
 func (*TaskItem) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{280}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{287}
 }
 
 func (x *TaskItem) GetN() int32 {
@@ -18118,7 +18579,7 @@ type Taskboard struct {
 
 func (x *Taskboard) Reset() {
 	*x = Taskboard{}
-	mi := &file_silo_v1_ui_proto_msgTypes[281]
+	mi := &file_silo_v1_ui_proto_msgTypes[288]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18130,7 +18591,7 @@ func (x *Taskboard) String() string {
 func (*Taskboard) ProtoMessage() {}
 
 func (x *Taskboard) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[281]
+	mi := &file_silo_v1_ui_proto_msgTypes[288]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18143,7 +18604,7 @@ func (x *Taskboard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Taskboard.ProtoReflect.Descriptor instead.
 func (*Taskboard) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{281}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{288}
 }
 
 func (x *Taskboard) GetChatId() string {
@@ -18171,7 +18632,7 @@ type GetTaskboardRequest struct {
 
 func (x *GetTaskboardRequest) Reset() {
 	*x = GetTaskboardRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[282]
+	mi := &file_silo_v1_ui_proto_msgTypes[289]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18183,7 +18644,7 @@ func (x *GetTaskboardRequest) String() string {
 func (*GetTaskboardRequest) ProtoMessage() {}
 
 func (x *GetTaskboardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[282]
+	mi := &file_silo_v1_ui_proto_msgTypes[289]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18196,7 +18657,7 @@ func (x *GetTaskboardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskboardRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskboardRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{282}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{289}
 }
 
 func (x *GetTaskboardRequest) GetBotId() string {
@@ -18223,7 +18684,7 @@ type ClearTaskboardRequest struct {
 
 func (x *ClearTaskboardRequest) Reset() {
 	*x = ClearTaskboardRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[283]
+	mi := &file_silo_v1_ui_proto_msgTypes[290]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18235,7 +18696,7 @@ func (x *ClearTaskboardRequest) String() string {
 func (*ClearTaskboardRequest) ProtoMessage() {}
 
 func (x *ClearTaskboardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[283]
+	mi := &file_silo_v1_ui_proto_msgTypes[290]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18248,7 +18709,7 @@ func (x *ClearTaskboardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearTaskboardRequest.ProtoReflect.Descriptor instead.
 func (*ClearTaskboardRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{283}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{290}
 }
 
 func (x *ClearTaskboardRequest) GetBotId() string {
@@ -18286,7 +18747,7 @@ type SecretMeta struct {
 
 func (x *SecretMeta) Reset() {
 	*x = SecretMeta{}
-	mi := &file_silo_v1_ui_proto_msgTypes[284]
+	mi := &file_silo_v1_ui_proto_msgTypes[291]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18298,7 +18759,7 @@ func (x *SecretMeta) String() string {
 func (*SecretMeta) ProtoMessage() {}
 
 func (x *SecretMeta) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[284]
+	mi := &file_silo_v1_ui_proto_msgTypes[291]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18311,7 +18772,7 @@ func (x *SecretMeta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecretMeta.ProtoReflect.Descriptor instead.
 func (*SecretMeta) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{284}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{291}
 }
 
 func (x *SecretMeta) GetId() string {
@@ -18379,7 +18840,7 @@ type ListSecretsRequest struct {
 
 func (x *ListSecretsRequest) Reset() {
 	*x = ListSecretsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[285]
+	mi := &file_silo_v1_ui_proto_msgTypes[292]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18391,7 +18852,7 @@ func (x *ListSecretsRequest) String() string {
 func (*ListSecretsRequest) ProtoMessage() {}
 
 func (x *ListSecretsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[285]
+	mi := &file_silo_v1_ui_proto_msgTypes[292]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18404,7 +18865,7 @@ func (x *ListSecretsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSecretsRequest.ProtoReflect.Descriptor instead.
 func (*ListSecretsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{285}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{292}
 }
 
 func (x *ListSecretsRequest) GetBotId() string {
@@ -18423,7 +18884,7 @@ type ListSecretsResponse struct {
 
 func (x *ListSecretsResponse) Reset() {
 	*x = ListSecretsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[286]
+	mi := &file_silo_v1_ui_proto_msgTypes[293]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18435,7 +18896,7 @@ func (x *ListSecretsResponse) String() string {
 func (*ListSecretsResponse) ProtoMessage() {}
 
 func (x *ListSecretsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[286]
+	mi := &file_silo_v1_ui_proto_msgTypes[293]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18448,7 +18909,7 @@ func (x *ListSecretsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSecretsResponse.ProtoReflect.Descriptor instead.
 func (*ListSecretsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{286}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{293}
 }
 
 func (x *ListSecretsResponse) GetSecrets() []*SecretMeta {
@@ -18473,7 +18934,7 @@ type AddSecretRequest struct {
 
 func (x *AddSecretRequest) Reset() {
 	*x = AddSecretRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[287]
+	mi := &file_silo_v1_ui_proto_msgTypes[294]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18485,7 +18946,7 @@ func (x *AddSecretRequest) String() string {
 func (*AddSecretRequest) ProtoMessage() {}
 
 func (x *AddSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[287]
+	mi := &file_silo_v1_ui_proto_msgTypes[294]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18498,7 +18959,7 @@ func (x *AddSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddSecretRequest.ProtoReflect.Descriptor instead.
 func (*AddSecretRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{287}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{294}
 }
 
 func (x *AddSecretRequest) GetBotId() string {
@@ -18558,7 +19019,7 @@ type UpdateSecretRequest struct {
 
 func (x *UpdateSecretRequest) Reset() {
 	*x = UpdateSecretRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[288]
+	mi := &file_silo_v1_ui_proto_msgTypes[295]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18570,7 +19031,7 @@ func (x *UpdateSecretRequest) String() string {
 func (*UpdateSecretRequest) ProtoMessage() {}
 
 func (x *UpdateSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[288]
+	mi := &file_silo_v1_ui_proto_msgTypes[295]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18583,7 +19044,7 @@ func (x *UpdateSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSecretRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSecretRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{288}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{295}
 }
 
 func (x *UpdateSecretRequest) GetBotId() string {
@@ -18645,7 +19106,7 @@ type DeleteSecretRequest struct {
 
 func (x *DeleteSecretRequest) Reset() {
 	*x = DeleteSecretRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[289]
+	mi := &file_silo_v1_ui_proto_msgTypes[296]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18657,7 +19118,7 @@ func (x *DeleteSecretRequest) String() string {
 func (*DeleteSecretRequest) ProtoMessage() {}
 
 func (x *DeleteSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[289]
+	mi := &file_silo_v1_ui_proto_msgTypes[296]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18670,7 +19131,7 @@ func (x *DeleteSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSecretRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSecretRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{289}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{296}
 }
 
 func (x *DeleteSecretRequest) GetBotId() string {
@@ -18695,7 +19156,7 @@ type DeleteSecretResponse struct {
 
 func (x *DeleteSecretResponse) Reset() {
 	*x = DeleteSecretResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[290]
+	mi := &file_silo_v1_ui_proto_msgTypes[297]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18707,7 +19168,7 @@ func (x *DeleteSecretResponse) String() string {
 func (*DeleteSecretResponse) ProtoMessage() {}
 
 func (x *DeleteSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[290]
+	mi := &file_silo_v1_ui_proto_msgTypes[297]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18720,7 +19181,7 @@ func (x *DeleteSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSecretResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSecretResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{290}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{297}
 }
 
 type ApprovalField struct {
@@ -18733,7 +19194,7 @@ type ApprovalField struct {
 
 func (x *ApprovalField) Reset() {
 	*x = ApprovalField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[291]
+	mi := &file_silo_v1_ui_proto_msgTypes[298]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18745,7 +19206,7 @@ func (x *ApprovalField) String() string {
 func (*ApprovalField) ProtoMessage() {}
 
 func (x *ApprovalField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[291]
+	mi := &file_silo_v1_ui_proto_msgTypes[298]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18758,7 +19219,7 @@ func (x *ApprovalField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovalField.ProtoReflect.Descriptor instead.
 func (*ApprovalField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{291}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{298}
 }
 
 func (x *ApprovalField) GetLabel() string {
@@ -18809,7 +19270,7 @@ type Approval struct {
 
 func (x *Approval) Reset() {
 	*x = Approval{}
-	mi := &file_silo_v1_ui_proto_msgTypes[292]
+	mi := &file_silo_v1_ui_proto_msgTypes[299]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18821,7 +19282,7 @@ func (x *Approval) String() string {
 func (*Approval) ProtoMessage() {}
 
 func (x *Approval) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[292]
+	mi := &file_silo_v1_ui_proto_msgTypes[299]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18834,7 +19295,7 @@ func (x *Approval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Approval.ProtoReflect.Descriptor instead.
 func (*Approval) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{292}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{299}
 }
 
 func (x *Approval) GetId() string {
@@ -18951,7 +19412,7 @@ type ListApprovalsRequest struct {
 
 func (x *ListApprovalsRequest) Reset() {
 	*x = ListApprovalsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[293]
+	mi := &file_silo_v1_ui_proto_msgTypes[300]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18963,7 +19424,7 @@ func (x *ListApprovalsRequest) String() string {
 func (*ListApprovalsRequest) ProtoMessage() {}
 
 func (x *ListApprovalsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[293]
+	mi := &file_silo_v1_ui_proto_msgTypes[300]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18976,7 +19437,7 @@ func (x *ListApprovalsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApprovalsRequest.ProtoReflect.Descriptor instead.
 func (*ListApprovalsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{293}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{300}
 }
 
 func (x *ListApprovalsRequest) GetBotId() string {
@@ -18995,7 +19456,7 @@ type ListApprovalsResponse struct {
 
 func (x *ListApprovalsResponse) Reset() {
 	*x = ListApprovalsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[294]
+	mi := &file_silo_v1_ui_proto_msgTypes[301]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19007,7 +19468,7 @@ func (x *ListApprovalsResponse) String() string {
 func (*ListApprovalsResponse) ProtoMessage() {}
 
 func (x *ListApprovalsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[294]
+	mi := &file_silo_v1_ui_proto_msgTypes[301]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19020,7 +19481,7 @@ func (x *ListApprovalsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApprovalsResponse.ProtoReflect.Descriptor instead.
 func (*ListApprovalsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{294}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{301}
 }
 
 func (x *ListApprovalsResponse) GetApprovals() []*Approval {
@@ -19040,7 +19501,7 @@ type DecideApprovalRequest struct {
 
 func (x *DecideApprovalRequest) Reset() {
 	*x = DecideApprovalRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[295]
+	mi := &file_silo_v1_ui_proto_msgTypes[302]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19052,7 +19513,7 @@ func (x *DecideApprovalRequest) String() string {
 func (*DecideApprovalRequest) ProtoMessage() {}
 
 func (x *DecideApprovalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[295]
+	mi := &file_silo_v1_ui_proto_msgTypes[302]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19065,7 +19526,7 @@ func (x *DecideApprovalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideApprovalRequest.ProtoReflect.Descriptor instead.
 func (*DecideApprovalRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{295}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{302}
 }
 
 func (x *DecideApprovalRequest) GetId() string {
@@ -19109,7 +19570,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_silo_v1_ui_proto_msgTypes[296]
+	mi := &file_silo_v1_ui_proto_msgTypes[303]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19121,7 +19582,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[296]
+	mi := &file_silo_v1_ui_proto_msgTypes[303]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19134,7 +19595,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{296}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{303}
 }
 
 func (x *Rule) GetId() string {
@@ -19240,7 +19701,7 @@ type RuleSection struct {
 
 func (x *RuleSection) Reset() {
 	*x = RuleSection{}
-	mi := &file_silo_v1_ui_proto_msgTypes[297]
+	mi := &file_silo_v1_ui_proto_msgTypes[304]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19252,7 +19713,7 @@ func (x *RuleSection) String() string {
 func (*RuleSection) ProtoMessage() {}
 
 func (x *RuleSection) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[297]
+	mi := &file_silo_v1_ui_proto_msgTypes[304]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19265,7 +19726,7 @@ func (x *RuleSection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleSection.ProtoReflect.Descriptor instead.
 func (*RuleSection) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{297}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{304}
 }
 
 func (x *RuleSection) GetId() string {
@@ -19326,7 +19787,7 @@ type ListRulesRequest struct {
 
 func (x *ListRulesRequest) Reset() {
 	*x = ListRulesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[298]
+	mi := &file_silo_v1_ui_proto_msgTypes[305]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19338,7 +19799,7 @@ func (x *ListRulesRequest) String() string {
 func (*ListRulesRequest) ProtoMessage() {}
 
 func (x *ListRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[298]
+	mi := &file_silo_v1_ui_proto_msgTypes[305]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19351,7 +19812,7 @@ func (x *ListRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListRulesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{298}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{305}
 }
 
 func (x *ListRulesRequest) GetBotId() string {
@@ -19377,7 +19838,7 @@ type ListRulesResponse struct {
 
 func (x *ListRulesResponse) Reset() {
 	*x = ListRulesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[299]
+	mi := &file_silo_v1_ui_proto_msgTypes[306]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19389,7 +19850,7 @@ func (x *ListRulesResponse) String() string {
 func (*ListRulesResponse) ProtoMessage() {}
 
 func (x *ListRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[299]
+	mi := &file_silo_v1_ui_proto_msgTypes[306]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19402,7 +19863,7 @@ func (x *ListRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListRulesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{299}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{306}
 }
 
 func (x *ListRulesResponse) GetRules() []*Rule {
@@ -19449,7 +19910,7 @@ type SetRuleRequest struct {
 
 func (x *SetRuleRequest) Reset() {
 	*x = SetRuleRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[300]
+	mi := &file_silo_v1_ui_proto_msgTypes[307]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19461,7 +19922,7 @@ func (x *SetRuleRequest) String() string {
 func (*SetRuleRequest) ProtoMessage() {}
 
 func (x *SetRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[300]
+	mi := &file_silo_v1_ui_proto_msgTypes[307]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19474,7 +19935,7 @@ func (x *SetRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetRuleRequest.ProtoReflect.Descriptor instead.
 func (*SetRuleRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{300}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{307}
 }
 
 func (x *SetRuleRequest) GetBotId() string {
@@ -19529,7 +19990,7 @@ type OperatorRule struct {
 
 func (x *OperatorRule) Reset() {
 	*x = OperatorRule{}
-	mi := &file_silo_v1_ui_proto_msgTypes[301]
+	mi := &file_silo_v1_ui_proto_msgTypes[308]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19541,7 +20002,7 @@ func (x *OperatorRule) String() string {
 func (*OperatorRule) ProtoMessage() {}
 
 func (x *OperatorRule) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[301]
+	mi := &file_silo_v1_ui_proto_msgTypes[308]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19554,7 +20015,7 @@ func (x *OperatorRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperatorRule.ProtoReflect.Descriptor instead.
 func (*OperatorRule) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{301}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{308}
 }
 
 func (x *OperatorRule) GetConnector() string {
@@ -19600,7 +20061,7 @@ type ListOperatorRulesRequest struct {
 
 func (x *ListOperatorRulesRequest) Reset() {
 	*x = ListOperatorRulesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[302]
+	mi := &file_silo_v1_ui_proto_msgTypes[309]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19612,7 +20073,7 @@ func (x *ListOperatorRulesRequest) String() string {
 func (*ListOperatorRulesRequest) ProtoMessage() {}
 
 func (x *ListOperatorRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[302]
+	mi := &file_silo_v1_ui_proto_msgTypes[309]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19625,7 +20086,7 @@ func (x *ListOperatorRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListOperatorRulesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{302}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{309}
 }
 
 type ListOperatorRulesResponse struct {
@@ -19641,7 +20102,7 @@ type ListOperatorRulesResponse struct {
 
 func (x *ListOperatorRulesResponse) Reset() {
 	*x = ListOperatorRulesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[303]
+	mi := &file_silo_v1_ui_proto_msgTypes[310]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19653,7 +20114,7 @@ func (x *ListOperatorRulesResponse) String() string {
 func (*ListOperatorRulesResponse) ProtoMessage() {}
 
 func (x *ListOperatorRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[303]
+	mi := &file_silo_v1_ui_proto_msgTypes[310]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19666,7 +20127,7 @@ func (x *ListOperatorRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorRulesResponse.ProtoReflect.Descriptor instead.
 func (*ListOperatorRulesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{303}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{310}
 }
 
 func (x *ListOperatorRulesResponse) GetRules() []*OperatorRule {
@@ -19705,7 +20166,7 @@ type SetOperatorRuleRequest struct {
 
 func (x *SetOperatorRuleRequest) Reset() {
 	*x = SetOperatorRuleRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[304]
+	mi := &file_silo_v1_ui_proto_msgTypes[311]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19717,7 +20178,7 @@ func (x *SetOperatorRuleRequest) String() string {
 func (*SetOperatorRuleRequest) ProtoMessage() {}
 
 func (x *SetOperatorRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[304]
+	mi := &file_silo_v1_ui_proto_msgTypes[311]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19730,7 +20191,7 @@ func (x *SetOperatorRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetOperatorRuleRequest.ProtoReflect.Descriptor instead.
 func (*SetOperatorRuleRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{304}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{311}
 }
 
 func (x *SetOperatorRuleRequest) GetConnector() string {
@@ -19778,7 +20239,7 @@ type DeleteOperatorRuleRequest struct {
 
 func (x *DeleteOperatorRuleRequest) Reset() {
 	*x = DeleteOperatorRuleRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[305]
+	mi := &file_silo_v1_ui_proto_msgTypes[312]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19790,7 +20251,7 @@ func (x *DeleteOperatorRuleRequest) String() string {
 func (*DeleteOperatorRuleRequest) ProtoMessage() {}
 
 func (x *DeleteOperatorRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[305]
+	mi := &file_silo_v1_ui_proto_msgTypes[312]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19803,7 +20264,7 @@ func (x *DeleteOperatorRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOperatorRuleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOperatorRuleRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{305}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{312}
 }
 
 func (x *DeleteOperatorRuleRequest) GetConnector() string {
@@ -19828,7 +20289,7 @@ type DeleteOperatorRuleResponse struct {
 
 func (x *DeleteOperatorRuleResponse) Reset() {
 	*x = DeleteOperatorRuleResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[306]
+	mi := &file_silo_v1_ui_proto_msgTypes[313]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19840,7 +20301,7 @@ func (x *DeleteOperatorRuleResponse) String() string {
 func (*DeleteOperatorRuleResponse) ProtoMessage() {}
 
 func (x *DeleteOperatorRuleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[306]
+	mi := &file_silo_v1_ui_proto_msgTypes[313]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19853,7 +20314,7 @@ func (x *DeleteOperatorRuleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOperatorRuleResponse.ProtoReflect.Descriptor instead.
 func (*DeleteOperatorRuleResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{306}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{313}
 }
 
 type FileEntry struct {
@@ -19869,7 +20330,7 @@ type FileEntry struct {
 
 func (x *FileEntry) Reset() {
 	*x = FileEntry{}
-	mi := &file_silo_v1_ui_proto_msgTypes[307]
+	mi := &file_silo_v1_ui_proto_msgTypes[314]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19881,7 +20342,7 @@ func (x *FileEntry) String() string {
 func (*FileEntry) ProtoMessage() {}
 
 func (x *FileEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[307]
+	mi := &file_silo_v1_ui_proto_msgTypes[314]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19894,7 +20355,7 @@ func (x *FileEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileEntry.ProtoReflect.Descriptor instead.
 func (*FileEntry) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{307}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{314}
 }
 
 func (x *FileEntry) GetName() string {
@@ -19942,7 +20403,7 @@ type ListFilesRequest struct {
 
 func (x *ListFilesRequest) Reset() {
 	*x = ListFilesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[308]
+	mi := &file_silo_v1_ui_proto_msgTypes[315]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19954,7 +20415,7 @@ func (x *ListFilesRequest) String() string {
 func (*ListFilesRequest) ProtoMessage() {}
 
 func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[308]
+	mi := &file_silo_v1_ui_proto_msgTypes[315]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19967,7 +20428,7 @@ func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListFilesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{308}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{315}
 }
 
 func (x *ListFilesRequest) GetBotId() string {
@@ -19993,7 +20454,7 @@ type ListFilesResponse struct {
 
 func (x *ListFilesResponse) Reset() {
 	*x = ListFilesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[309]
+	mi := &file_silo_v1_ui_proto_msgTypes[316]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20005,7 +20466,7 @@ func (x *ListFilesResponse) String() string {
 func (*ListFilesResponse) ProtoMessage() {}
 
 func (x *ListFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[309]
+	mi := &file_silo_v1_ui_proto_msgTypes[316]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20018,7 +20479,7 @@ func (x *ListFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFilesResponse.ProtoReflect.Descriptor instead.
 func (*ListFilesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{309}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{316}
 }
 
 func (x *ListFilesResponse) GetEntries() []*FileEntry {
@@ -20038,7 +20499,7 @@ type ReadFileRequest struct {
 
 func (x *ReadFileRequest) Reset() {
 	*x = ReadFileRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[310]
+	mi := &file_silo_v1_ui_proto_msgTypes[317]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20050,7 +20511,7 @@ func (x *ReadFileRequest) String() string {
 func (*ReadFileRequest) ProtoMessage() {}
 
 func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[310]
+	mi := &file_silo_v1_ui_proto_msgTypes[317]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20063,7 +20524,7 @@ func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadFileRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{310}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{317}
 }
 
 func (x *ReadFileRequest) GetBotId() string {
@@ -20094,7 +20555,7 @@ type ReadFileResponse struct {
 
 func (x *ReadFileResponse) Reset() {
 	*x = ReadFileResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[311]
+	mi := &file_silo_v1_ui_proto_msgTypes[318]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20106,7 +20567,7 @@ func (x *ReadFileResponse) String() string {
 func (*ReadFileResponse) ProtoMessage() {}
 
 func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[311]
+	mi := &file_silo_v1_ui_proto_msgTypes[318]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20119,7 +20580,7 @@ func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileResponse.ProtoReflect.Descriptor instead.
 func (*ReadFileResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{311}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{318}
 }
 
 func (x *ReadFileResponse) GetName() string {
@@ -20174,7 +20635,7 @@ type MkdirRequest struct {
 
 func (x *MkdirRequest) Reset() {
 	*x = MkdirRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[312]
+	mi := &file_silo_v1_ui_proto_msgTypes[319]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20186,7 +20647,7 @@ func (x *MkdirRequest) String() string {
 func (*MkdirRequest) ProtoMessage() {}
 
 func (x *MkdirRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[312]
+	mi := &file_silo_v1_ui_proto_msgTypes[319]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20199,7 +20660,7 @@ func (x *MkdirRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MkdirRequest.ProtoReflect.Descriptor instead.
 func (*MkdirRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{312}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{319}
 }
 
 func (x *MkdirRequest) GetBotId() string {
@@ -20226,7 +20687,7 @@ type RemoveFileRequest struct {
 
 func (x *RemoveFileRequest) Reset() {
 	*x = RemoveFileRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[313]
+	mi := &file_silo_v1_ui_proto_msgTypes[320]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20238,7 +20699,7 @@ func (x *RemoveFileRequest) String() string {
 func (*RemoveFileRequest) ProtoMessage() {}
 
 func (x *RemoveFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[313]
+	mi := &file_silo_v1_ui_proto_msgTypes[320]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20251,7 +20712,7 @@ func (x *RemoveFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveFileRequest.ProtoReflect.Descriptor instead.
 func (*RemoveFileRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{313}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{320}
 }
 
 func (x *RemoveFileRequest) GetBotId() string {
@@ -20279,7 +20740,7 @@ type PutFileRequest struct {
 
 func (x *PutFileRequest) Reset() {
 	*x = PutFileRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[314]
+	mi := &file_silo_v1_ui_proto_msgTypes[321]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20291,7 +20752,7 @@ func (x *PutFileRequest) String() string {
 func (*PutFileRequest) ProtoMessage() {}
 
 func (x *PutFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[314]
+	mi := &file_silo_v1_ui_proto_msgTypes[321]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20304,7 +20765,7 @@ func (x *PutFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutFileRequest.ProtoReflect.Descriptor instead.
 func (*PutFileRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{314}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{321}
 }
 
 func (x *PutFileRequest) GetBotId() string {
@@ -20336,7 +20797,7 @@ type FileOpResponse struct {
 
 func (x *FileOpResponse) Reset() {
 	*x = FileOpResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[315]
+	mi := &file_silo_v1_ui_proto_msgTypes[322]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20348,7 +20809,7 @@ func (x *FileOpResponse) String() string {
 func (*FileOpResponse) ProtoMessage() {}
 
 func (x *FileOpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[315]
+	mi := &file_silo_v1_ui_proto_msgTypes[322]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20361,7 +20822,7 @@ func (x *FileOpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileOpResponse.ProtoReflect.Descriptor instead.
 func (*FileOpResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{315}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{322}
 }
 
 type ConfigField struct {
@@ -20379,7 +20840,7 @@ type ConfigField struct {
 
 func (x *ConfigField) Reset() {
 	*x = ConfigField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[316]
+	mi := &file_silo_v1_ui_proto_msgTypes[323]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20391,7 +20852,7 @@ func (x *ConfigField) String() string {
 func (*ConfigField) ProtoMessage() {}
 
 func (x *ConfigField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[316]
+	mi := &file_silo_v1_ui_proto_msgTypes[323]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20404,7 +20865,7 @@ func (x *ConfigField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigField.ProtoReflect.Descriptor instead.
 func (*ConfigField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{316}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{323}
 }
 
 func (x *ConfigField) GetKey() string {
@@ -20489,7 +20950,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_silo_v1_ui_proto_msgTypes[317]
+	mi := &file_silo_v1_ui_proto_msgTypes[324]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20501,7 +20962,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[317]
+	mi := &file_silo_v1_ui_proto_msgTypes[324]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20514,7 +20975,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{317}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{324}
 }
 
 func (x *Settings) GetFields() []*ConfigField {
@@ -20636,7 +21097,7 @@ type KindModels struct {
 
 func (x *KindModels) Reset() {
 	*x = KindModels{}
-	mi := &file_silo_v1_ui_proto_msgTypes[318]
+	mi := &file_silo_v1_ui_proto_msgTypes[325]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20648,7 +21109,7 @@ func (x *KindModels) String() string {
 func (*KindModels) ProtoMessage() {}
 
 func (x *KindModels) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[318]
+	mi := &file_silo_v1_ui_proto_msgTypes[325]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20661,7 +21122,7 @@ func (x *KindModels) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KindModels.ProtoReflect.Descriptor instead.
 func (*KindModels) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{318}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{325}
 }
 
 func (x *KindModels) GetKind() string {
@@ -20716,7 +21177,7 @@ type Provider struct {
 
 func (x *Provider) Reset() {
 	*x = Provider{}
-	mi := &file_silo_v1_ui_proto_msgTypes[319]
+	mi := &file_silo_v1_ui_proto_msgTypes[326]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20728,7 +21189,7 @@ func (x *Provider) String() string {
 func (*Provider) ProtoMessage() {}
 
 func (x *Provider) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[319]
+	mi := &file_silo_v1_ui_proto_msgTypes[326]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20741,7 +21202,7 @@ func (x *Provider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Provider.ProtoReflect.Descriptor instead.
 func (*Provider) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{319}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{326}
 }
 
 func (x *Provider) GetId() string {
@@ -20841,7 +21302,7 @@ type ProviderField struct {
 
 func (x *ProviderField) Reset() {
 	*x = ProviderField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[320]
+	mi := &file_silo_v1_ui_proto_msgTypes[327]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20853,7 +21314,7 @@ func (x *ProviderField) String() string {
 func (*ProviderField) ProtoMessage() {}
 
 func (x *ProviderField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[320]
+	mi := &file_silo_v1_ui_proto_msgTypes[327]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20866,7 +21327,7 @@ func (x *ProviderField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderField.ProtoReflect.Descriptor instead.
 func (*ProviderField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{320}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{327}
 }
 
 func (x *ProviderField) GetKey() string {
@@ -20916,7 +21377,7 @@ type SetModelsRequest struct {
 
 func (x *SetModelsRequest) Reset() {
 	*x = SetModelsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[321]
+	mi := &file_silo_v1_ui_proto_msgTypes[328]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20928,7 +21389,7 @@ func (x *SetModelsRequest) String() string {
 func (*SetModelsRequest) ProtoMessage() {}
 
 func (x *SetModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[321]
+	mi := &file_silo_v1_ui_proto_msgTypes[328]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20941,7 +21402,7 @@ func (x *SetModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetModelsRequest.ProtoReflect.Descriptor instead.
 func (*SetModelsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{321}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{328}
 }
 
 func (x *SetModelsRequest) GetModels() []string {
@@ -20970,7 +21431,7 @@ type ListProviderModelsRequest struct {
 
 func (x *ListProviderModelsRequest) Reset() {
 	*x = ListProviderModelsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[322]
+	mi := &file_silo_v1_ui_proto_msgTypes[329]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20982,7 +21443,7 @@ func (x *ListProviderModelsRequest) String() string {
 func (*ListProviderModelsRequest) ProtoMessage() {}
 
 func (x *ListProviderModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[322]
+	mi := &file_silo_v1_ui_proto_msgTypes[329]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20995,7 +21456,7 @@ func (x *ListProviderModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProviderModelsRequest.ProtoReflect.Descriptor instead.
 func (*ListProviderModelsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{322}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{329}
 }
 
 func (x *ListProviderModelsRequest) GetProvider() string {
@@ -21031,7 +21492,7 @@ type ProviderModel struct {
 
 func (x *ProviderModel) Reset() {
 	*x = ProviderModel{}
-	mi := &file_silo_v1_ui_proto_msgTypes[323]
+	mi := &file_silo_v1_ui_proto_msgTypes[330]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21043,7 +21504,7 @@ func (x *ProviderModel) String() string {
 func (*ProviderModel) ProtoMessage() {}
 
 func (x *ProviderModel) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[323]
+	mi := &file_silo_v1_ui_proto_msgTypes[330]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21056,7 +21517,7 @@ func (x *ProviderModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderModel.ProtoReflect.Descriptor instead.
 func (*ProviderModel) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{323}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{330}
 }
 
 func (x *ProviderModel) GetId() string {
@@ -21131,7 +21592,7 @@ type ListProviderModelsResponse struct {
 
 func (x *ListProviderModelsResponse) Reset() {
 	*x = ListProviderModelsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[324]
+	mi := &file_silo_v1_ui_proto_msgTypes[331]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21143,7 +21604,7 @@ func (x *ListProviderModelsResponse) String() string {
 func (*ListProviderModelsResponse) ProtoMessage() {}
 
 func (x *ListProviderModelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[324]
+	mi := &file_silo_v1_ui_proto_msgTypes[331]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21156,7 +21617,7 @@ func (x *ListProviderModelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProviderModelsResponse.ProtoReflect.Descriptor instead.
 func (*ListProviderModelsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{324}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{331}
 }
 
 func (x *ListProviderModelsResponse) GetModels() []*ProviderModel {
@@ -21175,7 +21636,7 @@ type GetProviderAccountRequest struct {
 
 func (x *GetProviderAccountRequest) Reset() {
 	*x = GetProviderAccountRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[325]
+	mi := &file_silo_v1_ui_proto_msgTypes[332]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21187,7 +21648,7 @@ func (x *GetProviderAccountRequest) String() string {
 func (*GetProviderAccountRequest) ProtoMessage() {}
 
 func (x *GetProviderAccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[325]
+	mi := &file_silo_v1_ui_proto_msgTypes[332]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21200,7 +21661,7 @@ func (x *GetProviderAccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProviderAccountRequest.ProtoReflect.Descriptor instead.
 func (*GetProviderAccountRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{325}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{332}
 }
 
 func (x *GetProviderAccountRequest) GetProvider() string {
@@ -21231,7 +21692,7 @@ type ProviderAccount struct {
 
 func (x *ProviderAccount) Reset() {
 	*x = ProviderAccount{}
-	mi := &file_silo_v1_ui_proto_msgTypes[326]
+	mi := &file_silo_v1_ui_proto_msgTypes[333]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21243,7 +21704,7 @@ func (x *ProviderAccount) String() string {
 func (*ProviderAccount) ProtoMessage() {}
 
 func (x *ProviderAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[326]
+	mi := &file_silo_v1_ui_proto_msgTypes[333]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21256,7 +21717,7 @@ func (x *ProviderAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderAccount.ProtoReflect.Descriptor instead.
 func (*ProviderAccount) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{326}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{333}
 }
 
 func (x *ProviderAccount) GetSignedIn() bool {
@@ -21319,7 +21780,7 @@ type ProviderSignInMethod struct {
 
 func (x *ProviderSignInMethod) Reset() {
 	*x = ProviderSignInMethod{}
-	mi := &file_silo_v1_ui_proto_msgTypes[327]
+	mi := &file_silo_v1_ui_proto_msgTypes[334]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21331,7 +21792,7 @@ func (x *ProviderSignInMethod) String() string {
 func (*ProviderSignInMethod) ProtoMessage() {}
 
 func (x *ProviderSignInMethod) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[327]
+	mi := &file_silo_v1_ui_proto_msgTypes[334]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21344,7 +21805,7 @@ func (x *ProviderSignInMethod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderSignInMethod.ProtoReflect.Descriptor instead.
 func (*ProviderSignInMethod) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{327}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{334}
 }
 
 func (x *ProviderSignInMethod) GetId() string {
@@ -21381,7 +21842,7 @@ type BeginProviderSignInRequest struct {
 
 func (x *BeginProviderSignInRequest) Reset() {
 	*x = BeginProviderSignInRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[328]
+	mi := &file_silo_v1_ui_proto_msgTypes[335]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21393,7 +21854,7 @@ func (x *BeginProviderSignInRequest) String() string {
 func (*BeginProviderSignInRequest) ProtoMessage() {}
 
 func (x *BeginProviderSignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[328]
+	mi := &file_silo_v1_ui_proto_msgTypes[335]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21406,7 +21867,7 @@ func (x *BeginProviderSignInRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginProviderSignInRequest.ProtoReflect.Descriptor instead.
 func (*BeginProviderSignInRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{328}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{335}
 }
 
 func (x *BeginProviderSignInRequest) GetProvider() string {
@@ -21436,7 +21897,7 @@ type BeginProviderSignInResponse struct {
 
 func (x *BeginProviderSignInResponse) Reset() {
 	*x = BeginProviderSignInResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[329]
+	mi := &file_silo_v1_ui_proto_msgTypes[336]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21448,7 +21909,7 @@ func (x *BeginProviderSignInResponse) String() string {
 func (*BeginProviderSignInResponse) ProtoMessage() {}
 
 func (x *BeginProviderSignInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[329]
+	mi := &file_silo_v1_ui_proto_msgTypes[336]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21461,7 +21922,7 @@ func (x *BeginProviderSignInResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginProviderSignInResponse.ProtoReflect.Descriptor instead.
 func (*BeginProviderSignInResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{329}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{336}
 }
 
 func (x *BeginProviderSignInResponse) GetUrl() string {
@@ -21488,7 +21949,7 @@ type FinishProviderSignInRequest struct {
 
 func (x *FinishProviderSignInRequest) Reset() {
 	*x = FinishProviderSignInRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[330]
+	mi := &file_silo_v1_ui_proto_msgTypes[337]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21500,7 +21961,7 @@ func (x *FinishProviderSignInRequest) String() string {
 func (*FinishProviderSignInRequest) ProtoMessage() {}
 
 func (x *FinishProviderSignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[330]
+	mi := &file_silo_v1_ui_proto_msgTypes[337]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21513,7 +21974,7 @@ func (x *FinishProviderSignInRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishProviderSignInRequest.ProtoReflect.Descriptor instead.
 func (*FinishProviderSignInRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{330}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{337}
 }
 
 func (x *FinishProviderSignInRequest) GetProvider() string {
@@ -21539,7 +22000,7 @@ type SignOutProviderRequest struct {
 
 func (x *SignOutProviderRequest) Reset() {
 	*x = SignOutProviderRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[331]
+	mi := &file_silo_v1_ui_proto_msgTypes[338]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21551,7 +22012,7 @@ func (x *SignOutProviderRequest) String() string {
 func (*SignOutProviderRequest) ProtoMessage() {}
 
 func (x *SignOutProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[331]
+	mi := &file_silo_v1_ui_proto_msgTypes[338]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21564,7 +22025,7 @@ func (x *SignOutProviderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignOutProviderRequest.ProtoReflect.Descriptor instead.
 func (*SignOutProviderRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{331}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{338}
 }
 
 func (x *SignOutProviderRequest) GetProvider() string {
@@ -21583,7 +22044,7 @@ type GetProviderProgramRequest struct {
 
 func (x *GetProviderProgramRequest) Reset() {
 	*x = GetProviderProgramRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[332]
+	mi := &file_silo_v1_ui_proto_msgTypes[339]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21595,7 +22056,7 @@ func (x *GetProviderProgramRequest) String() string {
 func (*GetProviderProgramRequest) ProtoMessage() {}
 
 func (x *GetProviderProgramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[332]
+	mi := &file_silo_v1_ui_proto_msgTypes[339]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21608,7 +22069,7 @@ func (x *GetProviderProgramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProviderProgramRequest.ProtoReflect.Descriptor instead.
 func (*GetProviderProgramRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{332}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{339}
 }
 
 func (x *GetProviderProgramRequest) GetProvider() string {
@@ -21629,7 +22090,7 @@ type InstallProviderProgramRequest struct {
 
 func (x *InstallProviderProgramRequest) Reset() {
 	*x = InstallProviderProgramRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[333]
+	mi := &file_silo_v1_ui_proto_msgTypes[340]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21641,7 +22102,7 @@ func (x *InstallProviderProgramRequest) String() string {
 func (*InstallProviderProgramRequest) ProtoMessage() {}
 
 func (x *InstallProviderProgramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[333]
+	mi := &file_silo_v1_ui_proto_msgTypes[340]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21654,7 +22115,7 @@ func (x *InstallProviderProgramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallProviderProgramRequest.ProtoReflect.Descriptor instead.
 func (*InstallProviderProgramRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{333}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{340}
 }
 
 func (x *InstallProviderProgramRequest) GetProvider() string {
@@ -21694,7 +22155,7 @@ type ProviderProgram struct {
 
 func (x *ProviderProgram) Reset() {
 	*x = ProviderProgram{}
-	mi := &file_silo_v1_ui_proto_msgTypes[334]
+	mi := &file_silo_v1_ui_proto_msgTypes[341]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21706,7 +22167,7 @@ func (x *ProviderProgram) String() string {
 func (*ProviderProgram) ProtoMessage() {}
 
 func (x *ProviderProgram) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[334]
+	mi := &file_silo_v1_ui_proto_msgTypes[341]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21719,7 +22180,7 @@ func (x *ProviderProgram) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderProgram.ProtoReflect.Descriptor instead.
 func (*ProviderProgram) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{334}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{341}
 }
 
 func (x *ProviderProgram) GetName() string {
@@ -21813,7 +22274,7 @@ type ConnectorVar struct {
 
 func (x *ConnectorVar) Reset() {
 	*x = ConnectorVar{}
-	mi := &file_silo_v1_ui_proto_msgTypes[335]
+	mi := &file_silo_v1_ui_proto_msgTypes[342]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21825,7 +22286,7 @@ func (x *ConnectorVar) String() string {
 func (*ConnectorVar) ProtoMessage() {}
 
 func (x *ConnectorVar) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[335]
+	mi := &file_silo_v1_ui_proto_msgTypes[342]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21838,7 +22299,7 @@ func (x *ConnectorVar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectorVar.ProtoReflect.Descriptor instead.
 func (*ConnectorVar) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{335}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{342}
 }
 
 func (x *ConnectorVar) GetName() string {
@@ -21878,7 +22339,7 @@ type SetConnectorVarsRequest struct {
 
 func (x *SetConnectorVarsRequest) Reset() {
 	*x = SetConnectorVarsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[336]
+	mi := &file_silo_v1_ui_proto_msgTypes[343]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21890,7 +22351,7 @@ func (x *SetConnectorVarsRequest) String() string {
 func (*SetConnectorVarsRequest) ProtoMessage() {}
 
 func (x *SetConnectorVarsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[336]
+	mi := &file_silo_v1_ui_proto_msgTypes[343]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21903,7 +22364,7 @@ func (x *SetConnectorVarsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetConnectorVarsRequest.ProtoReflect.Descriptor instead.
 func (*SetConnectorVarsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{336}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{343}
 }
 
 func (x *SetConnectorVarsRequest) GetConnectorVars() []*ConnectorVar {
@@ -21928,7 +22389,7 @@ type AutoenableConnectors struct {
 
 func (x *AutoenableConnectors) Reset() {
 	*x = AutoenableConnectors{}
-	mi := &file_silo_v1_ui_proto_msgTypes[337]
+	mi := &file_silo_v1_ui_proto_msgTypes[344]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21940,7 +22401,7 @@ func (x *AutoenableConnectors) String() string {
 func (*AutoenableConnectors) ProtoMessage() {}
 
 func (x *AutoenableConnectors) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[337]
+	mi := &file_silo_v1_ui_proto_msgTypes[344]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21953,7 +22414,7 @@ func (x *AutoenableConnectors) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutoenableConnectors.ProtoReflect.Descriptor instead.
 func (*AutoenableConnectors) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{337}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{344}
 }
 
 func (x *AutoenableConnectors) GetIdentifiers() []string {
@@ -21986,7 +22447,7 @@ type SetAutoenableConnectorsRequest struct {
 
 func (x *SetAutoenableConnectorsRequest) Reset() {
 	*x = SetAutoenableConnectorsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[338]
+	mi := &file_silo_v1_ui_proto_msgTypes[345]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21998,7 +22459,7 @@ func (x *SetAutoenableConnectorsRequest) String() string {
 func (*SetAutoenableConnectorsRequest) ProtoMessage() {}
 
 func (x *SetAutoenableConnectorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[338]
+	mi := &file_silo_v1_ui_proto_msgTypes[345]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22011,7 +22472,7 @@ func (x *SetAutoenableConnectorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAutoenableConnectorsRequest.ProtoReflect.Descriptor instead.
 func (*SetAutoenableConnectorsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{338}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{345}
 }
 
 func (x *SetAutoenableConnectorsRequest) GetIdentifiers() []string {
@@ -22033,7 +22494,7 @@ type CaddyDNSProvider struct {
 
 func (x *CaddyDNSProvider) Reset() {
 	*x = CaddyDNSProvider{}
-	mi := &file_silo_v1_ui_proto_msgTypes[339]
+	mi := &file_silo_v1_ui_proto_msgTypes[346]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22045,7 +22506,7 @@ func (x *CaddyDNSProvider) String() string {
 func (*CaddyDNSProvider) ProtoMessage() {}
 
 func (x *CaddyDNSProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[339]
+	mi := &file_silo_v1_ui_proto_msgTypes[346]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22058,7 +22519,7 @@ func (x *CaddyDNSProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaddyDNSProvider.ProtoReflect.Descriptor instead.
 func (*CaddyDNSProvider) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{339}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{346}
 }
 
 func (x *CaddyDNSProvider) GetId() string {
@@ -22101,7 +22562,7 @@ type SearchEngine struct {
 
 func (x *SearchEngine) Reset() {
 	*x = SearchEngine{}
-	mi := &file_silo_v1_ui_proto_msgTypes[340]
+	mi := &file_silo_v1_ui_proto_msgTypes[347]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22113,7 +22574,7 @@ func (x *SearchEngine) String() string {
 func (*SearchEngine) ProtoMessage() {}
 
 func (x *SearchEngine) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[340]
+	mi := &file_silo_v1_ui_proto_msgTypes[347]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22126,7 +22587,7 @@ func (x *SearchEngine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchEngine.ProtoReflect.Descriptor instead.
 func (*SearchEngine) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{340}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{347}
 }
 
 func (x *SearchEngine) GetId() string {
@@ -22171,7 +22632,7 @@ type SearchEngineField struct {
 
 func (x *SearchEngineField) Reset() {
 	*x = SearchEngineField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[341]
+	mi := &file_silo_v1_ui_proto_msgTypes[348]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22183,7 +22644,7 @@ func (x *SearchEngineField) String() string {
 func (*SearchEngineField) ProtoMessage() {}
 
 func (x *SearchEngineField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[341]
+	mi := &file_silo_v1_ui_proto_msgTypes[348]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22196,7 +22657,7 @@ func (x *SearchEngineField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchEngineField.ProtoReflect.Descriptor instead.
 func (*SearchEngineField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{341}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{348}
 }
 
 func (x *SearchEngineField) GetKey() string {
@@ -22249,7 +22710,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[342]
+	mi := &file_silo_v1_ui_proto_msgTypes[349]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22261,7 +22722,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[342]
+	mi := &file_silo_v1_ui_proto_msgTypes[349]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22274,7 +22735,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{342}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{349}
 }
 
 type PutSettingsRequest struct {
@@ -22287,7 +22748,7 @@ type PutSettingsRequest struct {
 
 func (x *PutSettingsRequest) Reset() {
 	*x = PutSettingsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[343]
+	mi := &file_silo_v1_ui_proto_msgTypes[350]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22299,7 +22760,7 @@ func (x *PutSettingsRequest) String() string {
 func (*PutSettingsRequest) ProtoMessage() {}
 
 func (x *PutSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[343]
+	mi := &file_silo_v1_ui_proto_msgTypes[350]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22312,7 +22773,7 @@ func (x *PutSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutSettingsRequest.ProtoReflect.Descriptor instead.
 func (*PutSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{343}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{350}
 }
 
 func (x *PutSettingsRequest) GetFields() map[string]string {
@@ -22375,7 +22836,7 @@ type AuditEvent struct {
 
 func (x *AuditEvent) Reset() {
 	*x = AuditEvent{}
-	mi := &file_silo_v1_ui_proto_msgTypes[344]
+	mi := &file_silo_v1_ui_proto_msgTypes[351]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22387,7 +22848,7 @@ func (x *AuditEvent) String() string {
 func (*AuditEvent) ProtoMessage() {}
 
 func (x *AuditEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[344]
+	mi := &file_silo_v1_ui_proto_msgTypes[351]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22400,7 +22861,7 @@ func (x *AuditEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEvent.ProtoReflect.Descriptor instead.
 func (*AuditEvent) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{344}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{351}
 }
 
 func (x *AuditEvent) GetId() string {
@@ -22580,7 +23041,7 @@ type ListAuditEventsRequest struct {
 
 func (x *ListAuditEventsRequest) Reset() {
 	*x = ListAuditEventsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[345]
+	mi := &file_silo_v1_ui_proto_msgTypes[352]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22592,7 +23053,7 @@ func (x *ListAuditEventsRequest) String() string {
 func (*ListAuditEventsRequest) ProtoMessage() {}
 
 func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[345]
+	mi := &file_silo_v1_ui_proto_msgTypes[352]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22605,7 +23066,7 @@ func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{345}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{352}
 }
 
 func (x *ListAuditEventsRequest) GetBotId() string {
@@ -22683,7 +23144,7 @@ type ListAuditEventsResponse struct {
 
 func (x *ListAuditEventsResponse) Reset() {
 	*x = ListAuditEventsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[346]
+	mi := &file_silo_v1_ui_proto_msgTypes[353]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22695,7 +23156,7 @@ func (x *ListAuditEventsResponse) String() string {
 func (*ListAuditEventsResponse) ProtoMessage() {}
 
 func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[346]
+	mi := &file_silo_v1_ui_proto_msgTypes[353]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22708,7 +23169,7 @@ func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditEventsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{346}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{353}
 }
 
 func (x *ListAuditEventsResponse) GetEvents() []*AuditEvent {
@@ -22742,7 +23203,7 @@ type AuditSummaryRequest struct {
 
 func (x *AuditSummaryRequest) Reset() {
 	*x = AuditSummaryRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[347]
+	mi := &file_silo_v1_ui_proto_msgTypes[354]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22754,7 +23215,7 @@ func (x *AuditSummaryRequest) String() string {
 func (*AuditSummaryRequest) ProtoMessage() {}
 
 func (x *AuditSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[347]
+	mi := &file_silo_v1_ui_proto_msgTypes[354]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22767,7 +23228,7 @@ func (x *AuditSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditSummaryRequest.ProtoReflect.Descriptor instead.
 func (*AuditSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{347}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{354}
 }
 
 func (x *AuditSummaryRequest) GetBotId() string {
@@ -22797,7 +23258,7 @@ type AuditSummaryResponse struct {
 
 func (x *AuditSummaryResponse) Reset() {
 	*x = AuditSummaryResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[348]
+	mi := &file_silo_v1_ui_proto_msgTypes[355]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22809,7 +23270,7 @@ func (x *AuditSummaryResponse) String() string {
 func (*AuditSummaryResponse) ProtoMessage() {}
 
 func (x *AuditSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[348]
+	mi := &file_silo_v1_ui_proto_msgTypes[355]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22822,7 +23283,7 @@ func (x *AuditSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditSummaryResponse.ProtoReflect.Descriptor instead.
 func (*AuditSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{348}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{355}
 }
 
 func (x *AuditSummaryResponse) GetTotal() int32 {
@@ -22890,7 +23351,7 @@ type MarkAuditReadRequest struct {
 
 func (x *MarkAuditReadRequest) Reset() {
 	*x = MarkAuditReadRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[349]
+	mi := &file_silo_v1_ui_proto_msgTypes[356]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22902,7 +23363,7 @@ func (x *MarkAuditReadRequest) String() string {
 func (*MarkAuditReadRequest) ProtoMessage() {}
 
 func (x *MarkAuditReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[349]
+	mi := &file_silo_v1_ui_proto_msgTypes[356]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22915,7 +23376,7 @@ func (x *MarkAuditReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAuditReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkAuditReadRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{349}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{356}
 }
 
 func (x *MarkAuditReadRequest) GetBotId() string {
@@ -22944,7 +23405,7 @@ type TrafficRow struct {
 
 func (x *TrafficRow) Reset() {
 	*x = TrafficRow{}
-	mi := &file_silo_v1_ui_proto_msgTypes[350]
+	mi := &file_silo_v1_ui_proto_msgTypes[357]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22956,7 +23417,7 @@ func (x *TrafficRow) String() string {
 func (*TrafficRow) ProtoMessage() {}
 
 func (x *TrafficRow) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[350]
+	mi := &file_silo_v1_ui_proto_msgTypes[357]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22969,7 +23430,7 @@ func (x *TrafficRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrafficRow.ProtoReflect.Descriptor instead.
 func (*TrafficRow) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{350}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{357}
 }
 
 func (x *TrafficRow) GetBotId() string {
@@ -23047,7 +23508,7 @@ type ListTrafficRequest struct {
 
 func (x *ListTrafficRequest) Reset() {
 	*x = ListTrafficRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[351]
+	mi := &file_silo_v1_ui_proto_msgTypes[358]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23059,7 +23520,7 @@ func (x *ListTrafficRequest) String() string {
 func (*ListTrafficRequest) ProtoMessage() {}
 
 func (x *ListTrafficRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[351]
+	mi := &file_silo_v1_ui_proto_msgTypes[358]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23072,7 +23533,7 @@ func (x *ListTrafficRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrafficRequest.ProtoReflect.Descriptor instead.
 func (*ListTrafficRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{351}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{358}
 }
 
 func (x *ListTrafficRequest) GetBotId() string {
@@ -23105,7 +23566,7 @@ type ListTrafficResponse struct {
 
 func (x *ListTrafficResponse) Reset() {
 	*x = ListTrafficResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[352]
+	mi := &file_silo_v1_ui_proto_msgTypes[359]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23117,7 +23578,7 @@ func (x *ListTrafficResponse) String() string {
 func (*ListTrafficResponse) ProtoMessage() {}
 
 func (x *ListTrafficResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[352]
+	mi := &file_silo_v1_ui_proto_msgTypes[359]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23130,7 +23591,7 @@ func (x *ListTrafficResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrafficResponse.ProtoReflect.Descriptor instead.
 func (*ListTrafficResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{352}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{359}
 }
 
 func (x *ListTrafficResponse) GetRows() []*TrafficRow {
@@ -23155,7 +23616,7 @@ type HostPattern struct {
 
 func (x *HostPattern) Reset() {
 	*x = HostPattern{}
-	mi := &file_silo_v1_ui_proto_msgTypes[353]
+	mi := &file_silo_v1_ui_proto_msgTypes[360]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23167,7 +23628,7 @@ func (x *HostPattern) String() string {
 func (*HostPattern) ProtoMessage() {}
 
 func (x *HostPattern) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[353]
+	mi := &file_silo_v1_ui_proto_msgTypes[360]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23180,7 +23641,7 @@ func (x *HostPattern) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostPattern.ProtoReflect.Descriptor instead.
 func (*HostPattern) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{353}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{360}
 }
 
 func (x *HostPattern) GetKind() string {
@@ -23217,7 +23678,7 @@ type BotNetwork struct {
 
 func (x *BotNetwork) Reset() {
 	*x = BotNetwork{}
-	mi := &file_silo_v1_ui_proto_msgTypes[354]
+	mi := &file_silo_v1_ui_proto_msgTypes[361]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23229,7 +23690,7 @@ func (x *BotNetwork) String() string {
 func (*BotNetwork) ProtoMessage() {}
 
 func (x *BotNetwork) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[354]
+	mi := &file_silo_v1_ui_proto_msgTypes[361]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23242,7 +23703,7 @@ func (x *BotNetwork) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotNetwork.ProtoReflect.Descriptor instead.
 func (*BotNetwork) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{354}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{361}
 }
 
 func (x *BotNetwork) GetPatterns() []*HostPattern {
@@ -23275,7 +23736,7 @@ type GetBotNetworkRequest struct {
 
 func (x *GetBotNetworkRequest) Reset() {
 	*x = GetBotNetworkRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[355]
+	mi := &file_silo_v1_ui_proto_msgTypes[362]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23287,7 +23748,7 @@ func (x *GetBotNetworkRequest) String() string {
 func (*GetBotNetworkRequest) ProtoMessage() {}
 
 func (x *GetBotNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[355]
+	mi := &file_silo_v1_ui_proto_msgTypes[362]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23300,7 +23761,7 @@ func (x *GetBotNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBotNetworkRequest.ProtoReflect.Descriptor instead.
 func (*GetBotNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{355}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{362}
 }
 
 func (x *GetBotNetworkRequest) GetBotId() string {
@@ -23322,7 +23783,7 @@ type AddHostPatternRequest struct {
 
 func (x *AddHostPatternRequest) Reset() {
 	*x = AddHostPatternRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[356]
+	mi := &file_silo_v1_ui_proto_msgTypes[363]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23334,7 +23795,7 @@ func (x *AddHostPatternRequest) String() string {
 func (*AddHostPatternRequest) ProtoMessage() {}
 
 func (x *AddHostPatternRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[356]
+	mi := &file_silo_v1_ui_proto_msgTypes[363]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23347,7 +23808,7 @@ func (x *AddHostPatternRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddHostPatternRequest.ProtoReflect.Descriptor instead.
 func (*AddHostPatternRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{356}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{363}
 }
 
 func (x *AddHostPatternRequest) GetBotId() string {
@@ -23382,7 +23843,7 @@ type RemoveHostPatternRequest struct {
 
 func (x *RemoveHostPatternRequest) Reset() {
 	*x = RemoveHostPatternRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[357]
+	mi := &file_silo_v1_ui_proto_msgTypes[364]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23394,7 +23855,7 @@ func (x *RemoveHostPatternRequest) String() string {
 func (*RemoveHostPatternRequest) ProtoMessage() {}
 
 func (x *RemoveHostPatternRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[357]
+	mi := &file_silo_v1_ui_proto_msgTypes[364]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23407,7 +23868,7 @@ func (x *RemoveHostPatternRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveHostPatternRequest.ProtoReflect.Descriptor instead.
 func (*RemoveHostPatternRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{357}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{364}
 }
 
 func (x *RemoveHostPatternRequest) GetBotId() string {
@@ -23441,7 +23902,7 @@ type SetOtherProtocolsRequest struct {
 
 func (x *SetOtherProtocolsRequest) Reset() {
 	*x = SetOtherProtocolsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[358]
+	mi := &file_silo_v1_ui_proto_msgTypes[365]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23453,7 +23914,7 @@ func (x *SetOtherProtocolsRequest) String() string {
 func (*SetOtherProtocolsRequest) ProtoMessage() {}
 
 func (x *SetOtherProtocolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[358]
+	mi := &file_silo_v1_ui_proto_msgTypes[365]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23466,7 +23927,7 @@ func (x *SetOtherProtocolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetOtherProtocolsRequest.ProtoReflect.Descriptor instead.
 func (*SetOtherProtocolsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{358}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{365}
 }
 
 func (x *SetOtherProtocolsRequest) GetBotId() string {
@@ -23498,7 +23959,7 @@ type FeedStatus struct {
 
 func (x *FeedStatus) Reset() {
 	*x = FeedStatus{}
-	mi := &file_silo_v1_ui_proto_msgTypes[359]
+	mi := &file_silo_v1_ui_proto_msgTypes[366]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23510,7 +23971,7 @@ func (x *FeedStatus) String() string {
 func (*FeedStatus) ProtoMessage() {}
 
 func (x *FeedStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[359]
+	mi := &file_silo_v1_ui_proto_msgTypes[366]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23523,7 +23984,7 @@ func (x *FeedStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedStatus.ProtoReflect.Descriptor instead.
 func (*FeedStatus) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{359}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{366}
 }
 
 func (x *FeedStatus) GetId() string {
@@ -23582,7 +24043,7 @@ type EgressStatus struct {
 
 func (x *EgressStatus) Reset() {
 	*x = EgressStatus{}
-	mi := &file_silo_v1_ui_proto_msgTypes[360]
+	mi := &file_silo_v1_ui_proto_msgTypes[367]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23594,7 +24055,7 @@ func (x *EgressStatus) String() string {
 func (*EgressStatus) ProtoMessage() {}
 
 func (x *EgressStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[360]
+	mi := &file_silo_v1_ui_proto_msgTypes[367]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23607,7 +24068,7 @@ func (x *EgressStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressStatus.ProtoReflect.Descriptor instead.
 func (*EgressStatus) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{360}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{367}
 }
 
 func (x *EgressStatus) GetEnabled() bool {
@@ -23674,7 +24135,7 @@ type GetEgressStatusRequest struct {
 
 func (x *GetEgressStatusRequest) Reset() {
 	*x = GetEgressStatusRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[361]
+	mi := &file_silo_v1_ui_proto_msgTypes[368]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23686,7 +24147,7 @@ func (x *GetEgressStatusRequest) String() string {
 func (*GetEgressStatusRequest) ProtoMessage() {}
 
 func (x *GetEgressStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[361]
+	mi := &file_silo_v1_ui_proto_msgTypes[368]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23699,7 +24160,7 @@ func (x *GetEgressStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEgressStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetEgressStatusRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{361}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{368}
 }
 
 type RotateEgressCARequest struct {
@@ -23710,7 +24171,7 @@ type RotateEgressCARequest struct {
 
 func (x *RotateEgressCARequest) Reset() {
 	*x = RotateEgressCARequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[362]
+	mi := &file_silo_v1_ui_proto_msgTypes[369]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23722,7 +24183,7 @@ func (x *RotateEgressCARequest) String() string {
 func (*RotateEgressCARequest) ProtoMessage() {}
 
 func (x *RotateEgressCARequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[362]
+	mi := &file_silo_v1_ui_proto_msgTypes[369]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23735,7 +24196,7 @@ func (x *RotateEgressCARequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateEgressCARequest.ProtoReflect.Descriptor instead.
 func (*RotateEgressCARequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{362}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{369}
 }
 
 type LLMLog struct {
@@ -23759,7 +24220,7 @@ type LLMLog struct {
 
 func (x *LLMLog) Reset() {
 	*x = LLMLog{}
-	mi := &file_silo_v1_ui_proto_msgTypes[363]
+	mi := &file_silo_v1_ui_proto_msgTypes[370]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23771,7 +24232,7 @@ func (x *LLMLog) String() string {
 func (*LLMLog) ProtoMessage() {}
 
 func (x *LLMLog) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[363]
+	mi := &file_silo_v1_ui_proto_msgTypes[370]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23784,7 +24245,7 @@ func (x *LLMLog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LLMLog.ProtoReflect.Descriptor instead.
 func (*LLMLog) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{363}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{370}
 }
 
 func (x *LLMLog) GetId() string {
@@ -23881,7 +24342,7 @@ type ListLLMLogsRequest struct {
 
 func (x *ListLLMLogsRequest) Reset() {
 	*x = ListLLMLogsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[364]
+	mi := &file_silo_v1_ui_proto_msgTypes[371]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23893,7 +24354,7 @@ func (x *ListLLMLogsRequest) String() string {
 func (*ListLLMLogsRequest) ProtoMessage() {}
 
 func (x *ListLLMLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[364]
+	mi := &file_silo_v1_ui_proto_msgTypes[371]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23906,7 +24367,7 @@ func (x *ListLLMLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLLMLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListLLMLogsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{364}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{371}
 }
 
 func (x *ListLLMLogsRequest) GetBotId() string {
@@ -23927,7 +24388,7 @@ type ListLLMLogsResponse struct {
 
 func (x *ListLLMLogsResponse) Reset() {
 	*x = ListLLMLogsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[365]
+	mi := &file_silo_v1_ui_proto_msgTypes[372]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23939,7 +24400,7 @@ func (x *ListLLMLogsResponse) String() string {
 func (*ListLLMLogsResponse) ProtoMessage() {}
 
 func (x *ListLLMLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[365]
+	mi := &file_silo_v1_ui_proto_msgTypes[372]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23952,7 +24413,7 @@ func (x *ListLLMLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLLMLogsResponse.ProtoReflect.Descriptor instead.
 func (*ListLLMLogsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{365}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{372}
 }
 
 func (x *ListLLMLogsResponse) GetLogs() []*LLMLog {
@@ -23978,7 +24439,7 @@ type HeaderKey struct {
 
 func (x *HeaderKey) Reset() {
 	*x = HeaderKey{}
-	mi := &file_silo_v1_ui_proto_msgTypes[366]
+	mi := &file_silo_v1_ui_proto_msgTypes[373]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23990,7 +24451,7 @@ func (x *HeaderKey) String() string {
 func (*HeaderKey) ProtoMessage() {}
 
 func (x *HeaderKey) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[366]
+	mi := &file_silo_v1_ui_proto_msgTypes[373]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24003,7 +24464,7 @@ func (x *HeaderKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeaderKey.ProtoReflect.Descriptor instead.
 func (*HeaderKey) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{366}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{373}
 }
 
 func (x *HeaderKey) GetName() string {
@@ -24024,7 +24485,7 @@ type EnvKey struct {
 
 func (x *EnvKey) Reset() {
 	*x = EnvKey{}
-	mi := &file_silo_v1_ui_proto_msgTypes[367]
+	mi := &file_silo_v1_ui_proto_msgTypes[374]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24036,7 +24497,7 @@ func (x *EnvKey) String() string {
 func (*EnvKey) ProtoMessage() {}
 
 func (x *EnvKey) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[367]
+	mi := &file_silo_v1_ui_proto_msgTypes[374]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24049,7 +24510,7 @@ func (x *EnvKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvKey.ProtoReflect.Descriptor instead.
 func (*EnvKey) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{367}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{374}
 }
 
 func (x *EnvKey) GetName() string {
@@ -24084,7 +24545,7 @@ type EnvInput struct {
 
 func (x *EnvInput) Reset() {
 	*x = EnvInput{}
-	mi := &file_silo_v1_ui_proto_msgTypes[368]
+	mi := &file_silo_v1_ui_proto_msgTypes[375]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24096,7 +24557,7 @@ func (x *EnvInput) String() string {
 func (*EnvInput) ProtoMessage() {}
 
 func (x *EnvInput) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[368]
+	mi := &file_silo_v1_ui_proto_msgTypes[375]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24109,7 +24570,7 @@ func (x *EnvInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnvInput.ProtoReflect.Descriptor instead.
 func (*EnvInput) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{368}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{375}
 }
 
 func (x *EnvInput) GetName() string {
@@ -24198,7 +24659,7 @@ type Connector struct {
 
 func (x *Connector) Reset() {
 	*x = Connector{}
-	mi := &file_silo_v1_ui_proto_msgTypes[369]
+	mi := &file_silo_v1_ui_proto_msgTypes[376]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24210,7 +24671,7 @@ func (x *Connector) String() string {
 func (*Connector) ProtoMessage() {}
 
 func (x *Connector) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[369]
+	mi := &file_silo_v1_ui_proto_msgTypes[376]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24223,7 +24684,7 @@ func (x *Connector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Connector.ProtoReflect.Descriptor instead.
 func (*Connector) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{369}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{376}
 }
 
 func (x *Connector) GetId() string {
@@ -24507,7 +24968,7 @@ type ListConnectorsRequest struct {
 
 func (x *ListConnectorsRequest) Reset() {
 	*x = ListConnectorsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[370]
+	mi := &file_silo_v1_ui_proto_msgTypes[377]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24519,7 +24980,7 @@ func (x *ListConnectorsRequest) String() string {
 func (*ListConnectorsRequest) ProtoMessage() {}
 
 func (x *ListConnectorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[370]
+	mi := &file_silo_v1_ui_proto_msgTypes[377]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24532,7 +24993,7 @@ func (x *ListConnectorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectorsRequest.ProtoReflect.Descriptor instead.
 func (*ListConnectorsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{370}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{377}
 }
 
 type ListConnectorsResponse struct {
@@ -24544,7 +25005,7 @@ type ListConnectorsResponse struct {
 
 func (x *ListConnectorsResponse) Reset() {
 	*x = ListConnectorsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[371]
+	mi := &file_silo_v1_ui_proto_msgTypes[378]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24556,7 +25017,7 @@ func (x *ListConnectorsResponse) String() string {
 func (*ListConnectorsResponse) ProtoMessage() {}
 
 func (x *ListConnectorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[371]
+	mi := &file_silo_v1_ui_proto_msgTypes[378]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24569,7 +25030,7 @@ func (x *ListConnectorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectorsResponse.ProtoReflect.Descriptor instead.
 func (*ListConnectorsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{371}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{378}
 }
 
 func (x *ListConnectorsResponse) GetConnectors() []*Connector {
@@ -24589,7 +25050,7 @@ type HeaderInput struct {
 
 func (x *HeaderInput) Reset() {
 	*x = HeaderInput{}
-	mi := &file_silo_v1_ui_proto_msgTypes[372]
+	mi := &file_silo_v1_ui_proto_msgTypes[379]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24601,7 +25062,7 @@ func (x *HeaderInput) String() string {
 func (*HeaderInput) ProtoMessage() {}
 
 func (x *HeaderInput) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[372]
+	mi := &file_silo_v1_ui_proto_msgTypes[379]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24614,7 +25075,7 @@ func (x *HeaderInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeaderInput.ProtoReflect.Descriptor instead.
 func (*HeaderInput) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{372}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{379}
 }
 
 func (x *HeaderInput) GetName() string {
@@ -24660,7 +25121,7 @@ type CreateConnectorRequest struct {
 
 func (x *CreateConnectorRequest) Reset() {
 	*x = CreateConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[373]
+	mi := &file_silo_v1_ui_proto_msgTypes[380]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24672,7 +25133,7 @@ func (x *CreateConnectorRequest) String() string {
 func (*CreateConnectorRequest) ProtoMessage() {}
 
 func (x *CreateConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[373]
+	mi := &file_silo_v1_ui_proto_msgTypes[380]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24685,7 +25146,7 @@ func (x *CreateConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConnectorRequest.ProtoReflect.Descriptor instead.
 func (*CreateConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{373}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{380}
 }
 
 func (x *CreateConnectorRequest) GetName() string {
@@ -24862,7 +25323,7 @@ type UpdateConnectorRequest struct {
 
 func (x *UpdateConnectorRequest) Reset() {
 	*x = UpdateConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[374]
+	mi := &file_silo_v1_ui_proto_msgTypes[381]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24874,7 +25335,7 @@ func (x *UpdateConnectorRequest) String() string {
 func (*UpdateConnectorRequest) ProtoMessage() {}
 
 func (x *UpdateConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[374]
+	mi := &file_silo_v1_ui_proto_msgTypes[381]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24887,7 +25348,7 @@ func (x *UpdateConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConnectorRequest.ProtoReflect.Descriptor instead.
 func (*UpdateConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{374}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{381}
 }
 
 func (x *UpdateConnectorRequest) GetId() string {
@@ -25060,7 +25521,7 @@ type DeleteConnectorRequest struct {
 
 func (x *DeleteConnectorRequest) Reset() {
 	*x = DeleteConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[375]
+	mi := &file_silo_v1_ui_proto_msgTypes[382]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25072,7 +25533,7 @@ func (x *DeleteConnectorRequest) String() string {
 func (*DeleteConnectorRequest) ProtoMessage() {}
 
 func (x *DeleteConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[375]
+	mi := &file_silo_v1_ui_proto_msgTypes[382]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25085,7 +25546,7 @@ func (x *DeleteConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConnectorRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{375}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{382}
 }
 
 func (x *DeleteConnectorRequest) GetId() string {
@@ -25103,7 +25564,7 @@ type DeleteConnectorResponse struct {
 
 func (x *DeleteConnectorResponse) Reset() {
 	*x = DeleteConnectorResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[376]
+	mi := &file_silo_v1_ui_proto_msgTypes[383]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25115,7 +25576,7 @@ func (x *DeleteConnectorResponse) String() string {
 func (*DeleteConnectorResponse) ProtoMessage() {}
 
 func (x *DeleteConnectorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[376]
+	mi := &file_silo_v1_ui_proto_msgTypes[383]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25128,7 +25589,7 @@ func (x *DeleteConnectorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConnectorResponse.ProtoReflect.Descriptor instead.
 func (*DeleteConnectorResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{376}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{383}
 }
 
 // BotConnector is a Workspace connection granted to one Bot: the grant's id,
@@ -25150,7 +25611,7 @@ type BotConnector struct {
 
 func (x *BotConnector) Reset() {
 	*x = BotConnector{}
-	mi := &file_silo_v1_ui_proto_msgTypes[377]
+	mi := &file_silo_v1_ui_proto_msgTypes[384]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25162,7 +25623,7 @@ func (x *BotConnector) String() string {
 func (*BotConnector) ProtoMessage() {}
 
 func (x *BotConnector) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[377]
+	mi := &file_silo_v1_ui_proto_msgTypes[384]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25175,7 +25636,7 @@ func (x *BotConnector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotConnector.ProtoReflect.Descriptor instead.
 func (*BotConnector) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{377}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{384}
 }
 
 func (x *BotConnector) GetId() string {
@@ -25243,7 +25704,7 @@ type ListBotConnectorsRequest struct {
 
 func (x *ListBotConnectorsRequest) Reset() {
 	*x = ListBotConnectorsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[378]
+	mi := &file_silo_v1_ui_proto_msgTypes[385]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25255,7 +25716,7 @@ func (x *ListBotConnectorsRequest) String() string {
 func (*ListBotConnectorsRequest) ProtoMessage() {}
 
 func (x *ListBotConnectorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[378]
+	mi := &file_silo_v1_ui_proto_msgTypes[385]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25268,7 +25729,7 @@ func (x *ListBotConnectorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotConnectorsRequest.ProtoReflect.Descriptor instead.
 func (*ListBotConnectorsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{378}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{385}
 }
 
 func (x *ListBotConnectorsRequest) GetBotId() string {
@@ -25287,7 +25748,7 @@ type ListBotConnectorsResponse struct {
 
 func (x *ListBotConnectorsResponse) Reset() {
 	*x = ListBotConnectorsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[379]
+	mi := &file_silo_v1_ui_proto_msgTypes[386]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25299,7 +25760,7 @@ func (x *ListBotConnectorsResponse) String() string {
 func (*ListBotConnectorsResponse) ProtoMessage() {}
 
 func (x *ListBotConnectorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[379]
+	mi := &file_silo_v1_ui_proto_msgTypes[386]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25312,7 +25773,7 @@ func (x *ListBotConnectorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotConnectorsResponse.ProtoReflect.Descriptor instead.
 func (*ListBotConnectorsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{379}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{386}
 }
 
 func (x *ListBotConnectorsResponse) GetConnectors() []*BotConnector {
@@ -25332,7 +25793,7 @@ type AttachConnectorRequest struct {
 
 func (x *AttachConnectorRequest) Reset() {
 	*x = AttachConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[380]
+	mi := &file_silo_v1_ui_proto_msgTypes[387]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25344,7 +25805,7 @@ func (x *AttachConnectorRequest) String() string {
 func (*AttachConnectorRequest) ProtoMessage() {}
 
 func (x *AttachConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[380]
+	mi := &file_silo_v1_ui_proto_msgTypes[387]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25357,7 +25818,7 @@ func (x *AttachConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachConnectorRequest.ProtoReflect.Descriptor instead.
 func (*AttachConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{380}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{387}
 }
 
 func (x *AttachConnectorRequest) GetBotId() string {
@@ -25410,7 +25871,7 @@ type CreateBotConnectorRequest struct {
 
 func (x *CreateBotConnectorRequest) Reset() {
 	*x = CreateBotConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[381]
+	mi := &file_silo_v1_ui_proto_msgTypes[388]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25422,7 +25883,7 @@ func (x *CreateBotConnectorRequest) String() string {
 func (*CreateBotConnectorRequest) ProtoMessage() {}
 
 func (x *CreateBotConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[381]
+	mi := &file_silo_v1_ui_proto_msgTypes[388]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25435,7 +25896,7 @@ func (x *CreateBotConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBotConnectorRequest.ProtoReflect.Descriptor instead.
 func (*CreateBotConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{381}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{388}
 }
 
 func (x *CreateBotConnectorRequest) GetBotId() string {
@@ -25609,7 +26070,7 @@ type DetachConnectorRequest struct {
 
 func (x *DetachConnectorRequest) Reset() {
 	*x = DetachConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[382]
+	mi := &file_silo_v1_ui_proto_msgTypes[389]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25621,7 +26082,7 @@ func (x *DetachConnectorRequest) String() string {
 func (*DetachConnectorRequest) ProtoMessage() {}
 
 func (x *DetachConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[382]
+	mi := &file_silo_v1_ui_proto_msgTypes[389]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25634,7 +26095,7 @@ func (x *DetachConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachConnectorRequest.ProtoReflect.Descriptor instead.
 func (*DetachConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{382}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{389}
 }
 
 func (x *DetachConnectorRequest) GetBotId() string {
@@ -25659,7 +26120,7 @@ type DetachConnectorResponse struct {
 
 func (x *DetachConnectorResponse) Reset() {
 	*x = DetachConnectorResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[383]
+	mi := &file_silo_v1_ui_proto_msgTypes[390]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25671,7 +26132,7 @@ func (x *DetachConnectorResponse) String() string {
 func (*DetachConnectorResponse) ProtoMessage() {}
 
 func (x *DetachConnectorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[383]
+	mi := &file_silo_v1_ui_proto_msgTypes[390]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25684,7 +26145,7 @@ func (x *DetachConnectorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachConnectorResponse.ProtoReflect.Descriptor instead.
 func (*DetachConnectorResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{383}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{390}
 }
 
 type ListSpaceConnectorsRequest struct {
@@ -25696,7 +26157,7 @@ type ListSpaceConnectorsRequest struct {
 
 func (x *ListSpaceConnectorsRequest) Reset() {
 	*x = ListSpaceConnectorsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[384]
+	mi := &file_silo_v1_ui_proto_msgTypes[391]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25708,7 +26169,7 @@ func (x *ListSpaceConnectorsRequest) String() string {
 func (*ListSpaceConnectorsRequest) ProtoMessage() {}
 
 func (x *ListSpaceConnectorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[384]
+	mi := &file_silo_v1_ui_proto_msgTypes[391]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25721,7 +26182,7 @@ func (x *ListSpaceConnectorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSpaceConnectorsRequest.ProtoReflect.Descriptor instead.
 func (*ListSpaceConnectorsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{384}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{391}
 }
 
 func (x *ListSpaceConnectorsRequest) GetSpaceId() string {
@@ -25741,7 +26202,7 @@ type GrantConnectorRequest struct {
 
 func (x *GrantConnectorRequest) Reset() {
 	*x = GrantConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[385]
+	mi := &file_silo_v1_ui_proto_msgTypes[392]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25753,7 +26214,7 @@ func (x *GrantConnectorRequest) String() string {
 func (*GrantConnectorRequest) ProtoMessage() {}
 
 func (x *GrantConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[385]
+	mi := &file_silo_v1_ui_proto_msgTypes[392]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25766,7 +26227,7 @@ func (x *GrantConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantConnectorRequest.ProtoReflect.Descriptor instead.
 func (*GrantConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{385}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{392}
 }
 
 func (x *GrantConnectorRequest) GetBotId() string {
@@ -25793,7 +26254,7 @@ type RevokeConnectorRequest struct {
 
 func (x *RevokeConnectorRequest) Reset() {
 	*x = RevokeConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[386]
+	mi := &file_silo_v1_ui_proto_msgTypes[393]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25805,7 +26266,7 @@ func (x *RevokeConnectorRequest) String() string {
 func (*RevokeConnectorRequest) ProtoMessage() {}
 
 func (x *RevokeConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[386]
+	mi := &file_silo_v1_ui_proto_msgTypes[393]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25818,7 +26279,7 @@ func (x *RevokeConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeConnectorRequest.ProtoReflect.Descriptor instead.
 func (*RevokeConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{386}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{393}
 }
 
 func (x *RevokeConnectorRequest) GetBotId() string {
@@ -25843,7 +26304,7 @@ type RevokeConnectorResponse struct {
 
 func (x *RevokeConnectorResponse) Reset() {
 	*x = RevokeConnectorResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[387]
+	mi := &file_silo_v1_ui_proto_msgTypes[394]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25855,7 +26316,7 @@ func (x *RevokeConnectorResponse) String() string {
 func (*RevokeConnectorResponse) ProtoMessage() {}
 
 func (x *RevokeConnectorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[387]
+	mi := &file_silo_v1_ui_proto_msgTypes[394]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25868,7 +26329,7 @@ func (x *RevokeConnectorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeConnectorResponse.ProtoReflect.Descriptor instead.
 func (*RevokeConnectorResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{387}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{394}
 }
 
 type RefreshBotConnectorRequest struct {
@@ -25881,7 +26342,7 @@ type RefreshBotConnectorRequest struct {
 
 func (x *RefreshBotConnectorRequest) Reset() {
 	*x = RefreshBotConnectorRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[388]
+	mi := &file_silo_v1_ui_proto_msgTypes[395]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25893,7 +26354,7 @@ func (x *RefreshBotConnectorRequest) String() string {
 func (*RefreshBotConnectorRequest) ProtoMessage() {}
 
 func (x *RefreshBotConnectorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[388]
+	mi := &file_silo_v1_ui_proto_msgTypes[395]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25906,7 +26367,7 @@ func (x *RefreshBotConnectorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshBotConnectorRequest.ProtoReflect.Descriptor instead.
 func (*RefreshBotConnectorRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{388}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{395}
 }
 
 func (x *RefreshBotConnectorRequest) GetBotId() string {
@@ -25939,7 +26400,7 @@ type StartConnectorAuthRequest struct {
 
 func (x *StartConnectorAuthRequest) Reset() {
 	*x = StartConnectorAuthRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[389]
+	mi := &file_silo_v1_ui_proto_msgTypes[396]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25951,7 +26412,7 @@ func (x *StartConnectorAuthRequest) String() string {
 func (*StartConnectorAuthRequest) ProtoMessage() {}
 
 func (x *StartConnectorAuthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[389]
+	mi := &file_silo_v1_ui_proto_msgTypes[396]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25964,7 +26425,7 @@ func (x *StartConnectorAuthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartConnectorAuthRequest.ProtoReflect.Descriptor instead.
 func (*StartConnectorAuthRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{389}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{396}
 }
 
 func (x *StartConnectorAuthRequest) GetBotId() string {
@@ -26004,7 +26465,7 @@ type StartConnectorAuthResponse struct {
 
 func (x *StartConnectorAuthResponse) Reset() {
 	*x = StartConnectorAuthResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[390]
+	mi := &file_silo_v1_ui_proto_msgTypes[397]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26016,7 +26477,7 @@ func (x *StartConnectorAuthResponse) String() string {
 func (*StartConnectorAuthResponse) ProtoMessage() {}
 
 func (x *StartConnectorAuthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[390]
+	mi := &file_silo_v1_ui_proto_msgTypes[397]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26029,7 +26490,7 @@ func (x *StartConnectorAuthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartConnectorAuthResponse.ProtoReflect.Descriptor instead.
 func (*StartConnectorAuthResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{390}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{397}
 }
 
 func (x *StartConnectorAuthResponse) GetAuthorizeUrl() string {
@@ -26047,7 +26508,7 @@ type SeedConnectorsRequest struct {
 
 func (x *SeedConnectorsRequest) Reset() {
 	*x = SeedConnectorsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[391]
+	mi := &file_silo_v1_ui_proto_msgTypes[398]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26059,7 +26520,7 @@ func (x *SeedConnectorsRequest) String() string {
 func (*SeedConnectorsRequest) ProtoMessage() {}
 
 func (x *SeedConnectorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[391]
+	mi := &file_silo_v1_ui_proto_msgTypes[398]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26072,7 +26533,7 @@ func (x *SeedConnectorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeedConnectorsRequest.ProtoReflect.Descriptor instead.
 func (*SeedConnectorsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{391}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{398}
 }
 
 type SeedConnectorsResponse struct {
@@ -26083,7 +26544,7 @@ type SeedConnectorsResponse struct {
 
 func (x *SeedConnectorsResponse) Reset() {
 	*x = SeedConnectorsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[392]
+	mi := &file_silo_v1_ui_proto_msgTypes[399]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26095,7 +26556,7 @@ func (x *SeedConnectorsResponse) String() string {
 func (*SeedConnectorsResponse) ProtoMessage() {}
 
 func (x *SeedConnectorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[392]
+	mi := &file_silo_v1_ui_proto_msgTypes[399]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26108,7 +26569,7 @@ func (x *SeedConnectorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeedConnectorsResponse.ProtoReflect.Descriptor instead.
 func (*SeedConnectorsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{392}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{399}
 }
 
 type SeedSkillsRequest struct {
@@ -26119,7 +26580,7 @@ type SeedSkillsRequest struct {
 
 func (x *SeedSkillsRequest) Reset() {
 	*x = SeedSkillsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[393]
+	mi := &file_silo_v1_ui_proto_msgTypes[400]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26131,7 +26592,7 @@ func (x *SeedSkillsRequest) String() string {
 func (*SeedSkillsRequest) ProtoMessage() {}
 
 func (x *SeedSkillsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[393]
+	mi := &file_silo_v1_ui_proto_msgTypes[400]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26144,7 +26605,7 @@ func (x *SeedSkillsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeedSkillsRequest.ProtoReflect.Descriptor instead.
 func (*SeedSkillsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{393}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{400}
 }
 
 type SeedSkillsResponse struct {
@@ -26155,7 +26616,7 @@ type SeedSkillsResponse struct {
 
 func (x *SeedSkillsResponse) Reset() {
 	*x = SeedSkillsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[394]
+	mi := &file_silo_v1_ui_proto_msgTypes[401]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26167,7 +26628,7 @@ func (x *SeedSkillsResponse) String() string {
 func (*SeedSkillsResponse) ProtoMessage() {}
 
 func (x *SeedSkillsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[394]
+	mi := &file_silo_v1_ui_proto_msgTypes[401]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26180,7 +26641,7 @@ func (x *SeedSkillsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeedSkillsResponse.ProtoReflect.Descriptor instead.
 func (*SeedSkillsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{394}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{401}
 }
 
 type Skill struct {
@@ -26204,7 +26665,7 @@ type Skill struct {
 
 func (x *Skill) Reset() {
 	*x = Skill{}
-	mi := &file_silo_v1_ui_proto_msgTypes[395]
+	mi := &file_silo_v1_ui_proto_msgTypes[402]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26216,7 +26677,7 @@ func (x *Skill) String() string {
 func (*Skill) ProtoMessage() {}
 
 func (x *Skill) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[395]
+	mi := &file_silo_v1_ui_proto_msgTypes[402]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26229,7 +26690,7 @@ func (x *Skill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Skill.ProtoReflect.Descriptor instead.
 func (*Skill) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{395}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{402}
 }
 
 func (x *Skill) GetName() string {
@@ -26300,7 +26761,7 @@ type ListSkillsRequest struct {
 
 func (x *ListSkillsRequest) Reset() {
 	*x = ListSkillsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[396]
+	mi := &file_silo_v1_ui_proto_msgTypes[403]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26312,7 +26773,7 @@ func (x *ListSkillsRequest) String() string {
 func (*ListSkillsRequest) ProtoMessage() {}
 
 func (x *ListSkillsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[396]
+	mi := &file_silo_v1_ui_proto_msgTypes[403]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26325,7 +26786,7 @@ func (x *ListSkillsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillsRequest.ProtoReflect.Descriptor instead.
 func (*ListSkillsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{396}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{403}
 }
 
 func (x *ListSkillsRequest) GetScope() string {
@@ -26351,7 +26812,7 @@ type ListSkillsResponse struct {
 
 func (x *ListSkillsResponse) Reset() {
 	*x = ListSkillsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[397]
+	mi := &file_silo_v1_ui_proto_msgTypes[404]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26363,7 +26824,7 @@ func (x *ListSkillsResponse) String() string {
 func (*ListSkillsResponse) ProtoMessage() {}
 
 func (x *ListSkillsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[397]
+	mi := &file_silo_v1_ui_proto_msgTypes[404]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26376,7 +26837,7 @@ func (x *ListSkillsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillsResponse.ProtoReflect.Descriptor instead.
 func (*ListSkillsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{397}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{404}
 }
 
 func (x *ListSkillsResponse) GetSkills() []*Skill {
@@ -26399,7 +26860,7 @@ type InstallSkillRequest struct {
 
 func (x *InstallSkillRequest) Reset() {
 	*x = InstallSkillRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[398]
+	mi := &file_silo_v1_ui_proto_msgTypes[405]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26411,7 +26872,7 @@ func (x *InstallSkillRequest) String() string {
 func (*InstallSkillRequest) ProtoMessage() {}
 
 func (x *InstallSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[398]
+	mi := &file_silo_v1_ui_proto_msgTypes[405]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26424,7 +26885,7 @@ func (x *InstallSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallSkillRequest.ProtoReflect.Descriptor instead.
 func (*InstallSkillRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{398}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{405}
 }
 
 func (x *InstallSkillRequest) GetScope() string {
@@ -26472,7 +26933,7 @@ type InstallSkillResponse struct {
 
 func (x *InstallSkillResponse) Reset() {
 	*x = InstallSkillResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[399]
+	mi := &file_silo_v1_ui_proto_msgTypes[406]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26484,7 +26945,7 @@ func (x *InstallSkillResponse) String() string {
 func (*InstallSkillResponse) ProtoMessage() {}
 
 func (x *InstallSkillResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[399]
+	mi := &file_silo_v1_ui_proto_msgTypes[406]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26497,7 +26958,7 @@ func (x *InstallSkillResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallSkillResponse.ProtoReflect.Descriptor instead.
 func (*InstallSkillResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{399}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{406}
 }
 
 func (x *InstallSkillResponse) GetInstalled() []string {
@@ -26525,7 +26986,7 @@ type DeleteSkillRequest struct {
 
 func (x *DeleteSkillRequest) Reset() {
 	*x = DeleteSkillRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[400]
+	mi := &file_silo_v1_ui_proto_msgTypes[407]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26537,7 +26998,7 @@ func (x *DeleteSkillRequest) String() string {
 func (*DeleteSkillRequest) ProtoMessage() {}
 
 func (x *DeleteSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[400]
+	mi := &file_silo_v1_ui_proto_msgTypes[407]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26550,7 +27011,7 @@ func (x *DeleteSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSkillRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSkillRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{400}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{407}
 }
 
 func (x *DeleteSkillRequest) GetScope() string {
@@ -26582,7 +27043,7 @@ type DeleteSkillResponse struct {
 
 func (x *DeleteSkillResponse) Reset() {
 	*x = DeleteSkillResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[401]
+	mi := &file_silo_v1_ui_proto_msgTypes[408]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26594,7 +27055,7 @@ func (x *DeleteSkillResponse) String() string {
 func (*DeleteSkillResponse) ProtoMessage() {}
 
 func (x *DeleteSkillResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[401]
+	mi := &file_silo_v1_ui_proto_msgTypes[408]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26607,7 +27068,7 @@ func (x *DeleteSkillResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSkillResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSkillResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{401}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{408}
 }
 
 type BotSkill struct {
@@ -26623,7 +27084,7 @@ type BotSkill struct {
 
 func (x *BotSkill) Reset() {
 	*x = BotSkill{}
-	mi := &file_silo_v1_ui_proto_msgTypes[402]
+	mi := &file_silo_v1_ui_proto_msgTypes[409]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26635,7 +27096,7 @@ func (x *BotSkill) String() string {
 func (*BotSkill) ProtoMessage() {}
 
 func (x *BotSkill) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[402]
+	mi := &file_silo_v1_ui_proto_msgTypes[409]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26648,7 +27109,7 @@ func (x *BotSkill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BotSkill.ProtoReflect.Descriptor instead.
 func (*BotSkill) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{402}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{409}
 }
 
 func (x *BotSkill) GetName() string {
@@ -26695,7 +27156,7 @@ type ListBotSkillsRequest struct {
 
 func (x *ListBotSkillsRequest) Reset() {
 	*x = ListBotSkillsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[403]
+	mi := &file_silo_v1_ui_proto_msgTypes[410]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26707,7 +27168,7 @@ func (x *ListBotSkillsRequest) String() string {
 func (*ListBotSkillsRequest) ProtoMessage() {}
 
 func (x *ListBotSkillsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[403]
+	mi := &file_silo_v1_ui_proto_msgTypes[410]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26720,7 +27181,7 @@ func (x *ListBotSkillsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotSkillsRequest.ProtoReflect.Descriptor instead.
 func (*ListBotSkillsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{403}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{410}
 }
 
 func (x *ListBotSkillsRequest) GetBotId() string {
@@ -26739,7 +27200,7 @@ type ListBotSkillsResponse struct {
 
 func (x *ListBotSkillsResponse) Reset() {
 	*x = ListBotSkillsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[404]
+	mi := &file_silo_v1_ui_proto_msgTypes[411]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26751,7 +27212,7 @@ func (x *ListBotSkillsResponse) String() string {
 func (*ListBotSkillsResponse) ProtoMessage() {}
 
 func (x *ListBotSkillsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[404]
+	mi := &file_silo_v1_ui_proto_msgTypes[411]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26764,7 +27225,7 @@ func (x *ListBotSkillsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotSkillsResponse.ProtoReflect.Descriptor instead.
 func (*ListBotSkillsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{404}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{411}
 }
 
 func (x *ListBotSkillsResponse) GetSkills() []*BotSkill {
@@ -26786,7 +27247,7 @@ type SetBotSkillRequest struct {
 
 func (x *SetBotSkillRequest) Reset() {
 	*x = SetBotSkillRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[405]
+	mi := &file_silo_v1_ui_proto_msgTypes[412]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26798,7 +27259,7 @@ func (x *SetBotSkillRequest) String() string {
 func (*SetBotSkillRequest) ProtoMessage() {}
 
 func (x *SetBotSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[405]
+	mi := &file_silo_v1_ui_proto_msgTypes[412]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26811,7 +27272,7 @@ func (x *SetBotSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetBotSkillRequest.ProtoReflect.Descriptor instead.
 func (*SetBotSkillRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{405}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{412}
 }
 
 func (x *SetBotSkillRequest) GetBotId() string {
@@ -26854,7 +27315,7 @@ type ListSkillFilesRequest struct {
 
 func (x *ListSkillFilesRequest) Reset() {
 	*x = ListSkillFilesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[406]
+	mi := &file_silo_v1_ui_proto_msgTypes[413]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26866,7 +27327,7 @@ func (x *ListSkillFilesRequest) String() string {
 func (*ListSkillFilesRequest) ProtoMessage() {}
 
 func (x *ListSkillFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[406]
+	mi := &file_silo_v1_ui_proto_msgTypes[413]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26879,7 +27340,7 @@ func (x *ListSkillFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListSkillFilesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{406}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{413}
 }
 
 func (x *ListSkillFilesRequest) GetScope() string {
@@ -26922,7 +27383,7 @@ type ReadSkillFileRequest struct {
 
 func (x *ReadSkillFileRequest) Reset() {
 	*x = ReadSkillFileRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[407]
+	mi := &file_silo_v1_ui_proto_msgTypes[414]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26934,7 +27395,7 @@ func (x *ReadSkillFileRequest) String() string {
 func (*ReadSkillFileRequest) ProtoMessage() {}
 
 func (x *ReadSkillFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[407]
+	mi := &file_silo_v1_ui_proto_msgTypes[414]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26947,7 +27408,7 @@ func (x *ReadSkillFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadSkillFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadSkillFileRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{407}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{414}
 }
 
 func (x *ReadSkillFileRequest) GetScope() string {
@@ -26993,7 +27454,7 @@ type SaveSkillRequest struct {
 
 func (x *SaveSkillRequest) Reset() {
 	*x = SaveSkillRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[408]
+	mi := &file_silo_v1_ui_proto_msgTypes[415]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27005,7 +27466,7 @@ func (x *SaveSkillRequest) String() string {
 func (*SaveSkillRequest) ProtoMessage() {}
 
 func (x *SaveSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[408]
+	mi := &file_silo_v1_ui_proto_msgTypes[415]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27018,7 +27479,7 @@ func (x *SaveSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSkillRequest.ProtoReflect.Descriptor instead.
 func (*SaveSkillRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{408}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{415}
 }
 
 func (x *SaveSkillRequest) GetBotId() string {
@@ -27065,7 +27526,7 @@ type SaveSkillResponse struct {
 
 func (x *SaveSkillResponse) Reset() {
 	*x = SaveSkillResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[409]
+	mi := &file_silo_v1_ui_proto_msgTypes[416]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27077,7 +27538,7 @@ func (x *SaveSkillResponse) String() string {
 func (*SaveSkillResponse) ProtoMessage() {}
 
 func (x *SaveSkillResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[409]
+	mi := &file_silo_v1_ui_proto_msgTypes[416]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27090,7 +27551,7 @@ func (x *SaveSkillResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSkillResponse.ProtoReflect.Descriptor instead.
 func (*SaveSkillResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{409}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{416}
 }
 
 func (x *SaveSkillResponse) GetName() string {
@@ -27124,7 +27585,7 @@ type ArtifactVersion struct {
 
 func (x *ArtifactVersion) Reset() {
 	*x = ArtifactVersion{}
-	mi := &file_silo_v1_ui_proto_msgTypes[410]
+	mi := &file_silo_v1_ui_proto_msgTypes[417]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27136,7 +27597,7 @@ func (x *ArtifactVersion) String() string {
 func (*ArtifactVersion) ProtoMessage() {}
 
 func (x *ArtifactVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[410]
+	mi := &file_silo_v1_ui_proto_msgTypes[417]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27149,7 +27610,7 @@ func (x *ArtifactVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactVersion.ProtoReflect.Descriptor instead.
 func (*ArtifactVersion) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{410}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{417}
 }
 
 func (x *ArtifactVersion) GetN() int32 {
@@ -27263,7 +27724,7 @@ type ArtifactItem struct {
 
 func (x *ArtifactItem) Reset() {
 	*x = ArtifactItem{}
-	mi := &file_silo_v1_ui_proto_msgTypes[411]
+	mi := &file_silo_v1_ui_proto_msgTypes[418]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27275,7 +27736,7 @@ func (x *ArtifactItem) String() string {
 func (*ArtifactItem) ProtoMessage() {}
 
 func (x *ArtifactItem) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[411]
+	mi := &file_silo_v1_ui_proto_msgTypes[418]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27288,7 +27749,7 @@ func (x *ArtifactItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactItem.ProtoReflect.Descriptor instead.
 func (*ArtifactItem) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{411}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{418}
 }
 
 func (x *ArtifactItem) GetId() string {
@@ -27384,7 +27845,7 @@ type ListArtifactsRequest struct {
 
 func (x *ListArtifactsRequest) Reset() {
 	*x = ListArtifactsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[412]
+	mi := &file_silo_v1_ui_proto_msgTypes[419]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27396,7 +27857,7 @@ func (x *ListArtifactsRequest) String() string {
 func (*ListArtifactsRequest) ProtoMessage() {}
 
 func (x *ListArtifactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[412]
+	mi := &file_silo_v1_ui_proto_msgTypes[419]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27409,7 +27870,7 @@ func (x *ListArtifactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactsRequest.ProtoReflect.Descriptor instead.
 func (*ListArtifactsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{412}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{419}
 }
 
 func (x *ListArtifactsRequest) GetBotId() string {
@@ -27428,7 +27889,7 @@ type ListArtifactsResponse struct {
 
 func (x *ListArtifactsResponse) Reset() {
 	*x = ListArtifactsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[413]
+	mi := &file_silo_v1_ui_proto_msgTypes[420]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27440,7 +27901,7 @@ func (x *ListArtifactsResponse) String() string {
 func (*ListArtifactsResponse) ProtoMessage() {}
 
 func (x *ListArtifactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[413]
+	mi := &file_silo_v1_ui_proto_msgTypes[420]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27453,7 +27914,7 @@ func (x *ListArtifactsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactsResponse.ProtoReflect.Descriptor instead.
 func (*ListArtifactsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{413}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{420}
 }
 
 func (x *ListArtifactsResponse) GetArtifacts() []*ArtifactItem {
@@ -27473,7 +27934,7 @@ type DeleteArtifactRequest struct {
 
 func (x *DeleteArtifactRequest) Reset() {
 	*x = DeleteArtifactRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[414]
+	mi := &file_silo_v1_ui_proto_msgTypes[421]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27485,7 +27946,7 @@ func (x *DeleteArtifactRequest) String() string {
 func (*DeleteArtifactRequest) ProtoMessage() {}
 
 func (x *DeleteArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[414]
+	mi := &file_silo_v1_ui_proto_msgTypes[421]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27498,7 +27959,7 @@ func (x *DeleteArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactRequest.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{414}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{421}
 }
 
 func (x *DeleteArtifactRequest) GetBotId() string {
@@ -27523,7 +27984,7 @@ type DeleteArtifactResponse struct {
 
 func (x *DeleteArtifactResponse) Reset() {
 	*x = DeleteArtifactResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[415]
+	mi := &file_silo_v1_ui_proto_msgTypes[422]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27535,7 +27996,7 @@ func (x *DeleteArtifactResponse) String() string {
 func (*DeleteArtifactResponse) ProtoMessage() {}
 
 func (x *DeleteArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[415]
+	mi := &file_silo_v1_ui_proto_msgTypes[422]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27548,7 +28009,7 @@ func (x *DeleteArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactResponse.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{415}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{422}
 }
 
 type ArtifactEntry struct {
@@ -27561,7 +28022,7 @@ type ArtifactEntry struct {
 
 func (x *ArtifactEntry) Reset() {
 	*x = ArtifactEntry{}
-	mi := &file_silo_v1_ui_proto_msgTypes[416]
+	mi := &file_silo_v1_ui_proto_msgTypes[423]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27573,7 +28034,7 @@ func (x *ArtifactEntry) String() string {
 func (*ArtifactEntry) ProtoMessage() {}
 
 func (x *ArtifactEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[416]
+	mi := &file_silo_v1_ui_proto_msgTypes[423]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27586,7 +28047,7 @@ func (x *ArtifactEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactEntry.ProtoReflect.Descriptor instead.
 func (*ArtifactEntry) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{416}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{423}
 }
 
 func (x *ArtifactEntry) GetPath() string {
@@ -27615,7 +28076,7 @@ type GetArtifactRequest struct {
 
 func (x *GetArtifactRequest) Reset() {
 	*x = GetArtifactRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[417]
+	mi := &file_silo_v1_ui_proto_msgTypes[424]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27627,7 +28088,7 @@ func (x *GetArtifactRequest) String() string {
 func (*GetArtifactRequest) ProtoMessage() {}
 
 func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[417]
+	mi := &file_silo_v1_ui_proto_msgTypes[424]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27640,7 +28101,7 @@ func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactRequest.ProtoReflect.Descriptor instead.
 func (*GetArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{417}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{424}
 }
 
 func (x *GetArtifactRequest) GetBotId() string {
@@ -27684,7 +28145,7 @@ type GetArtifactResponse struct {
 
 func (x *GetArtifactResponse) Reset() {
 	*x = GetArtifactResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[418]
+	mi := &file_silo_v1_ui_proto_msgTypes[425]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27696,7 +28157,7 @@ func (x *GetArtifactResponse) String() string {
 func (*GetArtifactResponse) ProtoMessage() {}
 
 func (x *GetArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[418]
+	mi := &file_silo_v1_ui_proto_msgTypes[425]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27709,7 +28170,7 @@ func (x *GetArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactResponse.ProtoReflect.Descriptor instead.
 func (*GetArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{418}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{425}
 }
 
 func (x *GetArtifactResponse) GetId() string {
@@ -27788,7 +28249,7 @@ type ReadArtifactFileRequest struct {
 
 func (x *ReadArtifactFileRequest) Reset() {
 	*x = ReadArtifactFileRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[419]
+	mi := &file_silo_v1_ui_proto_msgTypes[426]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27800,7 +28261,7 @@ func (x *ReadArtifactFileRequest) String() string {
 func (*ReadArtifactFileRequest) ProtoMessage() {}
 
 func (x *ReadArtifactFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[419]
+	mi := &file_silo_v1_ui_proto_msgTypes[426]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27813,7 +28274,7 @@ func (x *ReadArtifactFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadArtifactFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadArtifactFileRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{419}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{426}
 }
 
 func (x *ReadArtifactFileRequest) GetBotId() string {
@@ -27855,7 +28316,7 @@ type ReadArtifactFileResponse struct {
 
 func (x *ReadArtifactFileResponse) Reset() {
 	*x = ReadArtifactFileResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[420]
+	mi := &file_silo_v1_ui_proto_msgTypes[427]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27867,7 +28328,7 @@ func (x *ReadArtifactFileResponse) String() string {
 func (*ReadArtifactFileResponse) ProtoMessage() {}
 
 func (x *ReadArtifactFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[420]
+	mi := &file_silo_v1_ui_proto_msgTypes[427]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27880,7 +28341,7 @@ func (x *ReadArtifactFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadArtifactFileResponse.ProtoReflect.Descriptor instead.
 func (*ReadArtifactFileResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{420}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{427}
 }
 
 func (x *ReadArtifactFileResponse) GetName() string {
@@ -27915,7 +28376,7 @@ type OpenArtifactAppRequest struct {
 
 func (x *OpenArtifactAppRequest) Reset() {
 	*x = OpenArtifactAppRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[421]
+	mi := &file_silo_v1_ui_proto_msgTypes[428]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27927,7 +28388,7 @@ func (x *OpenArtifactAppRequest) String() string {
 func (*OpenArtifactAppRequest) ProtoMessage() {}
 
 func (x *OpenArtifactAppRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[421]
+	mi := &file_silo_v1_ui_proto_msgTypes[428]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27940,7 +28401,7 @@ func (x *OpenArtifactAppRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenArtifactAppRequest.ProtoReflect.Descriptor instead.
 func (*OpenArtifactAppRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{421}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{428}
 }
 
 func (x *OpenArtifactAppRequest) GetBotId() string {
@@ -27973,7 +28434,7 @@ type OpenArtifactAppResponse struct {
 
 func (x *OpenArtifactAppResponse) Reset() {
 	*x = OpenArtifactAppResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[422]
+	mi := &file_silo_v1_ui_proto_msgTypes[429]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27985,7 +28446,7 @@ func (x *OpenArtifactAppResponse) String() string {
 func (*OpenArtifactAppResponse) ProtoMessage() {}
 
 func (x *OpenArtifactAppResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[422]
+	mi := &file_silo_v1_ui_proto_msgTypes[429]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27998,7 +28459,7 @@ func (x *OpenArtifactAppResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenArtifactAppResponse.ProtoReflect.Descriptor instead.
 func (*OpenArtifactAppResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{422}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{429}
 }
 
 func (x *OpenArtifactAppResponse) GetUrl() string {
@@ -28024,7 +28485,7 @@ type ArtifactShare struct {
 
 func (x *ArtifactShare) Reset() {
 	*x = ArtifactShare{}
-	mi := &file_silo_v1_ui_proto_msgTypes[423]
+	mi := &file_silo_v1_ui_proto_msgTypes[430]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28036,7 +28497,7 @@ func (x *ArtifactShare) String() string {
 func (*ArtifactShare) ProtoMessage() {}
 
 func (x *ArtifactShare) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[423]
+	mi := &file_silo_v1_ui_proto_msgTypes[430]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28049,7 +28510,7 @@ func (x *ArtifactShare) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactShare.ProtoReflect.Descriptor instead.
 func (*ArtifactShare) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{423}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{430}
 }
 
 func (x *ArtifactShare) GetId() string {
@@ -28119,7 +28580,7 @@ type ShareArtifactRequest struct {
 
 func (x *ShareArtifactRequest) Reset() {
 	*x = ShareArtifactRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[424]
+	mi := &file_silo_v1_ui_proto_msgTypes[431]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28131,7 +28592,7 @@ func (x *ShareArtifactRequest) String() string {
 func (*ShareArtifactRequest) ProtoMessage() {}
 
 func (x *ShareArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[424]
+	mi := &file_silo_v1_ui_proto_msgTypes[431]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28144,7 +28605,7 @@ func (x *ShareArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShareArtifactRequest.ProtoReflect.Descriptor instead.
 func (*ShareArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{424}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{431}
 }
 
 func (x *ShareArtifactRequest) GetBotId() string {
@@ -28179,7 +28640,7 @@ type ListArtifactSharesRequest struct {
 
 func (x *ListArtifactSharesRequest) Reset() {
 	*x = ListArtifactSharesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[425]
+	mi := &file_silo_v1_ui_proto_msgTypes[432]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28191,7 +28652,7 @@ func (x *ListArtifactSharesRequest) String() string {
 func (*ListArtifactSharesRequest) ProtoMessage() {}
 
 func (x *ListArtifactSharesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[425]
+	mi := &file_silo_v1_ui_proto_msgTypes[432]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28204,7 +28665,7 @@ func (x *ListArtifactSharesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactSharesRequest.ProtoReflect.Descriptor instead.
 func (*ListArtifactSharesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{425}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{432}
 }
 
 func (x *ListArtifactSharesRequest) GetBotId() string {
@@ -28232,7 +28693,7 @@ type ListArtifactSharesResponse struct {
 
 func (x *ListArtifactSharesResponse) Reset() {
 	*x = ListArtifactSharesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[426]
+	mi := &file_silo_v1_ui_proto_msgTypes[433]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28244,7 +28705,7 @@ func (x *ListArtifactSharesResponse) String() string {
 func (*ListArtifactSharesResponse) ProtoMessage() {}
 
 func (x *ListArtifactSharesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[426]
+	mi := &file_silo_v1_ui_proto_msgTypes[433]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28257,7 +28718,7 @@ func (x *ListArtifactSharesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactSharesResponse.ProtoReflect.Descriptor instead.
 func (*ListArtifactSharesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{426}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{433}
 }
 
 func (x *ListArtifactSharesResponse) GetShares() []*ArtifactShare {
@@ -28284,7 +28745,7 @@ type DeleteArtifactShareRequest struct {
 
 func (x *DeleteArtifactShareRequest) Reset() {
 	*x = DeleteArtifactShareRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[427]
+	mi := &file_silo_v1_ui_proto_msgTypes[434]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28296,7 +28757,7 @@ func (x *DeleteArtifactShareRequest) String() string {
 func (*DeleteArtifactShareRequest) ProtoMessage() {}
 
 func (x *DeleteArtifactShareRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[427]
+	mi := &file_silo_v1_ui_proto_msgTypes[434]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28309,7 +28770,7 @@ func (x *DeleteArtifactShareRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactShareRequest.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactShareRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{427}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{434}
 }
 
 func (x *DeleteArtifactShareRequest) GetBotId() string {
@@ -28334,7 +28795,7 @@ type DeleteArtifactShareResponse struct {
 
 func (x *DeleteArtifactShareResponse) Reset() {
 	*x = DeleteArtifactShareResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[428]
+	mi := &file_silo_v1_ui_proto_msgTypes[435]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28346,7 +28807,7 @@ func (x *DeleteArtifactShareResponse) String() string {
 func (*DeleteArtifactShareResponse) ProtoMessage() {}
 
 func (x *DeleteArtifactShareResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[428]
+	mi := &file_silo_v1_ui_proto_msgTypes[435]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28359,7 +28820,7 @@ func (x *DeleteArtifactShareResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteArtifactShareResponse.ProtoReflect.Descriptor instead.
 func (*DeleteArtifactShareResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{428}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{435}
 }
 
 type ChannelFieldOption struct {
@@ -28372,7 +28833,7 @@ type ChannelFieldOption struct {
 
 func (x *ChannelFieldOption) Reset() {
 	*x = ChannelFieldOption{}
-	mi := &file_silo_v1_ui_proto_msgTypes[429]
+	mi := &file_silo_v1_ui_proto_msgTypes[436]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28384,7 +28845,7 @@ func (x *ChannelFieldOption) String() string {
 func (*ChannelFieldOption) ProtoMessage() {}
 
 func (x *ChannelFieldOption) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[429]
+	mi := &file_silo_v1_ui_proto_msgTypes[436]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28397,7 +28858,7 @@ func (x *ChannelFieldOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelFieldOption.ProtoReflect.Descriptor instead.
 func (*ChannelFieldOption) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{429}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{436}
 }
 
 func (x *ChannelFieldOption) GetValue() string {
@@ -28431,7 +28892,7 @@ type ChannelField struct {
 
 func (x *ChannelField) Reset() {
 	*x = ChannelField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[430]
+	mi := &file_silo_v1_ui_proto_msgTypes[437]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28443,7 +28904,7 @@ func (x *ChannelField) String() string {
 func (*ChannelField) ProtoMessage() {}
 
 func (x *ChannelField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[430]
+	mi := &file_silo_v1_ui_proto_msgTypes[437]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28456,7 +28917,7 @@ func (x *ChannelField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelField.ProtoReflect.Descriptor instead.
 func (*ChannelField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{430}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{437}
 }
 
 func (x *ChannelField) GetKey() string {
@@ -28527,7 +28988,7 @@ type ChannelAdapterAction struct {
 
 func (x *ChannelAdapterAction) Reset() {
 	*x = ChannelAdapterAction{}
-	mi := &file_silo_v1_ui_proto_msgTypes[431]
+	mi := &file_silo_v1_ui_proto_msgTypes[438]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28539,7 +29000,7 @@ func (x *ChannelAdapterAction) String() string {
 func (*ChannelAdapterAction) ProtoMessage() {}
 
 func (x *ChannelAdapterAction) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[431]
+	mi := &file_silo_v1_ui_proto_msgTypes[438]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28552,7 +29013,7 @@ func (x *ChannelAdapterAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelAdapterAction.ProtoReflect.Descriptor instead.
 func (*ChannelAdapterAction) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{431}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{438}
 }
 
 func (x *ChannelAdapterAction) GetKey() string {
@@ -28599,7 +29060,7 @@ type ChannelAdapter struct {
 
 func (x *ChannelAdapter) Reset() {
 	*x = ChannelAdapter{}
-	mi := &file_silo_v1_ui_proto_msgTypes[432]
+	mi := &file_silo_v1_ui_proto_msgTypes[439]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28611,7 +29072,7 @@ func (x *ChannelAdapter) String() string {
 func (*ChannelAdapter) ProtoMessage() {}
 
 func (x *ChannelAdapter) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[432]
+	mi := &file_silo_v1_ui_proto_msgTypes[439]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28624,7 +29085,7 @@ func (x *ChannelAdapter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelAdapter.ProtoReflect.Descriptor instead.
 func (*ChannelAdapter) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{432}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{439}
 }
 
 func (x *ChannelAdapter) GetSlug() string {
@@ -28696,7 +29157,7 @@ type ChannelState struct {
 
 func (x *ChannelState) Reset() {
 	*x = ChannelState{}
-	mi := &file_silo_v1_ui_proto_msgTypes[433]
+	mi := &file_silo_v1_ui_proto_msgTypes[440]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28708,7 +29169,7 @@ func (x *ChannelState) String() string {
 func (*ChannelState) ProtoMessage() {}
 
 func (x *ChannelState) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[433]
+	mi := &file_silo_v1_ui_proto_msgTypes[440]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28721,7 +29182,7 @@ func (x *ChannelState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelState.ProtoReflect.Descriptor instead.
 func (*ChannelState) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{433}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{440}
 }
 
 func (x *ChannelState) GetKind() string {
@@ -28782,7 +29243,7 @@ type Channel struct {
 
 func (x *Channel) Reset() {
 	*x = Channel{}
-	mi := &file_silo_v1_ui_proto_msgTypes[434]
+	mi := &file_silo_v1_ui_proto_msgTypes[441]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28794,7 +29255,7 @@ func (x *Channel) String() string {
 func (*Channel) ProtoMessage() {}
 
 func (x *Channel) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[434]
+	mi := &file_silo_v1_ui_proto_msgTypes[441]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28807,7 +29268,7 @@ func (x *Channel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Channel.ProtoReflect.Descriptor instead.
 func (*Channel) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{434}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{441}
 }
 
 func (x *Channel) GetId() string {
@@ -28923,7 +29384,7 @@ type ListChannelAdaptersRequest struct {
 
 func (x *ListChannelAdaptersRequest) Reset() {
 	*x = ListChannelAdaptersRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[435]
+	mi := &file_silo_v1_ui_proto_msgTypes[442]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28935,7 +29396,7 @@ func (x *ListChannelAdaptersRequest) String() string {
 func (*ListChannelAdaptersRequest) ProtoMessage() {}
 
 func (x *ListChannelAdaptersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[435]
+	mi := &file_silo_v1_ui_proto_msgTypes[442]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28948,7 +29409,7 @@ func (x *ListChannelAdaptersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChannelAdaptersRequest.ProtoReflect.Descriptor instead.
 func (*ListChannelAdaptersRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{435}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{442}
 }
 
 type ListChannelAdaptersResponse struct {
@@ -28960,7 +29421,7 @@ type ListChannelAdaptersResponse struct {
 
 func (x *ListChannelAdaptersResponse) Reset() {
 	*x = ListChannelAdaptersResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[436]
+	mi := &file_silo_v1_ui_proto_msgTypes[443]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28972,7 +29433,7 @@ func (x *ListChannelAdaptersResponse) String() string {
 func (*ListChannelAdaptersResponse) ProtoMessage() {}
 
 func (x *ListChannelAdaptersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[436]
+	mi := &file_silo_v1_ui_proto_msgTypes[443]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28985,7 +29446,7 @@ func (x *ListChannelAdaptersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChannelAdaptersResponse.ProtoReflect.Descriptor instead.
 func (*ListChannelAdaptersResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{436}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{443}
 }
 
 func (x *ListChannelAdaptersResponse) GetAdapters() []*ChannelAdapter {
@@ -29004,7 +29465,7 @@ type ListBotChannelsRequest struct {
 
 func (x *ListBotChannelsRequest) Reset() {
 	*x = ListBotChannelsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[437]
+	mi := &file_silo_v1_ui_proto_msgTypes[444]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29016,7 +29477,7 @@ func (x *ListBotChannelsRequest) String() string {
 func (*ListBotChannelsRequest) ProtoMessage() {}
 
 func (x *ListBotChannelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[437]
+	mi := &file_silo_v1_ui_proto_msgTypes[444]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29029,7 +29490,7 @@ func (x *ListBotChannelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotChannelsRequest.ProtoReflect.Descriptor instead.
 func (*ListBotChannelsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{437}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{444}
 }
 
 func (x *ListBotChannelsRequest) GetBotId() string {
@@ -29048,7 +29509,7 @@ type ListBotChannelsResponse struct {
 
 func (x *ListBotChannelsResponse) Reset() {
 	*x = ListBotChannelsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[438]
+	mi := &file_silo_v1_ui_proto_msgTypes[445]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29060,7 +29521,7 @@ func (x *ListBotChannelsResponse) String() string {
 func (*ListBotChannelsResponse) ProtoMessage() {}
 
 func (x *ListBotChannelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[438]
+	mi := &file_silo_v1_ui_proto_msgTypes[445]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29073,7 +29534,7 @@ func (x *ListBotChannelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBotChannelsResponse.ProtoReflect.Descriptor instead.
 func (*ListBotChannelsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{438}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{445}
 }
 
 func (x *ListBotChannelsResponse) GetChannels() []*Channel {
@@ -29101,7 +29562,7 @@ type CreateChannelRequest struct {
 
 func (x *CreateChannelRequest) Reset() {
 	*x = CreateChannelRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[439]
+	mi := &file_silo_v1_ui_proto_msgTypes[446]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29113,7 +29574,7 @@ func (x *CreateChannelRequest) String() string {
 func (*CreateChannelRequest) ProtoMessage() {}
 
 func (x *CreateChannelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[439]
+	mi := &file_silo_v1_ui_proto_msgTypes[446]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29126,7 +29587,7 @@ func (x *CreateChannelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateChannelRequest.ProtoReflect.Descriptor instead.
 func (*CreateChannelRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{439}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{446}
 }
 
 func (x *CreateChannelRequest) GetBotId() string {
@@ -29217,7 +29678,7 @@ type UpdateChannelRequest struct {
 
 func (x *UpdateChannelRequest) Reset() {
 	*x = UpdateChannelRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[440]
+	mi := &file_silo_v1_ui_proto_msgTypes[447]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29229,7 +29690,7 @@ func (x *UpdateChannelRequest) String() string {
 func (*UpdateChannelRequest) ProtoMessage() {}
 
 func (x *UpdateChannelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[440]
+	mi := &file_silo_v1_ui_proto_msgTypes[447]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29242,7 +29703,7 @@ func (x *UpdateChannelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateChannelRequest.ProtoReflect.Descriptor instead.
 func (*UpdateChannelRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{440}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{447}
 }
 
 func (x *UpdateChannelRequest) GetBotId() string {
@@ -29325,7 +29786,7 @@ type DeleteChannelRequest struct {
 
 func (x *DeleteChannelRequest) Reset() {
 	*x = DeleteChannelRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[441]
+	mi := &file_silo_v1_ui_proto_msgTypes[448]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29337,7 +29798,7 @@ func (x *DeleteChannelRequest) String() string {
 func (*DeleteChannelRequest) ProtoMessage() {}
 
 func (x *DeleteChannelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[441]
+	mi := &file_silo_v1_ui_proto_msgTypes[448]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29350,7 +29811,7 @@ func (x *DeleteChannelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteChannelRequest.ProtoReflect.Descriptor instead.
 func (*DeleteChannelRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{441}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{448}
 }
 
 func (x *DeleteChannelRequest) GetBotId() string {
@@ -29375,7 +29836,7 @@ type DeleteChannelResponse struct {
 
 func (x *DeleteChannelResponse) Reset() {
 	*x = DeleteChannelResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[442]
+	mi := &file_silo_v1_ui_proto_msgTypes[449]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29387,7 +29848,7 @@ func (x *DeleteChannelResponse) String() string {
 func (*DeleteChannelResponse) ProtoMessage() {}
 
 func (x *DeleteChannelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[442]
+	mi := &file_silo_v1_ui_proto_msgTypes[449]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29400,7 +29861,7 @@ func (x *DeleteChannelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteChannelResponse.ProtoReflect.Descriptor instead.
 func (*DeleteChannelResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{442}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{449}
 }
 
 type ChannelActionRequest struct {
@@ -29415,7 +29876,7 @@ type ChannelActionRequest struct {
 
 func (x *ChannelActionRequest) Reset() {
 	*x = ChannelActionRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[443]
+	mi := &file_silo_v1_ui_proto_msgTypes[450]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29427,7 +29888,7 @@ func (x *ChannelActionRequest) String() string {
 func (*ChannelActionRequest) ProtoMessage() {}
 
 func (x *ChannelActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[443]
+	mi := &file_silo_v1_ui_proto_msgTypes[450]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29440,7 +29901,7 @@ func (x *ChannelActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelActionRequest.ProtoReflect.Descriptor instead.
 func (*ChannelActionRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{443}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{450}
 }
 
 func (x *ChannelActionRequest) GetBotId() string {
@@ -29480,7 +29941,7 @@ type ChannelActionResponse struct {
 
 func (x *ChannelActionResponse) Reset() {
 	*x = ChannelActionResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[444]
+	mi := &file_silo_v1_ui_proto_msgTypes[451]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29492,7 +29953,7 @@ func (x *ChannelActionResponse) String() string {
 func (*ChannelActionResponse) ProtoMessage() {}
 
 func (x *ChannelActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[444]
+	mi := &file_silo_v1_ui_proto_msgTypes[451]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29505,7 +29966,7 @@ func (x *ChannelActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelActionResponse.ProtoReflect.Descriptor instead.
 func (*ChannelActionResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{444}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{451}
 }
 
 func (x *ChannelActionResponse) GetState() *ChannelState {
@@ -29528,7 +29989,7 @@ type DriveOption struct {
 
 func (x *DriveOption) Reset() {
 	*x = DriveOption{}
-	mi := &file_silo_v1_ui_proto_msgTypes[445]
+	mi := &file_silo_v1_ui_proto_msgTypes[452]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29540,7 +30001,7 @@ func (x *DriveOption) String() string {
 func (*DriveOption) ProtoMessage() {}
 
 func (x *DriveOption) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[445]
+	mi := &file_silo_v1_ui_proto_msgTypes[452]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29553,7 +30014,7 @@ func (x *DriveOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveOption.ProtoReflect.Descriptor instead.
 func (*DriveOption) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{445}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{452}
 }
 
 func (x *DriveOption) GetValue() string {
@@ -29609,7 +30070,7 @@ type DriveVar struct {
 
 func (x *DriveVar) Reset() {
 	*x = DriveVar{}
-	mi := &file_silo_v1_ui_proto_msgTypes[446]
+	mi := &file_silo_v1_ui_proto_msgTypes[453]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29621,7 +30082,7 @@ func (x *DriveVar) String() string {
 func (*DriveVar) ProtoMessage() {}
 
 func (x *DriveVar) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[446]
+	mi := &file_silo_v1_ui_proto_msgTypes[453]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29634,7 +30095,7 @@ func (x *DriveVar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveVar.ProtoReflect.Descriptor instead.
 func (*DriveVar) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{446}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{453}
 }
 
 func (x *DriveVar) GetKey() string {
@@ -29760,7 +30221,7 @@ type DriveTemplate struct {
 
 func (x *DriveTemplate) Reset() {
 	*x = DriveTemplate{}
-	mi := &file_silo_v1_ui_proto_msgTypes[447]
+	mi := &file_silo_v1_ui_proto_msgTypes[454]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29772,7 +30233,7 @@ func (x *DriveTemplate) String() string {
 func (*DriveTemplate) ProtoMessage() {}
 
 func (x *DriveTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[447]
+	mi := &file_silo_v1_ui_proto_msgTypes[454]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29785,7 +30246,7 @@ func (x *DriveTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveTemplate.ProtoReflect.Descriptor instead.
 func (*DriveTemplate) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{447}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{454}
 }
 
 func (x *DriveTemplate) GetKey() string {
@@ -29913,7 +30374,7 @@ type Drive struct {
 
 func (x *Drive) Reset() {
 	*x = Drive{}
-	mi := &file_silo_v1_ui_proto_msgTypes[448]
+	mi := &file_silo_v1_ui_proto_msgTypes[455]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29925,7 +30386,7 @@ func (x *Drive) String() string {
 func (*Drive) ProtoMessage() {}
 
 func (x *Drive) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[448]
+	mi := &file_silo_v1_ui_proto_msgTypes[455]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29938,7 +30399,7 @@ func (x *Drive) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Drive.ProtoReflect.Descriptor instead.
 func (*Drive) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{448}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{455}
 }
 
 func (x *Drive) GetId() string {
@@ -30089,7 +30550,7 @@ type ListDriveTemplatesRequest struct {
 
 func (x *ListDriveTemplatesRequest) Reset() {
 	*x = ListDriveTemplatesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[449]
+	mi := &file_silo_v1_ui_proto_msgTypes[456]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30101,7 +30562,7 @@ func (x *ListDriveTemplatesRequest) String() string {
 func (*ListDriveTemplatesRequest) ProtoMessage() {}
 
 func (x *ListDriveTemplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[449]
+	mi := &file_silo_v1_ui_proto_msgTypes[456]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30114,7 +30575,7 @@ func (x *ListDriveTemplatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDriveTemplatesRequest.ProtoReflect.Descriptor instead.
 func (*ListDriveTemplatesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{449}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{456}
 }
 
 type ListDriveTemplatesResponse struct {
@@ -30128,7 +30589,7 @@ type ListDriveTemplatesResponse struct {
 
 func (x *ListDriveTemplatesResponse) Reset() {
 	*x = ListDriveTemplatesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[450]
+	mi := &file_silo_v1_ui_proto_msgTypes[457]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30140,7 +30601,7 @@ func (x *ListDriveTemplatesResponse) String() string {
 func (*ListDriveTemplatesResponse) ProtoMessage() {}
 
 func (x *ListDriveTemplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[450]
+	mi := &file_silo_v1_ui_proto_msgTypes[457]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30153,7 +30614,7 @@ func (x *ListDriveTemplatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDriveTemplatesResponse.ProtoReflect.Descriptor instead.
 func (*ListDriveTemplatesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{450}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{457}
 }
 
 func (x *ListDriveTemplatesResponse) GetTemplates() []*DriveTemplate {
@@ -30181,7 +30642,7 @@ type ListDrivesRequest struct {
 
 func (x *ListDrivesRequest) Reset() {
 	*x = ListDrivesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[451]
+	mi := &file_silo_v1_ui_proto_msgTypes[458]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30193,7 +30654,7 @@ func (x *ListDrivesRequest) String() string {
 func (*ListDrivesRequest) ProtoMessage() {}
 
 func (x *ListDrivesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[451]
+	mi := &file_silo_v1_ui_proto_msgTypes[458]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30206,7 +30667,7 @@ func (x *ListDrivesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDrivesRequest.ProtoReflect.Descriptor instead.
 func (*ListDrivesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{451}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{458}
 }
 
 func (x *ListDrivesRequest) GetBotId() string {
@@ -30237,7 +30698,7 @@ type ListDrivesResponse struct {
 
 func (x *ListDrivesResponse) Reset() {
 	*x = ListDrivesResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[452]
+	mi := &file_silo_v1_ui_proto_msgTypes[459]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30249,7 +30710,7 @@ func (x *ListDrivesResponse) String() string {
 func (*ListDrivesResponse) ProtoMessage() {}
 
 func (x *ListDrivesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[452]
+	mi := &file_silo_v1_ui_proto_msgTypes[459]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30262,7 +30723,7 @@ func (x *ListDrivesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDrivesResponse.ProtoReflect.Descriptor instead.
 func (*ListDrivesResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{452}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{459}
 }
 
 func (x *ListDrivesResponse) GetDrives() []*Drive {
@@ -30311,7 +30772,7 @@ type SaveDriveRequest struct {
 
 func (x *SaveDriveRequest) Reset() {
 	*x = SaveDriveRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[453]
+	mi := &file_silo_v1_ui_proto_msgTypes[460]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30323,7 +30784,7 @@ func (x *SaveDriveRequest) String() string {
 func (*SaveDriveRequest) ProtoMessage() {}
 
 func (x *SaveDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[453]
+	mi := &file_silo_v1_ui_proto_msgTypes[460]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30336,7 +30797,7 @@ func (x *SaveDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveDriveRequest.ProtoReflect.Descriptor instead.
 func (*SaveDriveRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{453}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{460}
 }
 
 func (x *SaveDriveRequest) GetBotId() string {
@@ -30420,7 +30881,7 @@ type ListSpaceDrivesRequest struct {
 
 func (x *ListSpaceDrivesRequest) Reset() {
 	*x = ListSpaceDrivesRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[454]
+	mi := &file_silo_v1_ui_proto_msgTypes[461]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30432,7 +30893,7 @@ func (x *ListSpaceDrivesRequest) String() string {
 func (*ListSpaceDrivesRequest) ProtoMessage() {}
 
 func (x *ListSpaceDrivesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[454]
+	mi := &file_silo_v1_ui_proto_msgTypes[461]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30445,7 +30906,7 @@ func (x *ListSpaceDrivesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSpaceDrivesRequest.ProtoReflect.Descriptor instead.
 func (*ListSpaceDrivesRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{454}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{461}
 }
 
 func (x *ListSpaceDrivesRequest) GetSpaceId() string {
@@ -30474,7 +30935,7 @@ type GrantDriveRequest struct {
 
 func (x *GrantDriveRequest) Reset() {
 	*x = GrantDriveRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[455]
+	mi := &file_silo_v1_ui_proto_msgTypes[462]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30486,7 +30947,7 @@ func (x *GrantDriveRequest) String() string {
 func (*GrantDriveRequest) ProtoMessage() {}
 
 func (x *GrantDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[455]
+	mi := &file_silo_v1_ui_proto_msgTypes[462]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30499,7 +30960,7 @@ func (x *GrantDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantDriveRequest.ProtoReflect.Descriptor instead.
 func (*GrantDriveRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{455}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{462}
 }
 
 func (x *GrantDriveRequest) GetBotId() string {
@@ -30533,7 +30994,7 @@ type RevokeDriveRequest struct {
 
 func (x *RevokeDriveRequest) Reset() {
 	*x = RevokeDriveRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[456]
+	mi := &file_silo_v1_ui_proto_msgTypes[463]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30545,7 +31006,7 @@ func (x *RevokeDriveRequest) String() string {
 func (*RevokeDriveRequest) ProtoMessage() {}
 
 func (x *RevokeDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[456]
+	mi := &file_silo_v1_ui_proto_msgTypes[463]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30558,7 +31019,7 @@ func (x *RevokeDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDriveRequest.ProtoReflect.Descriptor instead.
 func (*RevokeDriveRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{456}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{463}
 }
 
 func (x *RevokeDriveRequest) GetBotId() string {
@@ -30583,7 +31044,7 @@ type RevokeDriveResponse struct {
 
 func (x *RevokeDriveResponse) Reset() {
 	*x = RevokeDriveResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[457]
+	mi := &file_silo_v1_ui_proto_msgTypes[464]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30595,7 +31056,7 @@ func (x *RevokeDriveResponse) String() string {
 func (*RevokeDriveResponse) ProtoMessage() {}
 
 func (x *RevokeDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[457]
+	mi := &file_silo_v1_ui_proto_msgTypes[464]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30608,7 +31069,7 @@ func (x *RevokeDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDriveResponse.ProtoReflect.Descriptor instead.
 func (*RevokeDriveResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{457}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{464}
 }
 
 type DeleteDriveRequest struct {
@@ -30620,7 +31081,7 @@ type DeleteDriveRequest struct {
 
 func (x *DeleteDriveRequest) Reset() {
 	*x = DeleteDriveRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[458]
+	mi := &file_silo_v1_ui_proto_msgTypes[465]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30632,7 +31093,7 @@ func (x *DeleteDriveRequest) String() string {
 func (*DeleteDriveRequest) ProtoMessage() {}
 
 func (x *DeleteDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[458]
+	mi := &file_silo_v1_ui_proto_msgTypes[465]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30645,7 +31106,7 @@ func (x *DeleteDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDriveRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDriveRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{458}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{465}
 }
 
 func (x *DeleteDriveRequest) GetId() string {
@@ -30663,7 +31124,7 @@ type DeleteDriveResponse struct {
 
 func (x *DeleteDriveResponse) Reset() {
 	*x = DeleteDriveResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[459]
+	mi := &file_silo_v1_ui_proto_msgTypes[466]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30675,7 +31136,7 @@ func (x *DeleteDriveResponse) String() string {
 func (*DeleteDriveResponse) ProtoMessage() {}
 
 func (x *DeleteDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[459]
+	mi := &file_silo_v1_ui_proto_msgTypes[466]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30688,7 +31149,7 @@ func (x *DeleteDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDriveResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDriveResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{459}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{466}
 }
 
 type BeginDriveAuthRequest struct {
@@ -30702,7 +31163,7 @@ type BeginDriveAuthRequest struct {
 
 func (x *BeginDriveAuthRequest) Reset() {
 	*x = BeginDriveAuthRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[460]
+	mi := &file_silo_v1_ui_proto_msgTypes[467]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30714,7 +31175,7 @@ func (x *BeginDriveAuthRequest) String() string {
 func (*BeginDriveAuthRequest) ProtoMessage() {}
 
 func (x *BeginDriveAuthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[460]
+	mi := &file_silo_v1_ui_proto_msgTypes[467]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30727,7 +31188,7 @@ func (x *BeginDriveAuthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginDriveAuthRequest.ProtoReflect.Descriptor instead.
 func (*BeginDriveAuthRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{460}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{467}
 }
 
 func (x *BeginDriveAuthRequest) GetId() string {
@@ -30753,7 +31214,7 @@ type BeginDriveAuthResponse struct {
 
 func (x *BeginDriveAuthResponse) Reset() {
 	*x = BeginDriveAuthResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[461]
+	mi := &file_silo_v1_ui_proto_msgTypes[468]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30765,7 +31226,7 @@ func (x *BeginDriveAuthResponse) String() string {
 func (*BeginDriveAuthResponse) ProtoMessage() {}
 
 func (x *BeginDriveAuthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[461]
+	mi := &file_silo_v1_ui_proto_msgTypes[468]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30778,7 +31239,7 @@ func (x *BeginDriveAuthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginDriveAuthResponse.ProtoReflect.Descriptor instead.
 func (*BeginDriveAuthResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{461}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{468}
 }
 
 func (x *BeginDriveAuthResponse) GetUrl() string {
@@ -30798,7 +31259,7 @@ type PickDriveOptionsRequest struct {
 
 func (x *PickDriveOptionsRequest) Reset() {
 	*x = PickDriveOptionsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[462]
+	mi := &file_silo_v1_ui_proto_msgTypes[469]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30810,7 +31271,7 @@ func (x *PickDriveOptionsRequest) String() string {
 func (*PickDriveOptionsRequest) ProtoMessage() {}
 
 func (x *PickDriveOptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[462]
+	mi := &file_silo_v1_ui_proto_msgTypes[469]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30823,7 +31284,7 @@ func (x *PickDriveOptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickDriveOptionsRequest.ProtoReflect.Descriptor instead.
 func (*PickDriveOptionsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{462}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{469}
 }
 
 func (x *PickDriveOptionsRequest) GetId() string {
@@ -30849,7 +31310,7 @@ type PickDriveOptionsResponse struct {
 
 func (x *PickDriveOptionsResponse) Reset() {
 	*x = PickDriveOptionsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[463]
+	mi := &file_silo_v1_ui_proto_msgTypes[470]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30861,7 +31322,7 @@ func (x *PickDriveOptionsResponse) String() string {
 func (*PickDriveOptionsResponse) ProtoMessage() {}
 
 func (x *PickDriveOptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[463]
+	mi := &file_silo_v1_ui_proto_msgTypes[470]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30874,7 +31335,7 @@ func (x *PickDriveOptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PickDriveOptionsResponse.ProtoReflect.Descriptor instead.
 func (*PickDriveOptionsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{463}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{470}
 }
 
 func (x *PickDriveOptionsResponse) GetOptions() []*DriveOption {
@@ -30894,7 +31355,7 @@ type BrowseDriveRequest struct {
 
 func (x *BrowseDriveRequest) Reset() {
 	*x = BrowseDriveRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[464]
+	mi := &file_silo_v1_ui_proto_msgTypes[471]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30906,7 +31367,7 @@ func (x *BrowseDriveRequest) String() string {
 func (*BrowseDriveRequest) ProtoMessage() {}
 
 func (x *BrowseDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[464]
+	mi := &file_silo_v1_ui_proto_msgTypes[471]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30919,7 +31380,7 @@ func (x *BrowseDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseDriveRequest.ProtoReflect.Descriptor instead.
 func (*BrowseDriveRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{464}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{471}
 }
 
 func (x *BrowseDriveRequest) GetId() string {
@@ -30946,7 +31407,7 @@ type BrowseDriveDir struct {
 
 func (x *BrowseDriveDir) Reset() {
 	*x = BrowseDriveDir{}
-	mi := &file_silo_v1_ui_proto_msgTypes[465]
+	mi := &file_silo_v1_ui_proto_msgTypes[472]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30958,7 +31419,7 @@ func (x *BrowseDriveDir) String() string {
 func (*BrowseDriveDir) ProtoMessage() {}
 
 func (x *BrowseDriveDir) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[465]
+	mi := &file_silo_v1_ui_proto_msgTypes[472]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30971,7 +31432,7 @@ func (x *BrowseDriveDir) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseDriveDir.ProtoReflect.Descriptor instead.
 func (*BrowseDriveDir) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{465}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{472}
 }
 
 func (x *BrowseDriveDir) GetName() string {
@@ -30997,7 +31458,7 @@ type BrowseDriveResponse struct {
 
 func (x *BrowseDriveResponse) Reset() {
 	*x = BrowseDriveResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[466]
+	mi := &file_silo_v1_ui_proto_msgTypes[473]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31009,7 +31470,7 @@ func (x *BrowseDriveResponse) String() string {
 func (*BrowseDriveResponse) ProtoMessage() {}
 
 func (x *BrowseDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[466]
+	mi := &file_silo_v1_ui_proto_msgTypes[473]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31022,7 +31483,7 @@ func (x *BrowseDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowseDriveResponse.ProtoReflect.Descriptor instead.
 func (*BrowseDriveResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{466}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{473}
 }
 
 func (x *BrowseDriveResponse) GetDirs() []*BrowseDriveDir {
@@ -31052,7 +31513,7 @@ type DriveSystemField struct {
 
 func (x *DriveSystemField) Reset() {
 	*x = DriveSystemField{}
-	mi := &file_silo_v1_ui_proto_msgTypes[467]
+	mi := &file_silo_v1_ui_proto_msgTypes[474]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31064,7 +31525,7 @@ func (x *DriveSystemField) String() string {
 func (*DriveSystemField) ProtoMessage() {}
 
 func (x *DriveSystemField) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[467]
+	mi := &file_silo_v1_ui_proto_msgTypes[474]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31077,7 +31538,7 @@ func (x *DriveSystemField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveSystemField.ProtoReflect.Descriptor instead.
 func (*DriveSystemField) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{467}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{474}
 }
 
 func (x *DriveSystemField) GetKey() string {
@@ -31161,7 +31622,7 @@ type DriveProviderSettings struct {
 
 func (x *DriveProviderSettings) Reset() {
 	*x = DriveProviderSettings{}
-	mi := &file_silo_v1_ui_proto_msgTypes[468]
+	mi := &file_silo_v1_ui_proto_msgTypes[475]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31173,7 +31634,7 @@ func (x *DriveProviderSettings) String() string {
 func (*DriveProviderSettings) ProtoMessage() {}
 
 func (x *DriveProviderSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[468]
+	mi := &file_silo_v1_ui_proto_msgTypes[475]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31186,7 +31647,7 @@ func (x *DriveProviderSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveProviderSettings.ProtoReflect.Descriptor instead.
 func (*DriveProviderSettings) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{468}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{475}
 }
 
 func (x *DriveProviderSettings) GetTemplate() string {
@@ -31220,7 +31681,7 @@ type DriveSettings struct {
 
 func (x *DriveSettings) Reset() {
 	*x = DriveSettings{}
-	mi := &file_silo_v1_ui_proto_msgTypes[469]
+	mi := &file_silo_v1_ui_proto_msgTypes[476]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31232,7 +31693,7 @@ func (x *DriveSettings) String() string {
 func (*DriveSettings) ProtoMessage() {}
 
 func (x *DriveSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[469]
+	mi := &file_silo_v1_ui_proto_msgTypes[476]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31245,7 +31706,7 @@ func (x *DriveSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveSettings.ProtoReflect.Descriptor instead.
 func (*DriveSettings) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{469}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{476}
 }
 
 func (x *DriveSettings) GetProviders() []*DriveProviderSettings {
@@ -31270,7 +31731,7 @@ type GetDriveSettingsRequest struct {
 
 func (x *GetDriveSettingsRequest) Reset() {
 	*x = GetDriveSettingsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[470]
+	mi := &file_silo_v1_ui_proto_msgTypes[477]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31282,7 +31743,7 @@ func (x *GetDriveSettingsRequest) String() string {
 func (*GetDriveSettingsRequest) ProtoMessage() {}
 
 func (x *GetDriveSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[470]
+	mi := &file_silo_v1_ui_proto_msgTypes[477]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31295,7 +31756,7 @@ func (x *GetDriveSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriveSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriveSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{470}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{477}
 }
 
 type PutDriveSettingsRequest struct {
@@ -31309,7 +31770,7 @@ type PutDriveSettingsRequest struct {
 
 func (x *PutDriveSettingsRequest) Reset() {
 	*x = PutDriveSettingsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[471]
+	mi := &file_silo_v1_ui_proto_msgTypes[478]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31321,7 +31782,7 @@ func (x *PutDriveSettingsRequest) String() string {
 func (*PutDriveSettingsRequest) ProtoMessage() {}
 
 func (x *PutDriveSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[471]
+	mi := &file_silo_v1_ui_proto_msgTypes[478]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31334,7 +31795,7 @@ func (x *PutDriveSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutDriveSettingsRequest.ProtoReflect.Descriptor instead.
 func (*PutDriveSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{471}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{478}
 }
 
 func (x *PutDriveSettingsRequest) GetTemplate() string {
@@ -31362,7 +31823,7 @@ type RunCount struct {
 
 func (x *RunCount) Reset() {
 	*x = RunCount{}
-	mi := &file_silo_v1_ui_proto_msgTypes[472]
+	mi := &file_silo_v1_ui_proto_msgTypes[479]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31374,7 +31835,7 @@ func (x *RunCount) String() string {
 func (*RunCount) ProtoMessage() {}
 
 func (x *RunCount) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[472]
+	mi := &file_silo_v1_ui_proto_msgTypes[479]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31387,7 +31848,7 @@ func (x *RunCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunCount.ProtoReflect.Descriptor instead.
 func (*RunCount) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{472}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{479}
 }
 
 func (x *RunCount) GetName() string {
@@ -31438,7 +31899,7 @@ type RunSummary struct {
 
 func (x *RunSummary) Reset() {
 	*x = RunSummary{}
-	mi := &file_silo_v1_ui_proto_msgTypes[473]
+	mi := &file_silo_v1_ui_proto_msgTypes[480]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31450,7 +31911,7 @@ func (x *RunSummary) String() string {
 func (*RunSummary) ProtoMessage() {}
 
 func (x *RunSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[473]
+	mi := &file_silo_v1_ui_proto_msgTypes[480]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31463,7 +31924,7 @@ func (x *RunSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSummary.ProtoReflect.Descriptor instead.
 func (*RunSummary) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{473}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{480}
 }
 
 func (x *RunSummary) GetTurns() int32 {
@@ -31621,7 +32082,7 @@ type RunRow struct {
 
 func (x *RunRow) Reset() {
 	*x = RunRow{}
-	mi := &file_silo_v1_ui_proto_msgTypes[474]
+	mi := &file_silo_v1_ui_proto_msgTypes[481]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31633,7 +32094,7 @@ func (x *RunRow) String() string {
 func (*RunRow) ProtoMessage() {}
 
 func (x *RunRow) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[474]
+	mi := &file_silo_v1_ui_proto_msgTypes[481]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31646,7 +32107,7 @@ func (x *RunRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunRow.ProtoReflect.Descriptor instead.
 func (*RunRow) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{474}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{481}
 }
 
 func (x *RunRow) GetId() string {
@@ -31781,7 +32242,7 @@ type ListRunsRequest struct {
 
 func (x *ListRunsRequest) Reset() {
 	*x = ListRunsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[475]
+	mi := &file_silo_v1_ui_proto_msgTypes[482]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31793,7 +32254,7 @@ func (x *ListRunsRequest) String() string {
 func (*ListRunsRequest) ProtoMessage() {}
 
 func (x *ListRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[475]
+	mi := &file_silo_v1_ui_proto_msgTypes[482]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31806,7 +32267,7 @@ func (x *ListRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListRunsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{475}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{482}
 }
 
 func (x *ListRunsRequest) GetBotId() string {
@@ -31842,7 +32303,7 @@ type ListRunsResponse struct {
 
 func (x *ListRunsResponse) Reset() {
 	*x = ListRunsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[476]
+	mi := &file_silo_v1_ui_proto_msgTypes[483]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31854,7 +32315,7 @@ func (x *ListRunsResponse) String() string {
 func (*ListRunsResponse) ProtoMessage() {}
 
 func (x *ListRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[476]
+	mi := &file_silo_v1_ui_proto_msgTypes[483]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31867,7 +32328,7 @@ func (x *ListRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListRunsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{476}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{483}
 }
 
 func (x *ListRunsResponse) GetRuns() []*RunRow {
@@ -31909,7 +32370,7 @@ type ModelCall struct {
 
 func (x *ModelCall) Reset() {
 	*x = ModelCall{}
-	mi := &file_silo_v1_ui_proto_msgTypes[477]
+	mi := &file_silo_v1_ui_proto_msgTypes[484]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31921,7 +32382,7 @@ func (x *ModelCall) String() string {
 func (*ModelCall) ProtoMessage() {}
 
 func (x *ModelCall) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[477]
+	mi := &file_silo_v1_ui_proto_msgTypes[484]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31934,7 +32395,7 @@ func (x *ModelCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelCall.ProtoReflect.Descriptor instead.
 func (*ModelCall) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{477}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{484}
 }
 
 func (x *ModelCall) GetAt() string {
@@ -32021,7 +32482,7 @@ type RunApproval struct {
 
 func (x *RunApproval) Reset() {
 	*x = RunApproval{}
-	mi := &file_silo_v1_ui_proto_msgTypes[478]
+	mi := &file_silo_v1_ui_proto_msgTypes[485]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32033,7 +32494,7 @@ func (x *RunApproval) String() string {
 func (*RunApproval) ProtoMessage() {}
 
 func (x *RunApproval) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[478]
+	mi := &file_silo_v1_ui_proto_msgTypes[485]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32046,7 +32507,7 @@ func (x *RunApproval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunApproval.ProtoReflect.Descriptor instead.
 func (*RunApproval) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{478}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{485}
 }
 
 func (x *RunApproval) GetAction() string {
@@ -32094,7 +32555,7 @@ type GetRunCallsRequest struct {
 
 func (x *GetRunCallsRequest) Reset() {
 	*x = GetRunCallsRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[479]
+	mi := &file_silo_v1_ui_proto_msgTypes[486]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32106,7 +32567,7 @@ func (x *GetRunCallsRequest) String() string {
 func (*GetRunCallsRequest) ProtoMessage() {}
 
 func (x *GetRunCallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[479]
+	mi := &file_silo_v1_ui_proto_msgTypes[486]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32119,7 +32580,7 @@ func (x *GetRunCallsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunCallsRequest.ProtoReflect.Descriptor instead.
 func (*GetRunCallsRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{479}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{486}
 }
 
 func (x *GetRunCallsRequest) GetBotId() string {
@@ -32146,7 +32607,7 @@ type GetRunCallsResponse struct {
 
 func (x *GetRunCallsResponse) Reset() {
 	*x = GetRunCallsResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[480]
+	mi := &file_silo_v1_ui_proto_msgTypes[487]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32158,7 +32619,7 @@ func (x *GetRunCallsResponse) String() string {
 func (*GetRunCallsResponse) ProtoMessage() {}
 
 func (x *GetRunCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[480]
+	mi := &file_silo_v1_ui_proto_msgTypes[487]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32171,7 +32632,7 @@ func (x *GetRunCallsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunCallsResponse.ProtoReflect.Descriptor instead.
 func (*GetRunCallsResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{480}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{487}
 }
 
 func (x *GetRunCallsResponse) GetCalls() []*ModelCall {
@@ -32197,7 +32658,7 @@ type ListBackgroundRequest struct {
 
 func (x *ListBackgroundRequest) Reset() {
 	*x = ListBackgroundRequest{}
-	mi := &file_silo_v1_ui_proto_msgTypes[481]
+	mi := &file_silo_v1_ui_proto_msgTypes[488]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32209,7 +32670,7 @@ func (x *ListBackgroundRequest) String() string {
 func (*ListBackgroundRequest) ProtoMessage() {}
 
 func (x *ListBackgroundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[481]
+	mi := &file_silo_v1_ui_proto_msgTypes[488]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32222,7 +32683,7 @@ func (x *ListBackgroundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackgroundRequest.ProtoReflect.Descriptor instead.
 func (*ListBackgroundRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{481}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{488}
 }
 
 func (x *ListBackgroundRequest) GetBotId() string {
@@ -32244,7 +32705,7 @@ type ListBackgroundResponse struct {
 
 func (x *ListBackgroundResponse) Reset() {
 	*x = ListBackgroundResponse{}
-	mi := &file_silo_v1_ui_proto_msgTypes[482]
+	mi := &file_silo_v1_ui_proto_msgTypes[489]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32256,7 +32717,7 @@ func (x *ListBackgroundResponse) String() string {
 func (*ListBackgroundResponse) ProtoMessage() {}
 
 func (x *ListBackgroundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_ui_proto_msgTypes[482]
+	mi := &file_silo_v1_ui_proto_msgTypes[489]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32269,7 +32730,7 @@ func (x *ListBackgroundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackgroundResponse.ProtoReflect.Descriptor instead.
 func (*ListBackgroundResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_ui_proto_rawDescGZIP(), []int{482}
+	return file_silo_v1_ui_proto_rawDescGZIP(), []int{489}
 }
 
 func (x *ListBackgroundResponse) GetCalls() []*ModelCall {
@@ -33538,7 +33999,41 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\x13StopSubagentRequest\x12\x15\n" +
 	"\x06bot_id\x18\x01 \x01(\tR\x05botId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"\x16\n" +
-	"\x14StopSubagentResponse\"\xec\x02\n" +
+	"\x14StopSubagentResponse\"\xcb\x03\n" +
+	"\x03Job\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
+	"\x06bot_id\x18\x02 \x01(\tR\x05botId\x12\x17\n" +
+	"\achat_id\x18\x03 \x01(\tR\x06chatId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x18\n" +
+	"\acommand\x18\x05 \x01(\tR\acommand\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12\x1b\n" +
+	"\texit_code\x18\a \x01(\x05R\bexitCode\x12#\n" +
+	"\rprogress_done\x18\b \x01(\x01R\fprogressDone\x12%\n" +
+	"\x0eprogress_total\x18\t \x01(\x01R\rprogressTotal\x12%\n" +
+	"\x0eprogress_label\x18\n" +
+	" \x01(\tR\rprogressLabel\x12!\n" +
+	"\fhas_progress\x18\v \x01(\bR\vhasProgress\x12\x1b\n" +
+	"\tlast_line\x18\f \x01(\tR\blastLine\x12\x10\n" +
+	"\x03log\x18\r \x01(\tR\x03log\x12\x1d\n" +
+	"\n" +
+	"started_at\x18\x0e \x01(\tR\tstartedAt\x12\x19\n" +
+	"\bended_at\x18\x0f \x01(\tR\aendedAt\x12$\n" +
+	"\x0elast_output_at\x18\x10 \x01(\tR\flastOutputAt\"A\n" +
+	"\x0fListJobsRequest\x12\x15\n" +
+	"\x06bot_id\x18\x01 \x01(\tR\x05botId\x12\x17\n" +
+	"\achat_id\x18\x02 \x01(\tR\x06chatId\"4\n" +
+	"\x10ListJobsResponse\x12 \n" +
+	"\x04jobs\x18\x01 \x03(\v2\f.silo.v1.JobR\x04jobs\"7\n" +
+	"\x0eStopJobRequest\x12\x15\n" +
+	"\x06bot_id\x18\x01 \x01(\tR\x05botId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"\x11\n" +
+	"\x0fStopJobResponse\"9\n" +
+	"\x10GetJobLogRequest\x12\x15\n" +
+	"\x06bot_id\x18\x01 \x01(\tR\x05botId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"E\n" +
+	"\x11GetJobLogResponse\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1c\n" +
+	"\ttruncated\x18\x02 \x01(\bR\ttruncated\"\xec\x02\n" +
 	"\x04Room\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bspace_id\x18\x02 \x01(\tR\aspaceId\x12\x14\n" +
@@ -34851,7 +35346,7 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\x19CONFIG_SOURCE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CONFIG_SOURCE_DEFAULT\x10\x01\x12\x16\n" +
 	"\x12CONFIG_SOURCE_YAML\x10\x02\x12\x15\n" +
-	"\x11CONFIG_SOURCE_ENV\x10\x032\x88\x91\x01\n" +
+	"\x11CONFIG_SOURCE_ENV\x10\x032˒\x01\n" +
 	"\x02UI\x129\n" +
 	"\x06SignIn\x12\x16.silo.v1.SignInRequest\x1a\x17.silo.v1.SignInResponse\x12<\n" +
 	"\aSignOut\x12\x17.silo.v1.SignOutRequest\x1a\x18.silo.v1.SignOutResponse\x12-\n" +
@@ -34995,7 +35490,10 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\x0fCollectMemories\x12\x1f.silo.v1.CollectMemoriesRequest\x1a .silo.v1.CollectMemoriesResponse\x12N\n" +
 	"\rListSubagents\x12\x1d.silo.v1.ListSubagentsRequest\x1a\x1e.silo.v1.ListSubagentsResponse\x12=\n" +
 	"\vGetSubagent\x12\x1b.silo.v1.GetSubagentRequest\x1a\x11.silo.v1.Subagent\x12K\n" +
-	"\fStopSubagent\x12\x1c.silo.v1.StopSubagentRequest\x1a\x1d.silo.v1.StopSubagentResponse\x12@\n" +
+	"\fStopSubagent\x12\x1c.silo.v1.StopSubagentRequest\x1a\x1d.silo.v1.StopSubagentResponse\x12?\n" +
+	"\bListJobs\x12\x18.silo.v1.ListJobsRequest\x1a\x19.silo.v1.ListJobsResponse\x12<\n" +
+	"\aStopJob\x12\x17.silo.v1.StopJobRequest\x1a\x18.silo.v1.StopJobResponse\x12B\n" +
+	"\tGetJobLog\x12\x19.silo.v1.GetJobLogRequest\x1a\x1a.silo.v1.GetJobLogResponse\x12@\n" +
 	"\fGetTaskboard\x12\x1c.silo.v1.GetTaskboardRequest\x1a\x12.silo.v1.Taskboard\x12D\n" +
 	"\x0eClearTaskboard\x12\x1e.silo.v1.ClearTaskboardRequest\x1a\x12.silo.v1.Taskboard\x12B\n" +
 	"\tListRooms\x12\x19.silo.v1.ListRoomsRequest\x1a\x1a.silo.v1.ListRoomsResponse\x127\n" +
@@ -35141,7 +35639,7 @@ func file_silo_v1_ui_proto_rawDescGZIP() []byte {
 }
 
 var file_silo_v1_ui_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_silo_v1_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 500)
+var file_silo_v1_ui_proto_msgTypes = make([]protoimpl.MessageInfo, 507)
 var file_silo_v1_ui_proto_goTypes = []any{
 	(ConfigSource)(0),                      // 0: silo.v1.ConfigSource
 	(*SignInRequest)(nil),                  // 1: silo.v1.SignInRequest
@@ -35405,266 +35903,273 @@ var file_silo_v1_ui_proto_goTypes = []any{
 	(*GetSubagentRequest)(nil),             // 259: silo.v1.GetSubagentRequest
 	(*StopSubagentRequest)(nil),            // 260: silo.v1.StopSubagentRequest
 	(*StopSubagentResponse)(nil),           // 261: silo.v1.StopSubagentResponse
-	(*Room)(nil),                           // 262: silo.v1.Room
-	(*RoomBot)(nil),                        // 263: silo.v1.RoomBot
-	(*RoomPerson)(nil),                     // 264: silo.v1.RoomPerson
-	(*RoomMessage)(nil),                    // 265: silo.v1.RoomMessage
-	(*RoomEvent)(nil),                      // 266: silo.v1.RoomEvent
-	(*ListRoomsRequest)(nil),               // 267: silo.v1.ListRoomsRequest
-	(*ListRoomsResponse)(nil),              // 268: silo.v1.ListRoomsResponse
-	(*CreateRoomRequest)(nil),              // 269: silo.v1.CreateRoomRequest
-	(*GetRoomRequest)(nil),                 // 270: silo.v1.GetRoomRequest
-	(*UpdateRoomRequest)(nil),              // 271: silo.v1.UpdateRoomRequest
-	(*DeleteRoomRequest)(nil),              // 272: silo.v1.DeleteRoomRequest
-	(*DeleteRoomResponse)(nil),             // 273: silo.v1.DeleteRoomResponse
-	(*RoomBotRequest)(nil),                 // 274: silo.v1.RoomBotRequest
-	(*RoomPersonRequest)(nil),              // 275: silo.v1.RoomPersonRequest
-	(*RemoveRoomPersonResponse)(nil),       // 276: silo.v1.RemoveRoomPersonResponse
-	(*PostRoomMessageRequest)(nil),         // 277: silo.v1.PostRoomMessageRequest
-	(*StreamRoomRequest)(nil),              // 278: silo.v1.StreamRoomRequest
-	(*StopRoomRequest)(nil),                // 279: silo.v1.StopRoomRequest
-	(*StopRoomResponse)(nil),               // 280: silo.v1.StopRoomResponse
-	(*TaskItem)(nil),                       // 281: silo.v1.TaskItem
-	(*Taskboard)(nil),                      // 282: silo.v1.Taskboard
-	(*GetTaskboardRequest)(nil),            // 283: silo.v1.GetTaskboardRequest
-	(*ClearTaskboardRequest)(nil),          // 284: silo.v1.ClearTaskboardRequest
-	(*SecretMeta)(nil),                     // 285: silo.v1.SecretMeta
-	(*ListSecretsRequest)(nil),             // 286: silo.v1.ListSecretsRequest
-	(*ListSecretsResponse)(nil),            // 287: silo.v1.ListSecretsResponse
-	(*AddSecretRequest)(nil),               // 288: silo.v1.AddSecretRequest
-	(*UpdateSecretRequest)(nil),            // 289: silo.v1.UpdateSecretRequest
-	(*DeleteSecretRequest)(nil),            // 290: silo.v1.DeleteSecretRequest
-	(*DeleteSecretResponse)(nil),           // 291: silo.v1.DeleteSecretResponse
-	(*ApprovalField)(nil),                  // 292: silo.v1.ApprovalField
-	(*Approval)(nil),                       // 293: silo.v1.Approval
-	(*ListApprovalsRequest)(nil),           // 294: silo.v1.ListApprovalsRequest
-	(*ListApprovalsResponse)(nil),          // 295: silo.v1.ListApprovalsResponse
-	(*DecideApprovalRequest)(nil),          // 296: silo.v1.DecideApprovalRequest
-	(*Rule)(nil),                           // 297: silo.v1.Rule
-	(*RuleSection)(nil),                    // 298: silo.v1.RuleSection
-	(*ListRulesRequest)(nil),               // 299: silo.v1.ListRulesRequest
-	(*ListRulesResponse)(nil),              // 300: silo.v1.ListRulesResponse
-	(*SetRuleRequest)(nil),                 // 301: silo.v1.SetRuleRequest
-	(*OperatorRule)(nil),                   // 302: silo.v1.OperatorRule
-	(*ListOperatorRulesRequest)(nil),       // 303: silo.v1.ListOperatorRulesRequest
-	(*ListOperatorRulesResponse)(nil),      // 304: silo.v1.ListOperatorRulesResponse
-	(*SetOperatorRuleRequest)(nil),         // 305: silo.v1.SetOperatorRuleRequest
-	(*DeleteOperatorRuleRequest)(nil),      // 306: silo.v1.DeleteOperatorRuleRequest
-	(*DeleteOperatorRuleResponse)(nil),     // 307: silo.v1.DeleteOperatorRuleResponse
-	(*FileEntry)(nil),                      // 308: silo.v1.FileEntry
-	(*ListFilesRequest)(nil),               // 309: silo.v1.ListFilesRequest
-	(*ListFilesResponse)(nil),              // 310: silo.v1.ListFilesResponse
-	(*ReadFileRequest)(nil),                // 311: silo.v1.ReadFileRequest
-	(*ReadFileResponse)(nil),               // 312: silo.v1.ReadFileResponse
-	(*MkdirRequest)(nil),                   // 313: silo.v1.MkdirRequest
-	(*RemoveFileRequest)(nil),              // 314: silo.v1.RemoveFileRequest
-	(*PutFileRequest)(nil),                 // 315: silo.v1.PutFileRequest
-	(*FileOpResponse)(nil),                 // 316: silo.v1.FileOpResponse
-	(*ConfigField)(nil),                    // 317: silo.v1.ConfigField
-	(*Settings)(nil),                       // 318: silo.v1.Settings
-	(*KindModels)(nil),                     // 319: silo.v1.KindModels
-	(*Provider)(nil),                       // 320: silo.v1.Provider
-	(*ProviderField)(nil),                  // 321: silo.v1.ProviderField
-	(*SetModelsRequest)(nil),               // 322: silo.v1.SetModelsRequest
-	(*ListProviderModelsRequest)(nil),      // 323: silo.v1.ListProviderModelsRequest
-	(*ProviderModel)(nil),                  // 324: silo.v1.ProviderModel
-	(*ListProviderModelsResponse)(nil),     // 325: silo.v1.ListProviderModelsResponse
-	(*GetProviderAccountRequest)(nil),      // 326: silo.v1.GetProviderAccountRequest
-	(*ProviderAccount)(nil),                // 327: silo.v1.ProviderAccount
-	(*ProviderSignInMethod)(nil),           // 328: silo.v1.ProviderSignInMethod
-	(*BeginProviderSignInRequest)(nil),     // 329: silo.v1.BeginProviderSignInRequest
-	(*BeginProviderSignInResponse)(nil),    // 330: silo.v1.BeginProviderSignInResponse
-	(*FinishProviderSignInRequest)(nil),    // 331: silo.v1.FinishProviderSignInRequest
-	(*SignOutProviderRequest)(nil),         // 332: silo.v1.SignOutProviderRequest
-	(*GetProviderProgramRequest)(nil),      // 333: silo.v1.GetProviderProgramRequest
-	(*InstallProviderProgramRequest)(nil),  // 334: silo.v1.InstallProviderProgramRequest
-	(*ProviderProgram)(nil),                // 335: silo.v1.ProviderProgram
-	(*ConnectorVar)(nil),                   // 336: silo.v1.ConnectorVar
-	(*SetConnectorVarsRequest)(nil),        // 337: silo.v1.SetConnectorVarsRequest
-	(*AutoenableConnectors)(nil),           // 338: silo.v1.AutoenableConnectors
-	(*SetAutoenableConnectorsRequest)(nil), // 339: silo.v1.SetAutoenableConnectorsRequest
-	(*CaddyDNSProvider)(nil),               // 340: silo.v1.CaddyDNSProvider
-	(*SearchEngine)(nil),                   // 341: silo.v1.SearchEngine
-	(*SearchEngineField)(nil),              // 342: silo.v1.SearchEngineField
-	(*GetSettingsRequest)(nil),             // 343: silo.v1.GetSettingsRequest
-	(*PutSettingsRequest)(nil),             // 344: silo.v1.PutSettingsRequest
-	(*AuditEvent)(nil),                     // 345: silo.v1.AuditEvent
-	(*ListAuditEventsRequest)(nil),         // 346: silo.v1.ListAuditEventsRequest
-	(*ListAuditEventsResponse)(nil),        // 347: silo.v1.ListAuditEventsResponse
-	(*AuditSummaryRequest)(nil),            // 348: silo.v1.AuditSummaryRequest
-	(*AuditSummaryResponse)(nil),           // 349: silo.v1.AuditSummaryResponse
-	(*MarkAuditReadRequest)(nil),           // 350: silo.v1.MarkAuditReadRequest
-	(*TrafficRow)(nil),                     // 351: silo.v1.TrafficRow
-	(*ListTrafficRequest)(nil),             // 352: silo.v1.ListTrafficRequest
-	(*ListTrafficResponse)(nil),            // 353: silo.v1.ListTrafficResponse
-	(*HostPattern)(nil),                    // 354: silo.v1.HostPattern
-	(*BotNetwork)(nil),                     // 355: silo.v1.BotNetwork
-	(*GetBotNetworkRequest)(nil),           // 356: silo.v1.GetBotNetworkRequest
-	(*AddHostPatternRequest)(nil),          // 357: silo.v1.AddHostPatternRequest
-	(*RemoveHostPatternRequest)(nil),       // 358: silo.v1.RemoveHostPatternRequest
-	(*SetOtherProtocolsRequest)(nil),       // 359: silo.v1.SetOtherProtocolsRequest
-	(*FeedStatus)(nil),                     // 360: silo.v1.FeedStatus
-	(*EgressStatus)(nil),                   // 361: silo.v1.EgressStatus
-	(*GetEgressStatusRequest)(nil),         // 362: silo.v1.GetEgressStatusRequest
-	(*RotateEgressCARequest)(nil),          // 363: silo.v1.RotateEgressCARequest
-	(*LLMLog)(nil),                         // 364: silo.v1.LLMLog
-	(*ListLLMLogsRequest)(nil),             // 365: silo.v1.ListLLMLogsRequest
-	(*ListLLMLogsResponse)(nil),            // 366: silo.v1.ListLLMLogsResponse
-	(*HeaderKey)(nil),                      // 367: silo.v1.HeaderKey
-	(*EnvKey)(nil),                         // 368: silo.v1.EnvKey
-	(*EnvInput)(nil),                       // 369: silo.v1.EnvInput
-	(*Connector)(nil),                      // 370: silo.v1.Connector
-	(*ListConnectorsRequest)(nil),          // 371: silo.v1.ListConnectorsRequest
-	(*ListConnectorsResponse)(nil),         // 372: silo.v1.ListConnectorsResponse
-	(*HeaderInput)(nil),                    // 373: silo.v1.HeaderInput
-	(*CreateConnectorRequest)(nil),         // 374: silo.v1.CreateConnectorRequest
-	(*UpdateConnectorRequest)(nil),         // 375: silo.v1.UpdateConnectorRequest
-	(*DeleteConnectorRequest)(nil),         // 376: silo.v1.DeleteConnectorRequest
-	(*DeleteConnectorResponse)(nil),        // 377: silo.v1.DeleteConnectorResponse
-	(*BotConnector)(nil),                   // 378: silo.v1.BotConnector
-	(*ListBotConnectorsRequest)(nil),       // 379: silo.v1.ListBotConnectorsRequest
-	(*ListBotConnectorsResponse)(nil),      // 380: silo.v1.ListBotConnectorsResponse
-	(*AttachConnectorRequest)(nil),         // 381: silo.v1.AttachConnectorRequest
-	(*CreateBotConnectorRequest)(nil),      // 382: silo.v1.CreateBotConnectorRequest
-	(*DetachConnectorRequest)(nil),         // 383: silo.v1.DetachConnectorRequest
-	(*DetachConnectorResponse)(nil),        // 384: silo.v1.DetachConnectorResponse
-	(*ListSpaceConnectorsRequest)(nil),     // 385: silo.v1.ListSpaceConnectorsRequest
-	(*GrantConnectorRequest)(nil),          // 386: silo.v1.GrantConnectorRequest
-	(*RevokeConnectorRequest)(nil),         // 387: silo.v1.RevokeConnectorRequest
-	(*RevokeConnectorResponse)(nil),        // 388: silo.v1.RevokeConnectorResponse
-	(*RefreshBotConnectorRequest)(nil),     // 389: silo.v1.RefreshBotConnectorRequest
-	(*StartConnectorAuthRequest)(nil),      // 390: silo.v1.StartConnectorAuthRequest
-	(*StartConnectorAuthResponse)(nil),     // 391: silo.v1.StartConnectorAuthResponse
-	(*SeedConnectorsRequest)(nil),          // 392: silo.v1.SeedConnectorsRequest
-	(*SeedConnectorsResponse)(nil),         // 393: silo.v1.SeedConnectorsResponse
-	(*SeedSkillsRequest)(nil),              // 394: silo.v1.SeedSkillsRequest
-	(*SeedSkillsResponse)(nil),             // 395: silo.v1.SeedSkillsResponse
-	(*Skill)(nil),                          // 396: silo.v1.Skill
-	(*ListSkillsRequest)(nil),              // 397: silo.v1.ListSkillsRequest
-	(*ListSkillsResponse)(nil),             // 398: silo.v1.ListSkillsResponse
-	(*InstallSkillRequest)(nil),            // 399: silo.v1.InstallSkillRequest
-	(*InstallSkillResponse)(nil),           // 400: silo.v1.InstallSkillResponse
-	(*DeleteSkillRequest)(nil),             // 401: silo.v1.DeleteSkillRequest
-	(*DeleteSkillResponse)(nil),            // 402: silo.v1.DeleteSkillResponse
-	(*BotSkill)(nil),                       // 403: silo.v1.BotSkill
-	(*ListBotSkillsRequest)(nil),           // 404: silo.v1.ListBotSkillsRequest
-	(*ListBotSkillsResponse)(nil),          // 405: silo.v1.ListBotSkillsResponse
-	(*SetBotSkillRequest)(nil),             // 406: silo.v1.SetBotSkillRequest
-	(*ListSkillFilesRequest)(nil),          // 407: silo.v1.ListSkillFilesRequest
-	(*ReadSkillFileRequest)(nil),           // 408: silo.v1.ReadSkillFileRequest
-	(*SaveSkillRequest)(nil),               // 409: silo.v1.SaveSkillRequest
-	(*SaveSkillResponse)(nil),              // 410: silo.v1.SaveSkillResponse
-	(*ArtifactVersion)(nil),                // 411: silo.v1.ArtifactVersion
-	(*ArtifactItem)(nil),                   // 412: silo.v1.ArtifactItem
-	(*ListArtifactsRequest)(nil),           // 413: silo.v1.ListArtifactsRequest
-	(*ListArtifactsResponse)(nil),          // 414: silo.v1.ListArtifactsResponse
-	(*DeleteArtifactRequest)(nil),          // 415: silo.v1.DeleteArtifactRequest
-	(*DeleteArtifactResponse)(nil),         // 416: silo.v1.DeleteArtifactResponse
-	(*ArtifactEntry)(nil),                  // 417: silo.v1.ArtifactEntry
-	(*GetArtifactRequest)(nil),             // 418: silo.v1.GetArtifactRequest
-	(*GetArtifactResponse)(nil),            // 419: silo.v1.GetArtifactResponse
-	(*ReadArtifactFileRequest)(nil),        // 420: silo.v1.ReadArtifactFileRequest
-	(*ReadArtifactFileResponse)(nil),       // 421: silo.v1.ReadArtifactFileResponse
-	(*OpenArtifactAppRequest)(nil),         // 422: silo.v1.OpenArtifactAppRequest
-	(*OpenArtifactAppResponse)(nil),        // 423: silo.v1.OpenArtifactAppResponse
-	(*ArtifactShare)(nil),                  // 424: silo.v1.ArtifactShare
-	(*ShareArtifactRequest)(nil),           // 425: silo.v1.ShareArtifactRequest
-	(*ListArtifactSharesRequest)(nil),      // 426: silo.v1.ListArtifactSharesRequest
-	(*ListArtifactSharesResponse)(nil),     // 427: silo.v1.ListArtifactSharesResponse
-	(*DeleteArtifactShareRequest)(nil),     // 428: silo.v1.DeleteArtifactShareRequest
-	(*DeleteArtifactShareResponse)(nil),    // 429: silo.v1.DeleteArtifactShareResponse
-	(*ChannelFieldOption)(nil),             // 430: silo.v1.ChannelFieldOption
-	(*ChannelField)(nil),                   // 431: silo.v1.ChannelField
-	(*ChannelAdapterAction)(nil),           // 432: silo.v1.ChannelAdapterAction
-	(*ChannelAdapter)(nil),                 // 433: silo.v1.ChannelAdapter
-	(*ChannelState)(nil),                   // 434: silo.v1.ChannelState
-	(*Channel)(nil),                        // 435: silo.v1.Channel
-	(*ListChannelAdaptersRequest)(nil),     // 436: silo.v1.ListChannelAdaptersRequest
-	(*ListChannelAdaptersResponse)(nil),    // 437: silo.v1.ListChannelAdaptersResponse
-	(*ListBotChannelsRequest)(nil),         // 438: silo.v1.ListBotChannelsRequest
-	(*ListBotChannelsResponse)(nil),        // 439: silo.v1.ListBotChannelsResponse
-	(*CreateChannelRequest)(nil),           // 440: silo.v1.CreateChannelRequest
-	(*UpdateChannelRequest)(nil),           // 441: silo.v1.UpdateChannelRequest
-	(*DeleteChannelRequest)(nil),           // 442: silo.v1.DeleteChannelRequest
-	(*DeleteChannelResponse)(nil),          // 443: silo.v1.DeleteChannelResponse
-	(*ChannelActionRequest)(nil),           // 444: silo.v1.ChannelActionRequest
-	(*ChannelActionResponse)(nil),          // 445: silo.v1.ChannelActionResponse
-	(*DriveOption)(nil),                    // 446: silo.v1.DriveOption
-	(*DriveVar)(nil),                       // 447: silo.v1.DriveVar
-	(*DriveTemplate)(nil),                  // 448: silo.v1.DriveTemplate
-	(*Drive)(nil),                          // 449: silo.v1.Drive
-	(*ListDriveTemplatesRequest)(nil),      // 450: silo.v1.ListDriveTemplatesRequest
-	(*ListDriveTemplatesResponse)(nil),     // 451: silo.v1.ListDriveTemplatesResponse
-	(*ListDrivesRequest)(nil),              // 452: silo.v1.ListDrivesRequest
-	(*ListDrivesResponse)(nil),             // 453: silo.v1.ListDrivesResponse
-	(*SaveDriveRequest)(nil),               // 454: silo.v1.SaveDriveRequest
-	(*ListSpaceDrivesRequest)(nil),         // 455: silo.v1.ListSpaceDrivesRequest
-	(*GrantDriveRequest)(nil),              // 456: silo.v1.GrantDriveRequest
-	(*RevokeDriveRequest)(nil),             // 457: silo.v1.RevokeDriveRequest
-	(*RevokeDriveResponse)(nil),            // 458: silo.v1.RevokeDriveResponse
-	(*DeleteDriveRequest)(nil),             // 459: silo.v1.DeleteDriveRequest
-	(*DeleteDriveResponse)(nil),            // 460: silo.v1.DeleteDriveResponse
-	(*BeginDriveAuthRequest)(nil),          // 461: silo.v1.BeginDriveAuthRequest
-	(*BeginDriveAuthResponse)(nil),         // 462: silo.v1.BeginDriveAuthResponse
-	(*PickDriveOptionsRequest)(nil),        // 463: silo.v1.PickDriveOptionsRequest
-	(*PickDriveOptionsResponse)(nil),       // 464: silo.v1.PickDriveOptionsResponse
-	(*BrowseDriveRequest)(nil),             // 465: silo.v1.BrowseDriveRequest
-	(*BrowseDriveDir)(nil),                 // 466: silo.v1.BrowseDriveDir
-	(*BrowseDriveResponse)(nil),            // 467: silo.v1.BrowseDriveResponse
-	(*DriveSystemField)(nil),               // 468: silo.v1.DriveSystemField
-	(*DriveProviderSettings)(nil),          // 469: silo.v1.DriveProviderSettings
-	(*DriveSettings)(nil),                  // 470: silo.v1.DriveSettings
-	(*GetDriveSettingsRequest)(nil),        // 471: silo.v1.GetDriveSettingsRequest
-	(*PutDriveSettingsRequest)(nil),        // 472: silo.v1.PutDriveSettingsRequest
-	(*RunCount)(nil),                       // 473: silo.v1.RunCount
-	(*RunSummary)(nil),                     // 474: silo.v1.RunSummary
-	(*RunRow)(nil),                         // 475: silo.v1.RunRow
-	(*ListRunsRequest)(nil),                // 476: silo.v1.ListRunsRequest
-	(*ListRunsResponse)(nil),               // 477: silo.v1.ListRunsResponse
-	(*ModelCall)(nil),                      // 478: silo.v1.ModelCall
-	(*RunApproval)(nil),                    // 479: silo.v1.RunApproval
-	(*GetRunCallsRequest)(nil),             // 480: silo.v1.GetRunCallsRequest
-	(*GetRunCallsResponse)(nil),            // 481: silo.v1.GetRunCallsResponse
-	(*ListBackgroundRequest)(nil),          // 482: silo.v1.ListBackgroundRequest
-	(*ListBackgroundResponse)(nil),         // 483: silo.v1.ListBackgroundResponse
-	nil,                                    // 484: silo.v1.SetupOffer.OptionsEntry
-	nil,                                    // 485: silo.v1.PutSettingsRequest.FieldsEntry
-	nil,                                    // 486: silo.v1.Connector.ConfigEntry
-	nil,                                    // 487: silo.v1.UpdateConnectorRequest.ConfigEntry
-	nil,                                    // 488: silo.v1.CreateBotConnectorRequest.ConfigEntry
-	nil,                                    // 489: silo.v1.ChannelState.ValuesEntry
-	nil,                                    // 490: silo.v1.Channel.ConfigEntry
-	nil,                                    // 491: silo.v1.CreateChannelRequest.ConfigEntry
-	nil,                                    // 492: silo.v1.CreateChannelRequest.SecretsEntry
-	nil,                                    // 493: silo.v1.UpdateChannelRequest.ConfigEntry
-	nil,                                    // 494: silo.v1.UpdateChannelRequest.SecretsEntry
-	nil,                                    // 495: silo.v1.ChannelActionRequest.PayloadEntry
-	nil,                                    // 496: silo.v1.DriveOption.ExtraEntry
-	nil,                                    // 497: silo.v1.DriveVar.VisibleIfEntry
-	nil,                                    // 498: silo.v1.Drive.OptionsEntry
-	nil,                                    // 499: silo.v1.SaveDriveRequest.OptionsEntry
-	nil,                                    // 500: silo.v1.PutDriveSettingsRequest.ValuesEntry
-	(*GetSiloOSRequest)(nil),               // 501: silo.v1.GetSiloOSRequest
-	(*SetHostnameRequest)(nil),             // 502: silo.v1.SetHostnameRequest
-	(*SetTimeRequest)(nil),                 // 503: silo.v1.SetTimeRequest
-	(*GetNetworkRequest)(nil),              // 504: silo.v1.GetNetworkRequest
-	(*ApplyConnectionRequest)(nil),         // 505: silo.v1.ApplyConnectionRequest
-	(*ConfirmNetworkRequest)(nil),          // 506: silo.v1.ConfirmNetworkRequest
-	(*RollBackNetworkRequest)(nil),         // 507: silo.v1.RollBackNetworkRequest
-	(*GetUpdatesRequest)(nil),              // 508: silo.v1.GetUpdatesRequest
-	(*RunUpdateRequest)(nil),               // 509: silo.v1.RunUpdateRequest
-	(*SetUpdatePolicyRequest)(nil),         // 510: silo.v1.SetUpdatePolicyRequest
-	(*SetUpdateChannelRequest)(nil),        // 511: silo.v1.SetUpdateChannelRequest
-	(*ListUpdateChannelsRequest)(nil),      // 512: silo.v1.ListUpdateChannelsRequest
-	(*PowerRequest)(nil),                   // 513: silo.v1.PowerRequest
-	(*ReadLogsRequest)(nil),                // 514: silo.v1.ReadLogsRequest
-	(*SiloOSStatus)(nil),                   // 515: silo.v1.SiloOSStatus
-	(*SystemInfo)(nil),                     // 516: silo.v1.SystemInfo
-	(*Network)(nil),                        // 517: silo.v1.Network
-	(*Updates)(nil),                        // 518: silo.v1.Updates
-	(*UpdateChannels)(nil),                 // 519: silo.v1.UpdateChannels
-	(*PowerResponse)(nil),                  // 520: silo.v1.PowerResponse
-	(*ReadLogsResponse)(nil),               // 521: silo.v1.ReadLogsResponse
+	(*Job)(nil),                            // 262: silo.v1.Job
+	(*ListJobsRequest)(nil),                // 263: silo.v1.ListJobsRequest
+	(*ListJobsResponse)(nil),               // 264: silo.v1.ListJobsResponse
+	(*StopJobRequest)(nil),                 // 265: silo.v1.StopJobRequest
+	(*StopJobResponse)(nil),                // 266: silo.v1.StopJobResponse
+	(*GetJobLogRequest)(nil),               // 267: silo.v1.GetJobLogRequest
+	(*GetJobLogResponse)(nil),              // 268: silo.v1.GetJobLogResponse
+	(*Room)(nil),                           // 269: silo.v1.Room
+	(*RoomBot)(nil),                        // 270: silo.v1.RoomBot
+	(*RoomPerson)(nil),                     // 271: silo.v1.RoomPerson
+	(*RoomMessage)(nil),                    // 272: silo.v1.RoomMessage
+	(*RoomEvent)(nil),                      // 273: silo.v1.RoomEvent
+	(*ListRoomsRequest)(nil),               // 274: silo.v1.ListRoomsRequest
+	(*ListRoomsResponse)(nil),              // 275: silo.v1.ListRoomsResponse
+	(*CreateRoomRequest)(nil),              // 276: silo.v1.CreateRoomRequest
+	(*GetRoomRequest)(nil),                 // 277: silo.v1.GetRoomRequest
+	(*UpdateRoomRequest)(nil),              // 278: silo.v1.UpdateRoomRequest
+	(*DeleteRoomRequest)(nil),              // 279: silo.v1.DeleteRoomRequest
+	(*DeleteRoomResponse)(nil),             // 280: silo.v1.DeleteRoomResponse
+	(*RoomBotRequest)(nil),                 // 281: silo.v1.RoomBotRequest
+	(*RoomPersonRequest)(nil),              // 282: silo.v1.RoomPersonRequest
+	(*RemoveRoomPersonResponse)(nil),       // 283: silo.v1.RemoveRoomPersonResponse
+	(*PostRoomMessageRequest)(nil),         // 284: silo.v1.PostRoomMessageRequest
+	(*StreamRoomRequest)(nil),              // 285: silo.v1.StreamRoomRequest
+	(*StopRoomRequest)(nil),                // 286: silo.v1.StopRoomRequest
+	(*StopRoomResponse)(nil),               // 287: silo.v1.StopRoomResponse
+	(*TaskItem)(nil),                       // 288: silo.v1.TaskItem
+	(*Taskboard)(nil),                      // 289: silo.v1.Taskboard
+	(*GetTaskboardRequest)(nil),            // 290: silo.v1.GetTaskboardRequest
+	(*ClearTaskboardRequest)(nil),          // 291: silo.v1.ClearTaskboardRequest
+	(*SecretMeta)(nil),                     // 292: silo.v1.SecretMeta
+	(*ListSecretsRequest)(nil),             // 293: silo.v1.ListSecretsRequest
+	(*ListSecretsResponse)(nil),            // 294: silo.v1.ListSecretsResponse
+	(*AddSecretRequest)(nil),               // 295: silo.v1.AddSecretRequest
+	(*UpdateSecretRequest)(nil),            // 296: silo.v1.UpdateSecretRequest
+	(*DeleteSecretRequest)(nil),            // 297: silo.v1.DeleteSecretRequest
+	(*DeleteSecretResponse)(nil),           // 298: silo.v1.DeleteSecretResponse
+	(*ApprovalField)(nil),                  // 299: silo.v1.ApprovalField
+	(*Approval)(nil),                       // 300: silo.v1.Approval
+	(*ListApprovalsRequest)(nil),           // 301: silo.v1.ListApprovalsRequest
+	(*ListApprovalsResponse)(nil),          // 302: silo.v1.ListApprovalsResponse
+	(*DecideApprovalRequest)(nil),          // 303: silo.v1.DecideApprovalRequest
+	(*Rule)(nil),                           // 304: silo.v1.Rule
+	(*RuleSection)(nil),                    // 305: silo.v1.RuleSection
+	(*ListRulesRequest)(nil),               // 306: silo.v1.ListRulesRequest
+	(*ListRulesResponse)(nil),              // 307: silo.v1.ListRulesResponse
+	(*SetRuleRequest)(nil),                 // 308: silo.v1.SetRuleRequest
+	(*OperatorRule)(nil),                   // 309: silo.v1.OperatorRule
+	(*ListOperatorRulesRequest)(nil),       // 310: silo.v1.ListOperatorRulesRequest
+	(*ListOperatorRulesResponse)(nil),      // 311: silo.v1.ListOperatorRulesResponse
+	(*SetOperatorRuleRequest)(nil),         // 312: silo.v1.SetOperatorRuleRequest
+	(*DeleteOperatorRuleRequest)(nil),      // 313: silo.v1.DeleteOperatorRuleRequest
+	(*DeleteOperatorRuleResponse)(nil),     // 314: silo.v1.DeleteOperatorRuleResponse
+	(*FileEntry)(nil),                      // 315: silo.v1.FileEntry
+	(*ListFilesRequest)(nil),               // 316: silo.v1.ListFilesRequest
+	(*ListFilesResponse)(nil),              // 317: silo.v1.ListFilesResponse
+	(*ReadFileRequest)(nil),                // 318: silo.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),               // 319: silo.v1.ReadFileResponse
+	(*MkdirRequest)(nil),                   // 320: silo.v1.MkdirRequest
+	(*RemoveFileRequest)(nil),              // 321: silo.v1.RemoveFileRequest
+	(*PutFileRequest)(nil),                 // 322: silo.v1.PutFileRequest
+	(*FileOpResponse)(nil),                 // 323: silo.v1.FileOpResponse
+	(*ConfigField)(nil),                    // 324: silo.v1.ConfigField
+	(*Settings)(nil),                       // 325: silo.v1.Settings
+	(*KindModels)(nil),                     // 326: silo.v1.KindModels
+	(*Provider)(nil),                       // 327: silo.v1.Provider
+	(*ProviderField)(nil),                  // 328: silo.v1.ProviderField
+	(*SetModelsRequest)(nil),               // 329: silo.v1.SetModelsRequest
+	(*ListProviderModelsRequest)(nil),      // 330: silo.v1.ListProviderModelsRequest
+	(*ProviderModel)(nil),                  // 331: silo.v1.ProviderModel
+	(*ListProviderModelsResponse)(nil),     // 332: silo.v1.ListProviderModelsResponse
+	(*GetProviderAccountRequest)(nil),      // 333: silo.v1.GetProviderAccountRequest
+	(*ProviderAccount)(nil),                // 334: silo.v1.ProviderAccount
+	(*ProviderSignInMethod)(nil),           // 335: silo.v1.ProviderSignInMethod
+	(*BeginProviderSignInRequest)(nil),     // 336: silo.v1.BeginProviderSignInRequest
+	(*BeginProviderSignInResponse)(nil),    // 337: silo.v1.BeginProviderSignInResponse
+	(*FinishProviderSignInRequest)(nil),    // 338: silo.v1.FinishProviderSignInRequest
+	(*SignOutProviderRequest)(nil),         // 339: silo.v1.SignOutProviderRequest
+	(*GetProviderProgramRequest)(nil),      // 340: silo.v1.GetProviderProgramRequest
+	(*InstallProviderProgramRequest)(nil),  // 341: silo.v1.InstallProviderProgramRequest
+	(*ProviderProgram)(nil),                // 342: silo.v1.ProviderProgram
+	(*ConnectorVar)(nil),                   // 343: silo.v1.ConnectorVar
+	(*SetConnectorVarsRequest)(nil),        // 344: silo.v1.SetConnectorVarsRequest
+	(*AutoenableConnectors)(nil),           // 345: silo.v1.AutoenableConnectors
+	(*SetAutoenableConnectorsRequest)(nil), // 346: silo.v1.SetAutoenableConnectorsRequest
+	(*CaddyDNSProvider)(nil),               // 347: silo.v1.CaddyDNSProvider
+	(*SearchEngine)(nil),                   // 348: silo.v1.SearchEngine
+	(*SearchEngineField)(nil),              // 349: silo.v1.SearchEngineField
+	(*GetSettingsRequest)(nil),             // 350: silo.v1.GetSettingsRequest
+	(*PutSettingsRequest)(nil),             // 351: silo.v1.PutSettingsRequest
+	(*AuditEvent)(nil),                     // 352: silo.v1.AuditEvent
+	(*ListAuditEventsRequest)(nil),         // 353: silo.v1.ListAuditEventsRequest
+	(*ListAuditEventsResponse)(nil),        // 354: silo.v1.ListAuditEventsResponse
+	(*AuditSummaryRequest)(nil),            // 355: silo.v1.AuditSummaryRequest
+	(*AuditSummaryResponse)(nil),           // 356: silo.v1.AuditSummaryResponse
+	(*MarkAuditReadRequest)(nil),           // 357: silo.v1.MarkAuditReadRequest
+	(*TrafficRow)(nil),                     // 358: silo.v1.TrafficRow
+	(*ListTrafficRequest)(nil),             // 359: silo.v1.ListTrafficRequest
+	(*ListTrafficResponse)(nil),            // 360: silo.v1.ListTrafficResponse
+	(*HostPattern)(nil),                    // 361: silo.v1.HostPattern
+	(*BotNetwork)(nil),                     // 362: silo.v1.BotNetwork
+	(*GetBotNetworkRequest)(nil),           // 363: silo.v1.GetBotNetworkRequest
+	(*AddHostPatternRequest)(nil),          // 364: silo.v1.AddHostPatternRequest
+	(*RemoveHostPatternRequest)(nil),       // 365: silo.v1.RemoveHostPatternRequest
+	(*SetOtherProtocolsRequest)(nil),       // 366: silo.v1.SetOtherProtocolsRequest
+	(*FeedStatus)(nil),                     // 367: silo.v1.FeedStatus
+	(*EgressStatus)(nil),                   // 368: silo.v1.EgressStatus
+	(*GetEgressStatusRequest)(nil),         // 369: silo.v1.GetEgressStatusRequest
+	(*RotateEgressCARequest)(nil),          // 370: silo.v1.RotateEgressCARequest
+	(*LLMLog)(nil),                         // 371: silo.v1.LLMLog
+	(*ListLLMLogsRequest)(nil),             // 372: silo.v1.ListLLMLogsRequest
+	(*ListLLMLogsResponse)(nil),            // 373: silo.v1.ListLLMLogsResponse
+	(*HeaderKey)(nil),                      // 374: silo.v1.HeaderKey
+	(*EnvKey)(nil),                         // 375: silo.v1.EnvKey
+	(*EnvInput)(nil),                       // 376: silo.v1.EnvInput
+	(*Connector)(nil),                      // 377: silo.v1.Connector
+	(*ListConnectorsRequest)(nil),          // 378: silo.v1.ListConnectorsRequest
+	(*ListConnectorsResponse)(nil),         // 379: silo.v1.ListConnectorsResponse
+	(*HeaderInput)(nil),                    // 380: silo.v1.HeaderInput
+	(*CreateConnectorRequest)(nil),         // 381: silo.v1.CreateConnectorRequest
+	(*UpdateConnectorRequest)(nil),         // 382: silo.v1.UpdateConnectorRequest
+	(*DeleteConnectorRequest)(nil),         // 383: silo.v1.DeleteConnectorRequest
+	(*DeleteConnectorResponse)(nil),        // 384: silo.v1.DeleteConnectorResponse
+	(*BotConnector)(nil),                   // 385: silo.v1.BotConnector
+	(*ListBotConnectorsRequest)(nil),       // 386: silo.v1.ListBotConnectorsRequest
+	(*ListBotConnectorsResponse)(nil),      // 387: silo.v1.ListBotConnectorsResponse
+	(*AttachConnectorRequest)(nil),         // 388: silo.v1.AttachConnectorRequest
+	(*CreateBotConnectorRequest)(nil),      // 389: silo.v1.CreateBotConnectorRequest
+	(*DetachConnectorRequest)(nil),         // 390: silo.v1.DetachConnectorRequest
+	(*DetachConnectorResponse)(nil),        // 391: silo.v1.DetachConnectorResponse
+	(*ListSpaceConnectorsRequest)(nil),     // 392: silo.v1.ListSpaceConnectorsRequest
+	(*GrantConnectorRequest)(nil),          // 393: silo.v1.GrantConnectorRequest
+	(*RevokeConnectorRequest)(nil),         // 394: silo.v1.RevokeConnectorRequest
+	(*RevokeConnectorResponse)(nil),        // 395: silo.v1.RevokeConnectorResponse
+	(*RefreshBotConnectorRequest)(nil),     // 396: silo.v1.RefreshBotConnectorRequest
+	(*StartConnectorAuthRequest)(nil),      // 397: silo.v1.StartConnectorAuthRequest
+	(*StartConnectorAuthResponse)(nil),     // 398: silo.v1.StartConnectorAuthResponse
+	(*SeedConnectorsRequest)(nil),          // 399: silo.v1.SeedConnectorsRequest
+	(*SeedConnectorsResponse)(nil),         // 400: silo.v1.SeedConnectorsResponse
+	(*SeedSkillsRequest)(nil),              // 401: silo.v1.SeedSkillsRequest
+	(*SeedSkillsResponse)(nil),             // 402: silo.v1.SeedSkillsResponse
+	(*Skill)(nil),                          // 403: silo.v1.Skill
+	(*ListSkillsRequest)(nil),              // 404: silo.v1.ListSkillsRequest
+	(*ListSkillsResponse)(nil),             // 405: silo.v1.ListSkillsResponse
+	(*InstallSkillRequest)(nil),            // 406: silo.v1.InstallSkillRequest
+	(*InstallSkillResponse)(nil),           // 407: silo.v1.InstallSkillResponse
+	(*DeleteSkillRequest)(nil),             // 408: silo.v1.DeleteSkillRequest
+	(*DeleteSkillResponse)(nil),            // 409: silo.v1.DeleteSkillResponse
+	(*BotSkill)(nil),                       // 410: silo.v1.BotSkill
+	(*ListBotSkillsRequest)(nil),           // 411: silo.v1.ListBotSkillsRequest
+	(*ListBotSkillsResponse)(nil),          // 412: silo.v1.ListBotSkillsResponse
+	(*SetBotSkillRequest)(nil),             // 413: silo.v1.SetBotSkillRequest
+	(*ListSkillFilesRequest)(nil),          // 414: silo.v1.ListSkillFilesRequest
+	(*ReadSkillFileRequest)(nil),           // 415: silo.v1.ReadSkillFileRequest
+	(*SaveSkillRequest)(nil),               // 416: silo.v1.SaveSkillRequest
+	(*SaveSkillResponse)(nil),              // 417: silo.v1.SaveSkillResponse
+	(*ArtifactVersion)(nil),                // 418: silo.v1.ArtifactVersion
+	(*ArtifactItem)(nil),                   // 419: silo.v1.ArtifactItem
+	(*ListArtifactsRequest)(nil),           // 420: silo.v1.ListArtifactsRequest
+	(*ListArtifactsResponse)(nil),          // 421: silo.v1.ListArtifactsResponse
+	(*DeleteArtifactRequest)(nil),          // 422: silo.v1.DeleteArtifactRequest
+	(*DeleteArtifactResponse)(nil),         // 423: silo.v1.DeleteArtifactResponse
+	(*ArtifactEntry)(nil),                  // 424: silo.v1.ArtifactEntry
+	(*GetArtifactRequest)(nil),             // 425: silo.v1.GetArtifactRequest
+	(*GetArtifactResponse)(nil),            // 426: silo.v1.GetArtifactResponse
+	(*ReadArtifactFileRequest)(nil),        // 427: silo.v1.ReadArtifactFileRequest
+	(*ReadArtifactFileResponse)(nil),       // 428: silo.v1.ReadArtifactFileResponse
+	(*OpenArtifactAppRequest)(nil),         // 429: silo.v1.OpenArtifactAppRequest
+	(*OpenArtifactAppResponse)(nil),        // 430: silo.v1.OpenArtifactAppResponse
+	(*ArtifactShare)(nil),                  // 431: silo.v1.ArtifactShare
+	(*ShareArtifactRequest)(nil),           // 432: silo.v1.ShareArtifactRequest
+	(*ListArtifactSharesRequest)(nil),      // 433: silo.v1.ListArtifactSharesRequest
+	(*ListArtifactSharesResponse)(nil),     // 434: silo.v1.ListArtifactSharesResponse
+	(*DeleteArtifactShareRequest)(nil),     // 435: silo.v1.DeleteArtifactShareRequest
+	(*DeleteArtifactShareResponse)(nil),    // 436: silo.v1.DeleteArtifactShareResponse
+	(*ChannelFieldOption)(nil),             // 437: silo.v1.ChannelFieldOption
+	(*ChannelField)(nil),                   // 438: silo.v1.ChannelField
+	(*ChannelAdapterAction)(nil),           // 439: silo.v1.ChannelAdapterAction
+	(*ChannelAdapter)(nil),                 // 440: silo.v1.ChannelAdapter
+	(*ChannelState)(nil),                   // 441: silo.v1.ChannelState
+	(*Channel)(nil),                        // 442: silo.v1.Channel
+	(*ListChannelAdaptersRequest)(nil),     // 443: silo.v1.ListChannelAdaptersRequest
+	(*ListChannelAdaptersResponse)(nil),    // 444: silo.v1.ListChannelAdaptersResponse
+	(*ListBotChannelsRequest)(nil),         // 445: silo.v1.ListBotChannelsRequest
+	(*ListBotChannelsResponse)(nil),        // 446: silo.v1.ListBotChannelsResponse
+	(*CreateChannelRequest)(nil),           // 447: silo.v1.CreateChannelRequest
+	(*UpdateChannelRequest)(nil),           // 448: silo.v1.UpdateChannelRequest
+	(*DeleteChannelRequest)(nil),           // 449: silo.v1.DeleteChannelRequest
+	(*DeleteChannelResponse)(nil),          // 450: silo.v1.DeleteChannelResponse
+	(*ChannelActionRequest)(nil),           // 451: silo.v1.ChannelActionRequest
+	(*ChannelActionResponse)(nil),          // 452: silo.v1.ChannelActionResponse
+	(*DriveOption)(nil),                    // 453: silo.v1.DriveOption
+	(*DriveVar)(nil),                       // 454: silo.v1.DriveVar
+	(*DriveTemplate)(nil),                  // 455: silo.v1.DriveTemplate
+	(*Drive)(nil),                          // 456: silo.v1.Drive
+	(*ListDriveTemplatesRequest)(nil),      // 457: silo.v1.ListDriveTemplatesRequest
+	(*ListDriveTemplatesResponse)(nil),     // 458: silo.v1.ListDriveTemplatesResponse
+	(*ListDrivesRequest)(nil),              // 459: silo.v1.ListDrivesRequest
+	(*ListDrivesResponse)(nil),             // 460: silo.v1.ListDrivesResponse
+	(*SaveDriveRequest)(nil),               // 461: silo.v1.SaveDriveRequest
+	(*ListSpaceDrivesRequest)(nil),         // 462: silo.v1.ListSpaceDrivesRequest
+	(*GrantDriveRequest)(nil),              // 463: silo.v1.GrantDriveRequest
+	(*RevokeDriveRequest)(nil),             // 464: silo.v1.RevokeDriveRequest
+	(*RevokeDriveResponse)(nil),            // 465: silo.v1.RevokeDriveResponse
+	(*DeleteDriveRequest)(nil),             // 466: silo.v1.DeleteDriveRequest
+	(*DeleteDriveResponse)(nil),            // 467: silo.v1.DeleteDriveResponse
+	(*BeginDriveAuthRequest)(nil),          // 468: silo.v1.BeginDriveAuthRequest
+	(*BeginDriveAuthResponse)(nil),         // 469: silo.v1.BeginDriveAuthResponse
+	(*PickDriveOptionsRequest)(nil),        // 470: silo.v1.PickDriveOptionsRequest
+	(*PickDriveOptionsResponse)(nil),       // 471: silo.v1.PickDriveOptionsResponse
+	(*BrowseDriveRequest)(nil),             // 472: silo.v1.BrowseDriveRequest
+	(*BrowseDriveDir)(nil),                 // 473: silo.v1.BrowseDriveDir
+	(*BrowseDriveResponse)(nil),            // 474: silo.v1.BrowseDriveResponse
+	(*DriveSystemField)(nil),               // 475: silo.v1.DriveSystemField
+	(*DriveProviderSettings)(nil),          // 476: silo.v1.DriveProviderSettings
+	(*DriveSettings)(nil),                  // 477: silo.v1.DriveSettings
+	(*GetDriveSettingsRequest)(nil),        // 478: silo.v1.GetDriveSettingsRequest
+	(*PutDriveSettingsRequest)(nil),        // 479: silo.v1.PutDriveSettingsRequest
+	(*RunCount)(nil),                       // 480: silo.v1.RunCount
+	(*RunSummary)(nil),                     // 481: silo.v1.RunSummary
+	(*RunRow)(nil),                         // 482: silo.v1.RunRow
+	(*ListRunsRequest)(nil),                // 483: silo.v1.ListRunsRequest
+	(*ListRunsResponse)(nil),               // 484: silo.v1.ListRunsResponse
+	(*ModelCall)(nil),                      // 485: silo.v1.ModelCall
+	(*RunApproval)(nil),                    // 486: silo.v1.RunApproval
+	(*GetRunCallsRequest)(nil),             // 487: silo.v1.GetRunCallsRequest
+	(*GetRunCallsResponse)(nil),            // 488: silo.v1.GetRunCallsResponse
+	(*ListBackgroundRequest)(nil),          // 489: silo.v1.ListBackgroundRequest
+	(*ListBackgroundResponse)(nil),         // 490: silo.v1.ListBackgroundResponse
+	nil,                                    // 491: silo.v1.SetupOffer.OptionsEntry
+	nil,                                    // 492: silo.v1.PutSettingsRequest.FieldsEntry
+	nil,                                    // 493: silo.v1.Connector.ConfigEntry
+	nil,                                    // 494: silo.v1.UpdateConnectorRequest.ConfigEntry
+	nil,                                    // 495: silo.v1.CreateBotConnectorRequest.ConfigEntry
+	nil,                                    // 496: silo.v1.ChannelState.ValuesEntry
+	nil,                                    // 497: silo.v1.Channel.ConfigEntry
+	nil,                                    // 498: silo.v1.CreateChannelRequest.ConfigEntry
+	nil,                                    // 499: silo.v1.CreateChannelRequest.SecretsEntry
+	nil,                                    // 500: silo.v1.UpdateChannelRequest.ConfigEntry
+	nil,                                    // 501: silo.v1.UpdateChannelRequest.SecretsEntry
+	nil,                                    // 502: silo.v1.ChannelActionRequest.PayloadEntry
+	nil,                                    // 503: silo.v1.DriveOption.ExtraEntry
+	nil,                                    // 504: silo.v1.DriveVar.VisibleIfEntry
+	nil,                                    // 505: silo.v1.Drive.OptionsEntry
+	nil,                                    // 506: silo.v1.SaveDriveRequest.OptionsEntry
+	nil,                                    // 507: silo.v1.PutDriveSettingsRequest.ValuesEntry
+	(*GetSiloOSRequest)(nil),               // 508: silo.v1.GetSiloOSRequest
+	(*SetHostnameRequest)(nil),             // 509: silo.v1.SetHostnameRequest
+	(*SetTimeRequest)(nil),                 // 510: silo.v1.SetTimeRequest
+	(*GetNetworkRequest)(nil),              // 511: silo.v1.GetNetworkRequest
+	(*ApplyConnectionRequest)(nil),         // 512: silo.v1.ApplyConnectionRequest
+	(*ConfirmNetworkRequest)(nil),          // 513: silo.v1.ConfirmNetworkRequest
+	(*RollBackNetworkRequest)(nil),         // 514: silo.v1.RollBackNetworkRequest
+	(*GetUpdatesRequest)(nil),              // 515: silo.v1.GetUpdatesRequest
+	(*RunUpdateRequest)(nil),               // 516: silo.v1.RunUpdateRequest
+	(*SetUpdatePolicyRequest)(nil),         // 517: silo.v1.SetUpdatePolicyRequest
+	(*SetUpdateChannelRequest)(nil),        // 518: silo.v1.SetUpdateChannelRequest
+	(*ListUpdateChannelsRequest)(nil),      // 519: silo.v1.ListUpdateChannelsRequest
+	(*PowerRequest)(nil),                   // 520: silo.v1.PowerRequest
+	(*ReadLogsRequest)(nil),                // 521: silo.v1.ReadLogsRequest
+	(*SiloOSStatus)(nil),                   // 522: silo.v1.SiloOSStatus
+	(*SystemInfo)(nil),                     // 523: silo.v1.SystemInfo
+	(*Network)(nil),                        // 524: silo.v1.Network
+	(*Updates)(nil),                        // 525: silo.v1.Updates
+	(*UpdateChannels)(nil),                 // 526: silo.v1.UpdateChannels
+	(*PowerResponse)(nil),                  // 527: silo.v1.PowerResponse
+	(*ReadLogsResponse)(nil),               // 528: silo.v1.ReadLogsResponse
 }
 var file_silo_v1_ui_proto_depIdxs = []int32{
 	7,   // 0: silo.v1.SignInResponse.user:type_name -> silo.v1.User
@@ -35691,7 +36196,7 @@ var file_silo_v1_ui_proto_depIdxs = []int32{
 	76,  // 21: silo.v1.ListBotPeopleResponse.people:type_name -> silo.v1.BotPerson
 	54,  // 22: silo.v1.ListBotPeopleResponse.candidates:type_name -> silo.v1.SpacePerson
 	76,  // 23: silo.v1.AddBotPersonResponse.person:type_name -> silo.v1.BotPerson
-	298, // 24: silo.v1.ListSpaceRulesResponse.sections:type_name -> silo.v1.RuleSection
+	305, // 24: silo.v1.ListSpaceRulesResponse.sections:type_name -> silo.v1.RuleSection
 	93,  // 25: silo.v1.ListSpaceActivityResponse.events:type_name -> silo.v1.SpaceActivity
 	44,  // 26: silo.v1.ListBotsResponse.bots:type_name -> silo.v1.Bot
 	95,  // 27: silo.v1.ListBotsResponse.others:type_name -> silo.v1.OtherBot
@@ -35717,7 +36222,7 @@ var file_silo_v1_ui_proto_depIdxs = []int32{
 	147, // 47: silo.v1.RestoreChangeResponse.skipped:type_name -> silo.v1.RestoreSkip
 	149, // 48: silo.v1.ListFeedResponse.posts:type_name -> silo.v1.FeedPost
 	209, // 49: silo.v1.QuoteFeedPostResponse.chat:type_name -> silo.v1.Chat
-	484, // 50: silo.v1.SetupOffer.options:type_name -> silo.v1.SetupOffer.OptionsEntry
+	491, // 50: silo.v1.SetupOffer.options:type_name -> silo.v1.SetupOffer.OptionsEntry
 	160, // 51: silo.v1.ListDashboardResponse.cards:type_name -> silo.v1.DashboardCard
 	149, // 52: silo.v1.ListDashboardResponse.posts:type_name -> silo.v1.FeedPost
 	165, // 53: silo.v1.ListDashboardResponse.widgets:type_name -> silo.v1.DashboardWidget
@@ -35750,616 +36255,623 @@ var file_silo_v1_ui_proto_depIdxs = []int32{
 	209, // 80: silo.v1.DivergeChatResponse.chat:type_name -> silo.v1.Chat
 	115, // 81: silo.v1.CollectMemoriesResponse.memories:type_name -> silo.v1.Memory
 	256, // 82: silo.v1.ListSubagentsResponse.subagents:type_name -> silo.v1.Subagent
-	263, // 83: silo.v1.Room.bots:type_name -> silo.v1.RoomBot
-	264, // 84: silo.v1.Room.people:type_name -> silo.v1.RoomPerson
-	265, // 85: silo.v1.RoomEvent.message:type_name -> silo.v1.RoomMessage
-	263, // 86: silo.v1.RoomEvent.bot:type_name -> silo.v1.RoomBot
-	262, // 87: silo.v1.RoomEvent.room:type_name -> silo.v1.Room
-	262, // 88: silo.v1.ListRoomsResponse.rooms:type_name -> silo.v1.Room
-	262, // 89: silo.v1.RemoveRoomPersonResponse.room:type_name -> silo.v1.Room
-	281, // 90: silo.v1.Taskboard.items:type_name -> silo.v1.TaskItem
-	285, // 91: silo.v1.ListSecretsResponse.secrets:type_name -> silo.v1.SecretMeta
-	292, // 92: silo.v1.Approval.fields:type_name -> silo.v1.ApprovalField
-	293, // 93: silo.v1.ListApprovalsResponse.approvals:type_name -> silo.v1.Approval
-	297, // 94: silo.v1.RuleSection.rules:type_name -> silo.v1.Rule
-	297, // 95: silo.v1.ListRulesResponse.rules:type_name -> silo.v1.Rule
-	298, // 96: silo.v1.ListRulesResponse.sections:type_name -> silo.v1.RuleSection
-	302, // 97: silo.v1.ListOperatorRulesResponse.rules:type_name -> silo.v1.OperatorRule
-	308, // 98: silo.v1.ListFilesResponse.entries:type_name -> silo.v1.FileEntry
-	0,   // 99: silo.v1.ConfigField.source:type_name -> silo.v1.ConfigSource
-	317, // 100: silo.v1.Settings.fields:type_name -> silo.v1.ConfigField
-	341, // 101: silo.v1.Settings.search_engines:type_name -> silo.v1.SearchEngine
-	320, // 102: silo.v1.Settings.providers:type_name -> silo.v1.Provider
-	210, // 103: silo.v1.Settings.models:type_name -> silo.v1.ModelOption
-	336, // 104: silo.v1.Settings.connector_vars:type_name -> silo.v1.ConnectorVar
-	338, // 105: silo.v1.Settings.autoenable_connectors:type_name -> silo.v1.AutoenableConnectors
-	210, // 106: silo.v1.Settings.decision_models:type_name -> silo.v1.ModelOption
-	319, // 107: silo.v1.Settings.allowed:type_name -> silo.v1.KindModels
-	340, // 108: silo.v1.Settings.dns_providers:type_name -> silo.v1.CaddyDNSProvider
-	210, // 109: silo.v1.KindModels.models:type_name -> silo.v1.ModelOption
-	321, // 110: silo.v1.Provider.fields:type_name -> silo.v1.ProviderField
-	324, // 111: silo.v1.ListProviderModelsResponse.models:type_name -> silo.v1.ProviderModel
-	328, // 112: silo.v1.ProviderAccount.methods:type_name -> silo.v1.ProviderSignInMethod
-	0,   // 113: silo.v1.ConnectorVar.source:type_name -> silo.v1.ConfigSource
-	336, // 114: silo.v1.SetConnectorVarsRequest.connector_vars:type_name -> silo.v1.ConnectorVar
-	0,   // 115: silo.v1.AutoenableConnectors.source:type_name -> silo.v1.ConfigSource
-	342, // 116: silo.v1.CaddyDNSProvider.fields:type_name -> silo.v1.SearchEngineField
-	342, // 117: silo.v1.SearchEngine.fields:type_name -> silo.v1.SearchEngineField
-	485, // 118: silo.v1.PutSettingsRequest.fields:type_name -> silo.v1.PutSettingsRequest.FieldsEntry
-	345, // 119: silo.v1.ListAuditEventsResponse.events:type_name -> silo.v1.AuditEvent
-	351, // 120: silo.v1.ListTrafficResponse.rows:type_name -> silo.v1.TrafficRow
-	354, // 121: silo.v1.BotNetwork.patterns:type_name -> silo.v1.HostPattern
-	360, // 122: silo.v1.EgressStatus.feeds:type_name -> silo.v1.FeedStatus
-	364, // 123: silo.v1.ListLLMLogsResponse.logs:type_name -> silo.v1.LLMLog
-	367, // 124: silo.v1.Connector.header_keys:type_name -> silo.v1.HeaderKey
-	368, // 125: silo.v1.Connector.env_keys:type_name -> silo.v1.EnvKey
-	431, // 126: silo.v1.Connector.fields:type_name -> silo.v1.ChannelField
-	486, // 127: silo.v1.Connector.config:type_name -> silo.v1.Connector.ConfigEntry
-	370, // 128: silo.v1.ListConnectorsResponse.connectors:type_name -> silo.v1.Connector
-	373, // 129: silo.v1.CreateConnectorRequest.headers:type_name -> silo.v1.HeaderInput
-	369, // 130: silo.v1.CreateConnectorRequest.env:type_name -> silo.v1.EnvInput
-	373, // 131: silo.v1.UpdateConnectorRequest.headers:type_name -> silo.v1.HeaderInput
-	369, // 132: silo.v1.UpdateConnectorRequest.env:type_name -> silo.v1.EnvInput
-	487, // 133: silo.v1.UpdateConnectorRequest.config:type_name -> silo.v1.UpdateConnectorRequest.ConfigEntry
-	370, // 134: silo.v1.BotConnector.connector:type_name -> silo.v1.Connector
-	378, // 135: silo.v1.ListBotConnectorsResponse.connectors:type_name -> silo.v1.BotConnector
-	373, // 136: silo.v1.CreateBotConnectorRequest.headers:type_name -> silo.v1.HeaderInput
-	369, // 137: silo.v1.CreateBotConnectorRequest.env:type_name -> silo.v1.EnvInput
-	488, // 138: silo.v1.CreateBotConnectorRequest.config:type_name -> silo.v1.CreateBotConnectorRequest.ConfigEntry
-	396, // 139: silo.v1.ListSkillsResponse.skills:type_name -> silo.v1.Skill
-	403, // 140: silo.v1.ListBotSkillsResponse.skills:type_name -> silo.v1.BotSkill
-	411, // 141: silo.v1.ArtifactItem.versions:type_name -> silo.v1.ArtifactVersion
-	412, // 142: silo.v1.ListArtifactsResponse.artifacts:type_name -> silo.v1.ArtifactItem
-	411, // 143: silo.v1.GetArtifactResponse.versions:type_name -> silo.v1.ArtifactVersion
-	411, // 144: silo.v1.GetArtifactResponse.version:type_name -> silo.v1.ArtifactVersion
-	417, // 145: silo.v1.GetArtifactResponse.entries:type_name -> silo.v1.ArtifactEntry
-	424, // 146: silo.v1.ListArtifactSharesResponse.shares:type_name -> silo.v1.ArtifactShare
-	430, // 147: silo.v1.ChannelField.options:type_name -> silo.v1.ChannelFieldOption
-	431, // 148: silo.v1.ChannelAdapter.fields:type_name -> silo.v1.ChannelField
-	432, // 149: silo.v1.ChannelAdapter.actions:type_name -> silo.v1.ChannelAdapterAction
-	430, // 150: silo.v1.ChannelState.options:type_name -> silo.v1.ChannelFieldOption
-	489, // 151: silo.v1.ChannelState.values:type_name -> silo.v1.ChannelState.ValuesEntry
-	490, // 152: silo.v1.Channel.config:type_name -> silo.v1.Channel.ConfigEntry
-	434, // 153: silo.v1.Channel.state:type_name -> silo.v1.ChannelState
-	433, // 154: silo.v1.ListChannelAdaptersResponse.adapters:type_name -> silo.v1.ChannelAdapter
-	435, // 155: silo.v1.ListBotChannelsResponse.channels:type_name -> silo.v1.Channel
-	491, // 156: silo.v1.CreateChannelRequest.config:type_name -> silo.v1.CreateChannelRequest.ConfigEntry
-	492, // 157: silo.v1.CreateChannelRequest.secrets:type_name -> silo.v1.CreateChannelRequest.SecretsEntry
-	493, // 158: silo.v1.UpdateChannelRequest.config:type_name -> silo.v1.UpdateChannelRequest.ConfigEntry
-	494, // 159: silo.v1.UpdateChannelRequest.secrets:type_name -> silo.v1.UpdateChannelRequest.SecretsEntry
-	495, // 160: silo.v1.ChannelActionRequest.payload:type_name -> silo.v1.ChannelActionRequest.PayloadEntry
-	434, // 161: silo.v1.ChannelActionResponse.state:type_name -> silo.v1.ChannelState
-	496, // 162: silo.v1.DriveOption.extra:type_name -> silo.v1.DriveOption.ExtraEntry
-	446, // 163: silo.v1.DriveVar.options:type_name -> silo.v1.DriveOption
-	497, // 164: silo.v1.DriveVar.visible_if:type_name -> silo.v1.DriveVar.VisibleIfEntry
-	447, // 165: silo.v1.DriveTemplate.vars:type_name -> silo.v1.DriveVar
-	498, // 166: silo.v1.Drive.options:type_name -> silo.v1.Drive.OptionsEntry
-	448, // 167: silo.v1.ListDriveTemplatesResponse.templates:type_name -> silo.v1.DriveTemplate
-	449, // 168: silo.v1.ListDrivesResponse.drives:type_name -> silo.v1.Drive
-	499, // 169: silo.v1.SaveDriveRequest.options:type_name -> silo.v1.SaveDriveRequest.OptionsEntry
-	446, // 170: silo.v1.PickDriveOptionsResponse.options:type_name -> silo.v1.DriveOption
-	466, // 171: silo.v1.BrowseDriveResponse.dirs:type_name -> silo.v1.BrowseDriveDir
-	468, // 172: silo.v1.DriveProviderSettings.fields:type_name -> silo.v1.DriveSystemField
-	469, // 173: silo.v1.DriveSettings.providers:type_name -> silo.v1.DriveProviderSettings
-	500, // 174: silo.v1.PutDriveSettingsRequest.values:type_name -> silo.v1.PutDriveSettingsRequest.ValuesEntry
-	473, // 175: silo.v1.RunSummary.tools:type_name -> silo.v1.RunCount
-	473, // 176: silo.v1.RunSummary.calls:type_name -> silo.v1.RunCount
-	473, // 177: silo.v1.RunSummary.approvals:type_name -> silo.v1.RunCount
-	473, // 178: silo.v1.RunSummary.filtered:type_name -> silo.v1.RunCount
-	474, // 179: silo.v1.RunRow.summary:type_name -> silo.v1.RunSummary
-	475, // 180: silo.v1.ListRunsResponse.runs:type_name -> silo.v1.RunRow
-	478, // 181: silo.v1.GetRunCallsResponse.calls:type_name -> silo.v1.ModelCall
-	479, // 182: silo.v1.GetRunCallsResponse.approvals:type_name -> silo.v1.RunApproval
-	478, // 183: silo.v1.ListBackgroundResponse.calls:type_name -> silo.v1.ModelCall
-	1,   // 184: silo.v1.UI.SignIn:input_type -> silo.v1.SignInRequest
-	3,   // 185: silo.v1.UI.SignOut:input_type -> silo.v1.SignOutRequest
-	5,   // 186: silo.v1.UI.Me:input_type -> silo.v1.MeRequest
-	8,   // 187: silo.v1.UI.AuthOptions:input_type -> silo.v1.AuthOptionsRequest
-	10,  // 188: silo.v1.UI.GetInvite:input_type -> silo.v1.GetInviteRequest
-	12,  // 189: silo.v1.UI.AcceptInvite:input_type -> silo.v1.AcceptInviteRequest
-	14,  // 190: silo.v1.UI.ChangeEmail:input_type -> silo.v1.ChangeEmailRequest
-	15,  // 191: silo.v1.UI.SetLanguage:input_type -> silo.v1.SetLanguageRequest
-	16,  // 192: silo.v1.UI.ChangePassword:input_type -> silo.v1.ChangePasswordRequest
-	18,  // 193: silo.v1.UI.ListSessions:input_type -> silo.v1.ListSessionsRequest
-	20,  // 194: silo.v1.UI.RevokeSession:input_type -> silo.v1.RevokeSessionRequest
-	21,  // 195: silo.v1.UI.RevokeOtherSessions:input_type -> silo.v1.RevokeOtherSessionsRequest
-	22,  // 196: silo.v1.UI.StartTOTP:input_type -> silo.v1.StartTOTPRequest
-	24,  // 197: silo.v1.UI.ConfirmTOTP:input_type -> silo.v1.ConfirmTOTPRequest
-	26,  // 198: silo.v1.UI.DisableTOTP:input_type -> silo.v1.DisableTOTPRequest
-	27,  // 199: silo.v1.UI.NewRecoveryCodes:input_type -> silo.v1.NewRecoveryCodesRequest
-	28,  // 200: silo.v1.UI.ListUsers:input_type -> silo.v1.ListUsersRequest
-	30,  // 201: silo.v1.UI.UpdateUser:input_type -> silo.v1.UpdateUserRequest
-	31,  // 202: silo.v1.UI.DeleteUser:input_type -> silo.v1.DeleteUserRequest
-	34,  // 203: silo.v1.UI.CreateInvite:input_type -> silo.v1.CreateInviteRequest
-	35,  // 204: silo.v1.UI.DeleteInvite:input_type -> silo.v1.DeleteInviteRequest
-	37,  // 205: silo.v1.UI.CheckOIDC:input_type -> silo.v1.CheckOIDCRequest
-	39,  // 206: silo.v1.UI.CheckSearch:input_type -> silo.v1.CheckSearchRequest
-	46,  // 207: silo.v1.UI.ListSpaces:input_type -> silo.v1.ListSpacesRequest
-	48,  // 208: silo.v1.UI.GetSpace:input_type -> silo.v1.GetSpaceRequest
-	49,  // 209: silo.v1.UI.CreateSpace:input_type -> silo.v1.CreateSpaceRequest
-	50,  // 210: silo.v1.UI.UpdateSpace:input_type -> silo.v1.UpdateSpaceRequest
-	51,  // 211: silo.v1.UI.DeleteSpace:input_type -> silo.v1.DeleteSpaceRequest
-	53,  // 212: silo.v1.UI.TransferSpace:input_type -> silo.v1.TransferSpaceRequest
-	55,  // 213: silo.v1.UI.ListSpacePeople:input_type -> silo.v1.ListSpacePeopleRequest
-	57,  // 214: silo.v1.UI.SetSpaceRole:input_type -> silo.v1.SetSpaceRoleRequest
-	58,  // 215: silo.v1.UI.PlanSpaceRemoval:input_type -> silo.v1.PlanSpaceRemovalRequest
-	63,  // 216: silo.v1.UI.RemoveSpacePerson:input_type -> silo.v1.RemoveSpacePersonRequest
-	65,  // 217: silo.v1.UI.CreateSpaceInvite:input_type -> silo.v1.CreateSpaceInviteRequest
-	68,  // 218: silo.v1.UI.ListSpaceInvites:input_type -> silo.v1.ListSpaceInvitesRequest
-	70,  // 219: silo.v1.UI.DeleteSpaceInvite:input_type -> silo.v1.DeleteSpaceInviteRequest
-	72,  // 220: silo.v1.UI.GetSpaceInvite:input_type -> silo.v1.GetSpaceInviteRequest
-	74,  // 221: silo.v1.UI.JoinSpace:input_type -> silo.v1.JoinSpaceRequest
-	77,  // 222: silo.v1.UI.ListBotPeople:input_type -> silo.v1.ListBotPeopleRequest
-	79,  // 223: silo.v1.UI.AddBotPerson:input_type -> silo.v1.AddBotPersonRequest
-	81,  // 224: silo.v1.UI.SetBotRole:input_type -> silo.v1.SetBotRoleRequest
-	82,  // 225: silo.v1.UI.RemoveBotPerson:input_type -> silo.v1.RemoveBotPersonRequest
-	84,  // 226: silo.v1.UI.SetLendShared:input_type -> silo.v1.SetLendSharedRequest
-	86,  // 227: silo.v1.UI.ListSpaceRules:input_type -> silo.v1.ListSpaceRulesRequest
-	88,  // 228: silo.v1.UI.SetSpaceRule:input_type -> silo.v1.SetSpaceRuleRequest
-	89,  // 229: silo.v1.UI.UpdateSpacePolicy:input_type -> silo.v1.UpdateSpacePolicyRequest
-	92,  // 230: silo.v1.UI.ListSpaceActivity:input_type -> silo.v1.ListSpaceActivityRequest
-	90,  // 231: silo.v1.UI.PlanMoveBot:input_type -> silo.v1.MoveBotRequest
-	90,  // 232: silo.v1.UI.MoveBot:input_type -> silo.v1.MoveBotRequest
-	97,  // 233: silo.v1.UI.ListBots:input_type -> silo.v1.ListBotsRequest
-	99,  // 234: silo.v1.UI.CreateBot:input_type -> silo.v1.CreateBotRequest
-	100, // 235: silo.v1.UI.UpdateBot:input_type -> silo.v1.UpdateBotRequest
-	101, // 236: silo.v1.UI.GetBot:input_type -> silo.v1.GetBotRequest
-	101, // 237: silo.v1.UI.GetContainer:input_type -> silo.v1.GetBotRequest
-	101, // 238: silo.v1.UI.StartBot:input_type -> silo.v1.GetBotRequest
-	101, // 239: silo.v1.UI.StopBot:input_type -> silo.v1.GetBotRequest
-	101, // 240: silo.v1.UI.ResetContainer:input_type -> silo.v1.GetBotRequest
-	152, // 241: silo.v1.UI.SetDesktopPaused:input_type -> silo.v1.SetDesktopPausedRequest
-	101, // 242: silo.v1.UI.ListBotContainers:input_type -> silo.v1.GetBotRequest
-	101, // 243: silo.v1.UI.RemoveBotContainers:input_type -> silo.v1.GetBotRequest
-	111, // 244: silo.v1.UI.ListAdminContainers:input_type -> silo.v1.ListAdminContainersRequest
-	112, // 245: silo.v1.UI.AdminContainerAction:input_type -> silo.v1.AdminContainerActionRequest
-	101, // 246: silo.v1.UI.RemoveAdminBotContainers:input_type -> silo.v1.GetBotRequest
-	101, // 247: silo.v1.UI.DeleteBot:input_type -> silo.v1.GetBotRequest
-	116, // 248: silo.v1.UI.ListMemories:input_type -> silo.v1.ListMemoriesRequest
-	118, // 249: silo.v1.UI.SearchMemories:input_type -> silo.v1.SearchMemoriesRequest
-	120, // 250: silo.v1.UI.DeleteMemory:input_type -> silo.v1.DeleteMemoryRequest
-	122, // 251: silo.v1.UI.KeepMemory:input_type -> silo.v1.KeepMemoryRequest
-	125, // 252: silo.v1.UI.ListKnowledge:input_type -> silo.v1.ListKnowledgeRequest
-	127, // 253: silo.v1.UI.AddKnowledgeFolder:input_type -> silo.v1.AddKnowledgeFolderRequest
-	128, // 254: silo.v1.UI.RemoveKnowledgeFolder:input_type -> silo.v1.RemoveKnowledgeFolderRequest
-	130, // 255: silo.v1.UI.SyncKnowledge:input_type -> silo.v1.SyncKnowledgeRequest
-	132, // 256: silo.v1.UI.SearchKnowledge:input_type -> silo.v1.SearchKnowledgeRequest
-	150, // 257: silo.v1.UI.ListFeed:input_type -> silo.v1.ListFeedRequest
-	154, // 258: silo.v1.UI.MarkFeedRead:input_type -> silo.v1.MarkFeedReadRequest
-	156, // 259: silo.v1.UI.DeleteFeedPost:input_type -> silo.v1.DeleteFeedPostRequest
-	158, // 260: silo.v1.UI.QuoteFeedPost:input_type -> silo.v1.QuoteFeedPostRequest
-	163, // 261: silo.v1.UI.ListDashboard:input_type -> silo.v1.ListDashboardRequest
-	177, // 262: silo.v1.UI.MarkDashboardRead:input_type -> silo.v1.MarkDashboardReadRequest
-	179, // 263: silo.v1.UI.DismissDashboardCard:input_type -> silo.v1.DismissDashboardCardRequest
-	181, // 264: silo.v1.UI.SubmitDashboardCard:input_type -> silo.v1.SubmitDashboardCardRequest
-	162, // 265: silo.v1.UI.ResolveSetupOffer:input_type -> silo.v1.ResolveSetupOfferRequest
-	166, // 266: silo.v1.UI.RefreshWidget:input_type -> silo.v1.RefreshWidgetRequest
-	167, // 267: silo.v1.UI.SetWidgetState:input_type -> silo.v1.SetWidgetStateRequest
-	168, // 268: silo.v1.UI.RunWidgetAction:input_type -> silo.v1.RunWidgetActionRequest
-	171, // 269: silo.v1.UI.ArrangeDashboard:input_type -> silo.v1.ArrangeDashboardRequest
-	173, // 270: silo.v1.UI.RemoveWidget:input_type -> silo.v1.RemoveWidgetRequest
-	175, // 271: silo.v1.UI.AskDashboard:input_type -> silo.v1.AskDashboardRequest
-	184, // 272: silo.v1.UI.ListTunnels:input_type -> silo.v1.ListTunnelsRequest
-	186, // 273: silo.v1.UI.CreateTunnel:input_type -> silo.v1.CreateTunnelRequest
-	187, // 274: silo.v1.UI.UpdateTunnel:input_type -> silo.v1.UpdateTunnelRequest
-	188, // 275: silo.v1.UI.DeleteTunnel:input_type -> silo.v1.DeleteTunnelRequest
-	193, // 276: silo.v1.UI.ListMail:input_type -> silo.v1.ListMailRequest
-	195, // 277: silo.v1.UI.GetMail:input_type -> silo.v1.GetMailRequest
-	196, // 278: silo.v1.UI.DeleteMail:input_type -> silo.v1.DeleteMailRequest
-	198, // 279: silo.v1.UI.UpdateMailbox:input_type -> silo.v1.UpdateMailboxRequest
-	199, // 280: silo.v1.UI.RotateMailbox:input_type -> silo.v1.RotateMailboxRequest
-	201, // 281: silo.v1.UI.ListAutomations:input_type -> silo.v1.ListAutomationsRequest
-	203, // 282: silo.v1.UI.CreateAutomation:input_type -> silo.v1.CreateAutomationRequest
-	204, // 283: silo.v1.UI.UpdateAutomation:input_type -> silo.v1.UpdateAutomationRequest
-	205, // 284: silo.v1.UI.DeleteAutomation:input_type -> silo.v1.DeleteAutomationRequest
-	207, // 285: silo.v1.UI.RunAutomation:input_type -> silo.v1.RunAutomationRequest
-	224, // 286: silo.v1.UI.ListChats:input_type -> silo.v1.ListChatsRequest
-	226, // 287: silo.v1.UI.CreateChat:input_type -> silo.v1.CreateChatRequest
-	227, // 288: silo.v1.UI.RenameChat:input_type -> silo.v1.RenameChatRequest
-	229, // 289: silo.v1.UI.DeleteChat:input_type -> silo.v1.DeleteChatRequest
-	228, // 290: silo.v1.UI.SetChatHidden:input_type -> silo.v1.SetChatHiddenRequest
-	222, // 291: silo.v1.UI.SetChatModel:input_type -> silo.v1.SetChatModelRequest
-	223, // 292: silo.v1.UI.SetChatThinking:input_type -> silo.v1.SetChatThinkingRequest
-	211, // 293: silo.v1.UI.ListModels:input_type -> silo.v1.ListModelsRequest
-	220, // 294: silo.v1.UI.Transcribe:input_type -> silo.v1.TranscribeRequest
-	213, // 295: silo.v1.UI.ListVoices:input_type -> silo.v1.ListVoicesRequest
-	216, // 296: silo.v1.UI.SetBotVoice:input_type -> silo.v1.SetBotVoiceRequest
-	217, // 297: silo.v1.UI.PrepareSpeech:input_type -> silo.v1.PrepareSpeechRequest
-	233, // 298: silo.v1.UI.Send:input_type -> silo.v1.SendRequest
-	240, // 299: silo.v1.UI.StopRun:input_type -> silo.v1.StopRunRequest
-	242, // 300: silo.v1.UI.StreamRun:input_type -> silo.v1.StreamRunRequest
-	238, // 301: silo.v1.UI.ListChatEvents:input_type -> silo.v1.ListChatEventsRequest
-	476, // 302: silo.v1.UI.ListRuns:input_type -> silo.v1.ListRunsRequest
-	480, // 303: silo.v1.UI.GetRunCalls:input_type -> silo.v1.GetRunCallsRequest
-	482, // 304: silo.v1.UI.ListBackground:input_type -> silo.v1.ListBackgroundRequest
-	236, // 305: silo.v1.UI.ListCommands:input_type -> silo.v1.ListCommandsRequest
-	245, // 306: silo.v1.UI.EditMessage:input_type -> silo.v1.EditMessageRequest
-	246, // 307: silo.v1.UI.DeleteMessage:input_type -> silo.v1.DeleteMessageRequest
-	248, // 308: silo.v1.UI.DivergeChat:input_type -> silo.v1.DivergeChatRequest
-	250, // 309: silo.v1.UI.CompactChat:input_type -> silo.v1.CompactChatRequest
-	252, // 310: silo.v1.UI.RetryRun:input_type -> silo.v1.RetryRunRequest
-	254, // 311: silo.v1.UI.CollectMemories:input_type -> silo.v1.CollectMemoriesRequest
-	257, // 312: silo.v1.UI.ListSubagents:input_type -> silo.v1.ListSubagentsRequest
-	259, // 313: silo.v1.UI.GetSubagent:input_type -> silo.v1.GetSubagentRequest
-	260, // 314: silo.v1.UI.StopSubagent:input_type -> silo.v1.StopSubagentRequest
-	283, // 315: silo.v1.UI.GetTaskboard:input_type -> silo.v1.GetTaskboardRequest
-	284, // 316: silo.v1.UI.ClearTaskboard:input_type -> silo.v1.ClearTaskboardRequest
-	267, // 317: silo.v1.UI.ListRooms:input_type -> silo.v1.ListRoomsRequest
-	269, // 318: silo.v1.UI.CreateRoom:input_type -> silo.v1.CreateRoomRequest
-	270, // 319: silo.v1.UI.GetRoom:input_type -> silo.v1.GetRoomRequest
-	271, // 320: silo.v1.UI.UpdateRoom:input_type -> silo.v1.UpdateRoomRequest
-	272, // 321: silo.v1.UI.DeleteRoom:input_type -> silo.v1.DeleteRoomRequest
-	274, // 322: silo.v1.UI.AddRoomBot:input_type -> silo.v1.RoomBotRequest
-	274, // 323: silo.v1.UI.RemoveRoomBot:input_type -> silo.v1.RoomBotRequest
-	275, // 324: silo.v1.UI.AddRoomPerson:input_type -> silo.v1.RoomPersonRequest
-	275, // 325: silo.v1.UI.RemoveRoomPerson:input_type -> silo.v1.RoomPersonRequest
-	277, // 326: silo.v1.UI.PostRoomMessage:input_type -> silo.v1.PostRoomMessageRequest
-	278, // 327: silo.v1.UI.StreamRoom:input_type -> silo.v1.StreamRoomRequest
-	279, // 328: silo.v1.UI.StopRoom:input_type -> silo.v1.StopRoomRequest
-	286, // 329: silo.v1.UI.ListSecrets:input_type -> silo.v1.ListSecretsRequest
-	288, // 330: silo.v1.UI.AddSecret:input_type -> silo.v1.AddSecretRequest
-	289, // 331: silo.v1.UI.UpdateSecret:input_type -> silo.v1.UpdateSecretRequest
-	290, // 332: silo.v1.UI.DeleteSecret:input_type -> silo.v1.DeleteSecretRequest
-	294, // 333: silo.v1.UI.ListApprovals:input_type -> silo.v1.ListApprovalsRequest
-	296, // 334: silo.v1.UI.DecideApproval:input_type -> silo.v1.DecideApprovalRequest
-	299, // 335: silo.v1.UI.ListRules:input_type -> silo.v1.ListRulesRequest
-	301, // 336: silo.v1.UI.SetRule:input_type -> silo.v1.SetRuleRequest
-	303, // 337: silo.v1.UI.ListOperatorRules:input_type -> silo.v1.ListOperatorRulesRequest
-	305, // 338: silo.v1.UI.SetOperatorRule:input_type -> silo.v1.SetOperatorRuleRequest
-	306, // 339: silo.v1.UI.DeleteOperatorRule:input_type -> silo.v1.DeleteOperatorRuleRequest
-	137, // 340: silo.v1.UI.ListChanges:input_type -> silo.v1.ListChangesRequest
-	142, // 341: silo.v1.UI.ListChangeFiles:input_type -> silo.v1.ListChangeFilesRequest
-	144, // 342: silo.v1.UI.GetChangePatch:input_type -> silo.v1.GetChangePatchRequest
-	146, // 343: silo.v1.UI.RestoreChange:input_type -> silo.v1.RestoreChangeRequest
-	140, // 344: silo.v1.UI.ListDriveChanges:input_type -> silo.v1.ListDriveChangesRequest
-	309, // 345: silo.v1.UI.ListFiles:input_type -> silo.v1.ListFilesRequest
-	311, // 346: silo.v1.UI.ReadFile:input_type -> silo.v1.ReadFileRequest
-	313, // 347: silo.v1.UI.Mkdir:input_type -> silo.v1.MkdirRequest
-	314, // 348: silo.v1.UI.RemoveFile:input_type -> silo.v1.RemoveFileRequest
-	315, // 349: silo.v1.UI.PutFile:input_type -> silo.v1.PutFileRequest
-	343, // 350: silo.v1.UI.GetSettings:input_type -> silo.v1.GetSettingsRequest
-	344, // 351: silo.v1.UI.PutSettings:input_type -> silo.v1.PutSettingsRequest
-	322, // 352: silo.v1.UI.SetModels:input_type -> silo.v1.SetModelsRequest
-	323, // 353: silo.v1.UI.ListProviderModels:input_type -> silo.v1.ListProviderModelsRequest
-	326, // 354: silo.v1.UI.GetProviderAccount:input_type -> silo.v1.GetProviderAccountRequest
-	329, // 355: silo.v1.UI.BeginProviderSignIn:input_type -> silo.v1.BeginProviderSignInRequest
-	331, // 356: silo.v1.UI.FinishProviderSignIn:input_type -> silo.v1.FinishProviderSignInRequest
-	332, // 357: silo.v1.UI.SignOutProvider:input_type -> silo.v1.SignOutProviderRequest
-	333, // 358: silo.v1.UI.GetProviderProgram:input_type -> silo.v1.GetProviderProgramRequest
-	334, // 359: silo.v1.UI.InstallProviderProgram:input_type -> silo.v1.InstallProviderProgramRequest
-	337, // 360: silo.v1.UI.SetConnectorVars:input_type -> silo.v1.SetConnectorVarsRequest
-	339, // 361: silo.v1.UI.SetAutoenableConnectors:input_type -> silo.v1.SetAutoenableConnectorsRequest
-	346, // 362: silo.v1.UI.ListAuditEvents:input_type -> silo.v1.ListAuditEventsRequest
-	348, // 363: silo.v1.UI.AuditSummary:input_type -> silo.v1.AuditSummaryRequest
-	350, // 364: silo.v1.UI.MarkAuditRead:input_type -> silo.v1.MarkAuditReadRequest
-	352, // 365: silo.v1.UI.ListTraffic:input_type -> silo.v1.ListTrafficRequest
-	356, // 366: silo.v1.UI.GetBotNetwork:input_type -> silo.v1.GetBotNetworkRequest
-	357, // 367: silo.v1.UI.AddHostPattern:input_type -> silo.v1.AddHostPatternRequest
-	358, // 368: silo.v1.UI.RemoveHostPattern:input_type -> silo.v1.RemoveHostPatternRequest
-	359, // 369: silo.v1.UI.SetOtherProtocols:input_type -> silo.v1.SetOtherProtocolsRequest
-	362, // 370: silo.v1.UI.GetEgressStatus:input_type -> silo.v1.GetEgressStatusRequest
-	363, // 371: silo.v1.UI.RotateEgressCA:input_type -> silo.v1.RotateEgressCARequest
-	365, // 372: silo.v1.UI.ListLLMLogs:input_type -> silo.v1.ListLLMLogsRequest
-	501, // 373: silo.v1.UI.GetSiloOS:input_type -> silo.v1.GetSiloOSRequest
-	502, // 374: silo.v1.UI.SetSiloOSHostname:input_type -> silo.v1.SetHostnameRequest
-	503, // 375: silo.v1.UI.SetSiloOSTime:input_type -> silo.v1.SetTimeRequest
-	504, // 376: silo.v1.UI.GetSiloOSNetwork:input_type -> silo.v1.GetNetworkRequest
-	505, // 377: silo.v1.UI.ApplySiloOSConnection:input_type -> silo.v1.ApplyConnectionRequest
-	506, // 378: silo.v1.UI.ConfirmSiloOSNetwork:input_type -> silo.v1.ConfirmNetworkRequest
-	507, // 379: silo.v1.UI.RollBackSiloOSNetwork:input_type -> silo.v1.RollBackNetworkRequest
-	508, // 380: silo.v1.UI.GetSiloOSUpdates:input_type -> silo.v1.GetUpdatesRequest
-	509, // 381: silo.v1.UI.RunSiloOSUpdate:input_type -> silo.v1.RunUpdateRequest
-	510, // 382: silo.v1.UI.SetSiloOSUpdatePolicy:input_type -> silo.v1.SetUpdatePolicyRequest
-	511, // 383: silo.v1.UI.SetSiloOSUpdateChannel:input_type -> silo.v1.SetUpdateChannelRequest
-	512, // 384: silo.v1.UI.ListSiloOSUpdateChannels:input_type -> silo.v1.ListUpdateChannelsRequest
-	513, // 385: silo.v1.UI.SiloOSPower:input_type -> silo.v1.PowerRequest
-	514, // 386: silo.v1.UI.ReadSiloOSLogs:input_type -> silo.v1.ReadLogsRequest
-	371, // 387: silo.v1.UI.ListConnectors:input_type -> silo.v1.ListConnectorsRequest
-	374, // 388: silo.v1.UI.CreateConnector:input_type -> silo.v1.CreateConnectorRequest
-	375, // 389: silo.v1.UI.UpdateConnector:input_type -> silo.v1.UpdateConnectorRequest
-	376, // 390: silo.v1.UI.DeleteConnector:input_type -> silo.v1.DeleteConnectorRequest
-	379, // 391: silo.v1.UI.ListBotConnectors:input_type -> silo.v1.ListBotConnectorsRequest
-	381, // 392: silo.v1.UI.AttachConnector:input_type -> silo.v1.AttachConnectorRequest
-	382, // 393: silo.v1.UI.CreateBotConnector:input_type -> silo.v1.CreateBotConnectorRequest
-	383, // 394: silo.v1.UI.DetachConnector:input_type -> silo.v1.DetachConnectorRequest
-	385, // 395: silo.v1.UI.ListSpaceConnectors:input_type -> silo.v1.ListSpaceConnectorsRequest
-	386, // 396: silo.v1.UI.GrantConnector:input_type -> silo.v1.GrantConnectorRequest
-	387, // 397: silo.v1.UI.RevokeConnector:input_type -> silo.v1.RevokeConnectorRequest
-	389, // 398: silo.v1.UI.RefreshBotConnector:input_type -> silo.v1.RefreshBotConnectorRequest
-	390, // 399: silo.v1.UI.StartConnectorAuth:input_type -> silo.v1.StartConnectorAuthRequest
-	392, // 400: silo.v1.UI.SeedConnectors:input_type -> silo.v1.SeedConnectorsRequest
-	394, // 401: silo.v1.UI.SeedSkills:input_type -> silo.v1.SeedSkillsRequest
-	397, // 402: silo.v1.UI.ListSkills:input_type -> silo.v1.ListSkillsRequest
-	399, // 403: silo.v1.UI.InstallSkill:input_type -> silo.v1.InstallSkillRequest
-	401, // 404: silo.v1.UI.DeleteSkill:input_type -> silo.v1.DeleteSkillRequest
-	404, // 405: silo.v1.UI.ListBotSkills:input_type -> silo.v1.ListBotSkillsRequest
-	406, // 406: silo.v1.UI.SetBotSkill:input_type -> silo.v1.SetBotSkillRequest
-	407, // 407: silo.v1.UI.ListSkillFiles:input_type -> silo.v1.ListSkillFilesRequest
-	408, // 408: silo.v1.UI.ReadSkillFile:input_type -> silo.v1.ReadSkillFileRequest
-	409, // 409: silo.v1.UI.SaveSkill:input_type -> silo.v1.SaveSkillRequest
-	413, // 410: silo.v1.UI.ListArtifacts:input_type -> silo.v1.ListArtifactsRequest
-	415, // 411: silo.v1.UI.DeleteArtifact:input_type -> silo.v1.DeleteArtifactRequest
-	418, // 412: silo.v1.UI.GetArtifact:input_type -> silo.v1.GetArtifactRequest
-	420, // 413: silo.v1.UI.ReadArtifactFile:input_type -> silo.v1.ReadArtifactFileRequest
-	422, // 414: silo.v1.UI.OpenArtifactApp:input_type -> silo.v1.OpenArtifactAppRequest
-	425, // 415: silo.v1.UI.ShareArtifact:input_type -> silo.v1.ShareArtifactRequest
-	426, // 416: silo.v1.UI.ListArtifactShares:input_type -> silo.v1.ListArtifactSharesRequest
-	428, // 417: silo.v1.UI.DeleteArtifactShare:input_type -> silo.v1.DeleteArtifactShareRequest
-	436, // 418: silo.v1.UI.ListChannelAdapters:input_type -> silo.v1.ListChannelAdaptersRequest
-	438, // 419: silo.v1.UI.ListBotChannels:input_type -> silo.v1.ListBotChannelsRequest
-	440, // 420: silo.v1.UI.CreateChannel:input_type -> silo.v1.CreateChannelRequest
-	441, // 421: silo.v1.UI.UpdateChannel:input_type -> silo.v1.UpdateChannelRequest
-	442, // 422: silo.v1.UI.DeleteChannel:input_type -> silo.v1.DeleteChannelRequest
-	444, // 423: silo.v1.UI.ChannelAction:input_type -> silo.v1.ChannelActionRequest
-	450, // 424: silo.v1.UI.ListDriveTemplates:input_type -> silo.v1.ListDriveTemplatesRequest
-	452, // 425: silo.v1.UI.ListDrives:input_type -> silo.v1.ListDrivesRequest
-	454, // 426: silo.v1.UI.SaveDrive:input_type -> silo.v1.SaveDriveRequest
-	459, // 427: silo.v1.UI.DeleteDrive:input_type -> silo.v1.DeleteDriveRequest
-	455, // 428: silo.v1.UI.ListSpaceDrives:input_type -> silo.v1.ListSpaceDrivesRequest
-	456, // 429: silo.v1.UI.GrantDrive:input_type -> silo.v1.GrantDriveRequest
-	457, // 430: silo.v1.UI.RevokeDrive:input_type -> silo.v1.RevokeDriveRequest
-	461, // 431: silo.v1.UI.BeginDriveAuth:input_type -> silo.v1.BeginDriveAuthRequest
-	463, // 432: silo.v1.UI.PickDriveOptions:input_type -> silo.v1.PickDriveOptionsRequest
-	465, // 433: silo.v1.UI.BrowseDrive:input_type -> silo.v1.BrowseDriveRequest
-	471, // 434: silo.v1.UI.GetDriveSettings:input_type -> silo.v1.GetDriveSettingsRequest
-	472, // 435: silo.v1.UI.PutDriveSettings:input_type -> silo.v1.PutDriveSettingsRequest
-	2,   // 436: silo.v1.UI.SignIn:output_type -> silo.v1.SignInResponse
-	4,   // 437: silo.v1.UI.SignOut:output_type -> silo.v1.SignOutResponse
-	6,   // 438: silo.v1.UI.Me:output_type -> silo.v1.MeResponse
-	9,   // 439: silo.v1.UI.AuthOptions:output_type -> silo.v1.AuthOptionsResponse
-	11,  // 440: silo.v1.UI.GetInvite:output_type -> silo.v1.InviteInfo
-	13,  // 441: silo.v1.UI.AcceptInvite:output_type -> silo.v1.AcceptInviteResponse
-	7,   // 442: silo.v1.UI.ChangeEmail:output_type -> silo.v1.User
-	7,   // 443: silo.v1.UI.SetLanguage:output_type -> silo.v1.User
-	7,   // 444: silo.v1.UI.ChangePassword:output_type -> silo.v1.User
-	19,  // 445: silo.v1.UI.ListSessions:output_type -> silo.v1.ListSessionsResponse
-	19,  // 446: silo.v1.UI.RevokeSession:output_type -> silo.v1.ListSessionsResponse
-	19,  // 447: silo.v1.UI.RevokeOtherSessions:output_type -> silo.v1.ListSessionsResponse
-	23,  // 448: silo.v1.UI.StartTOTP:output_type -> silo.v1.StartTOTPResponse
-	25,  // 449: silo.v1.UI.ConfirmTOTP:output_type -> silo.v1.RecoveryCodes
-	7,   // 450: silo.v1.UI.DisableTOTP:output_type -> silo.v1.User
-	25,  // 451: silo.v1.UI.NewRecoveryCodes:output_type -> silo.v1.RecoveryCodes
-	29,  // 452: silo.v1.UI.ListUsers:output_type -> silo.v1.ListUsersResponse
-	7,   // 453: silo.v1.UI.UpdateUser:output_type -> silo.v1.User
-	32,  // 454: silo.v1.UI.DeleteUser:output_type -> silo.v1.DeleteUserResponse
-	33,  // 455: silo.v1.UI.CreateInvite:output_type -> silo.v1.Invite
-	36,  // 456: silo.v1.UI.DeleteInvite:output_type -> silo.v1.DeleteInviteResponse
-	38,  // 457: silo.v1.UI.CheckOIDC:output_type -> silo.v1.CheckOIDCResponse
-	40,  // 458: silo.v1.UI.CheckSearch:output_type -> silo.v1.CheckSearchResponse
-	47,  // 459: silo.v1.UI.ListSpaces:output_type -> silo.v1.ListSpacesResponse
-	45,  // 460: silo.v1.UI.GetSpace:output_type -> silo.v1.Space
-	45,  // 461: silo.v1.UI.CreateSpace:output_type -> silo.v1.Space
-	45,  // 462: silo.v1.UI.UpdateSpace:output_type -> silo.v1.Space
-	52,  // 463: silo.v1.UI.DeleteSpace:output_type -> silo.v1.DeleteSpaceResponse
-	45,  // 464: silo.v1.UI.TransferSpace:output_type -> silo.v1.Space
-	56,  // 465: silo.v1.UI.ListSpacePeople:output_type -> silo.v1.ListSpacePeopleResponse
-	54,  // 466: silo.v1.UI.SetSpaceRole:output_type -> silo.v1.SpacePerson
-	61,  // 467: silo.v1.UI.PlanSpaceRemoval:output_type -> silo.v1.SpaceRemovalPlan
-	64,  // 468: silo.v1.UI.RemoveSpacePerson:output_type -> silo.v1.RemoveSpacePersonResponse
-	67,  // 469: silo.v1.UI.CreateSpaceInvite:output_type -> silo.v1.SpaceInviteLink
-	69,  // 470: silo.v1.UI.ListSpaceInvites:output_type -> silo.v1.ListSpaceInvitesResponse
-	71,  // 471: silo.v1.UI.DeleteSpaceInvite:output_type -> silo.v1.DeleteSpaceInviteResponse
-	73,  // 472: silo.v1.UI.GetSpaceInvite:output_type -> silo.v1.SpaceInviteInfo
-	75,  // 473: silo.v1.UI.JoinSpace:output_type -> silo.v1.JoinSpaceResponse
-	78,  // 474: silo.v1.UI.ListBotPeople:output_type -> silo.v1.ListBotPeopleResponse
-	80,  // 475: silo.v1.UI.AddBotPerson:output_type -> silo.v1.AddBotPersonResponse
-	76,  // 476: silo.v1.UI.SetBotRole:output_type -> silo.v1.BotPerson
-	83,  // 477: silo.v1.UI.RemoveBotPerson:output_type -> silo.v1.RemoveBotPersonResponse
-	85,  // 478: silo.v1.UI.SetLendShared:output_type -> silo.v1.SetLendSharedResponse
-	87,  // 479: silo.v1.UI.ListSpaceRules:output_type -> silo.v1.ListSpaceRulesResponse
-	297, // 480: silo.v1.UI.SetSpaceRule:output_type -> silo.v1.Rule
-	87,  // 481: silo.v1.UI.UpdateSpacePolicy:output_type -> silo.v1.ListSpaceRulesResponse
-	94,  // 482: silo.v1.UI.ListSpaceActivity:output_type -> silo.v1.ListSpaceActivityResponse
-	91,  // 483: silo.v1.UI.PlanMoveBot:output_type -> silo.v1.MoveBotPlan
-	44,  // 484: silo.v1.UI.MoveBot:output_type -> silo.v1.Bot
-	98,  // 485: silo.v1.UI.ListBots:output_type -> silo.v1.ListBotsResponse
-	44,  // 486: silo.v1.UI.CreateBot:output_type -> silo.v1.Bot
-	44,  // 487: silo.v1.UI.UpdateBot:output_type -> silo.v1.Bot
-	44,  // 488: silo.v1.UI.GetBot:output_type -> silo.v1.Bot
-	102, // 489: silo.v1.UI.GetContainer:output_type -> silo.v1.Container
-	44,  // 490: silo.v1.UI.StartBot:output_type -> silo.v1.Bot
-	44,  // 491: silo.v1.UI.StopBot:output_type -> silo.v1.Bot
-	44,  // 492: silo.v1.UI.ResetContainer:output_type -> silo.v1.Bot
-	153, // 493: silo.v1.UI.SetDesktopPaused:output_type -> silo.v1.SetDesktopPausedResponse
-	104, // 494: silo.v1.UI.ListBotContainers:output_type -> silo.v1.BotContainers
-	44,  // 495: silo.v1.UI.RemoveBotContainers:output_type -> silo.v1.Bot
-	110, // 496: silo.v1.UI.ListAdminContainers:output_type -> silo.v1.AdminContainers
-	113, // 497: silo.v1.UI.AdminContainerAction:output_type -> silo.v1.AdminActionResponse
-	113, // 498: silo.v1.UI.RemoveAdminBotContainers:output_type -> silo.v1.AdminActionResponse
-	114, // 499: silo.v1.UI.DeleteBot:output_type -> silo.v1.DeleteBotResponse
-	117, // 500: silo.v1.UI.ListMemories:output_type -> silo.v1.ListMemoriesResponse
-	119, // 501: silo.v1.UI.SearchMemories:output_type -> silo.v1.SearchMemoriesResponse
-	121, // 502: silo.v1.UI.DeleteMemory:output_type -> silo.v1.DeleteMemoryResponse
-	115, // 503: silo.v1.UI.KeepMemory:output_type -> silo.v1.Memory
-	126, // 504: silo.v1.UI.ListKnowledge:output_type -> silo.v1.ListKnowledgeResponse
-	123, // 505: silo.v1.UI.AddKnowledgeFolder:output_type -> silo.v1.KnowledgeFolder
-	129, // 506: silo.v1.UI.RemoveKnowledgeFolder:output_type -> silo.v1.RemoveKnowledgeFolderResponse
-	123, // 507: silo.v1.UI.SyncKnowledge:output_type -> silo.v1.KnowledgeFolder
-	133, // 508: silo.v1.UI.SearchKnowledge:output_type -> silo.v1.SearchKnowledgeResponse
-	151, // 509: silo.v1.UI.ListFeed:output_type -> silo.v1.ListFeedResponse
-	155, // 510: silo.v1.UI.MarkFeedRead:output_type -> silo.v1.MarkFeedReadResponse
-	157, // 511: silo.v1.UI.DeleteFeedPost:output_type -> silo.v1.DeleteFeedPostResponse
-	159, // 512: silo.v1.UI.QuoteFeedPost:output_type -> silo.v1.QuoteFeedPostResponse
-	164, // 513: silo.v1.UI.ListDashboard:output_type -> silo.v1.ListDashboardResponse
-	178, // 514: silo.v1.UI.MarkDashboardRead:output_type -> silo.v1.MarkDashboardReadResponse
-	180, // 515: silo.v1.UI.DismissDashboardCard:output_type -> silo.v1.DismissDashboardCardResponse
-	182, // 516: silo.v1.UI.SubmitDashboardCard:output_type -> silo.v1.SubmitDashboardCardResponse
-	161, // 517: silo.v1.UI.ResolveSetupOffer:output_type -> silo.v1.SetupOffer
-	165, // 518: silo.v1.UI.RefreshWidget:output_type -> silo.v1.DashboardWidget
-	165, // 519: silo.v1.UI.SetWidgetState:output_type -> silo.v1.DashboardWidget
-	169, // 520: silo.v1.UI.RunWidgetAction:output_type -> silo.v1.RunWidgetActionResponse
-	172, // 521: silo.v1.UI.ArrangeDashboard:output_type -> silo.v1.ArrangeDashboardResponse
-	174, // 522: silo.v1.UI.RemoveWidget:output_type -> silo.v1.RemoveWidgetResponse
-	176, // 523: silo.v1.UI.AskDashboard:output_type -> silo.v1.AskDashboardResponse
-	185, // 524: silo.v1.UI.ListTunnels:output_type -> silo.v1.ListTunnelsResponse
-	183, // 525: silo.v1.UI.CreateTunnel:output_type -> silo.v1.Tunnel
-	183, // 526: silo.v1.UI.UpdateTunnel:output_type -> silo.v1.Tunnel
-	189, // 527: silo.v1.UI.DeleteTunnel:output_type -> silo.v1.DeleteTunnelResponse
-	194, // 528: silo.v1.UI.ListMail:output_type -> silo.v1.ListMailResponse
-	192, // 529: silo.v1.UI.GetMail:output_type -> silo.v1.Mail
-	197, // 530: silo.v1.UI.DeleteMail:output_type -> silo.v1.DeleteMailResponse
-	190, // 531: silo.v1.UI.UpdateMailbox:output_type -> silo.v1.Mailbox
-	190, // 532: silo.v1.UI.RotateMailbox:output_type -> silo.v1.Mailbox
-	202, // 533: silo.v1.UI.ListAutomations:output_type -> silo.v1.ListAutomationsResponse
-	200, // 534: silo.v1.UI.CreateAutomation:output_type -> silo.v1.Automation
-	200, // 535: silo.v1.UI.UpdateAutomation:output_type -> silo.v1.Automation
-	206, // 536: silo.v1.UI.DeleteAutomation:output_type -> silo.v1.DeleteAutomationResponse
-	208, // 537: silo.v1.UI.RunAutomation:output_type -> silo.v1.RunAutomationResponse
-	225, // 538: silo.v1.UI.ListChats:output_type -> silo.v1.ListChatsResponse
-	209, // 539: silo.v1.UI.CreateChat:output_type -> silo.v1.Chat
-	209, // 540: silo.v1.UI.RenameChat:output_type -> silo.v1.Chat
-	230, // 541: silo.v1.UI.DeleteChat:output_type -> silo.v1.DeleteChatResponse
-	209, // 542: silo.v1.UI.SetChatHidden:output_type -> silo.v1.Chat
-	209, // 543: silo.v1.UI.SetChatModel:output_type -> silo.v1.Chat
-	209, // 544: silo.v1.UI.SetChatThinking:output_type -> silo.v1.Chat
-	212, // 545: silo.v1.UI.ListModels:output_type -> silo.v1.ListModelsResponse
-	221, // 546: silo.v1.UI.Transcribe:output_type -> silo.v1.TranscribeResponse
-	215, // 547: silo.v1.UI.ListVoices:output_type -> silo.v1.ListVoicesResponse
-	44,  // 548: silo.v1.UI.SetBotVoice:output_type -> silo.v1.Bot
-	218, // 549: silo.v1.UI.PrepareSpeech:output_type -> silo.v1.PrepareSpeechResponse
-	234, // 550: silo.v1.UI.Send:output_type -> silo.v1.SendResponse
-	241, // 551: silo.v1.UI.StopRun:output_type -> silo.v1.StopRunResponse
-	243, // 552: silo.v1.UI.StreamRun:output_type -> silo.v1.RunEvent
-	239, // 553: silo.v1.UI.ListChatEvents:output_type -> silo.v1.ListChatEventsResponse
-	477, // 554: silo.v1.UI.ListRuns:output_type -> silo.v1.ListRunsResponse
-	481, // 555: silo.v1.UI.GetRunCalls:output_type -> silo.v1.GetRunCallsResponse
-	483, // 556: silo.v1.UI.ListBackground:output_type -> silo.v1.ListBackgroundResponse
-	237, // 557: silo.v1.UI.ListCommands:output_type -> silo.v1.ListCommandsResponse
-	234, // 558: silo.v1.UI.EditMessage:output_type -> silo.v1.SendResponse
-	247, // 559: silo.v1.UI.DeleteMessage:output_type -> silo.v1.DeleteMessageResponse
-	249, // 560: silo.v1.UI.DivergeChat:output_type -> silo.v1.DivergeChatResponse
-	251, // 561: silo.v1.UI.CompactChat:output_type -> silo.v1.CompactChatResponse
-	253, // 562: silo.v1.UI.RetryRun:output_type -> silo.v1.RetryRunResponse
-	255, // 563: silo.v1.UI.CollectMemories:output_type -> silo.v1.CollectMemoriesResponse
-	258, // 564: silo.v1.UI.ListSubagents:output_type -> silo.v1.ListSubagentsResponse
-	256, // 565: silo.v1.UI.GetSubagent:output_type -> silo.v1.Subagent
-	261, // 566: silo.v1.UI.StopSubagent:output_type -> silo.v1.StopSubagentResponse
-	282, // 567: silo.v1.UI.GetTaskboard:output_type -> silo.v1.Taskboard
-	282, // 568: silo.v1.UI.ClearTaskboard:output_type -> silo.v1.Taskboard
-	268, // 569: silo.v1.UI.ListRooms:output_type -> silo.v1.ListRoomsResponse
-	262, // 570: silo.v1.UI.CreateRoom:output_type -> silo.v1.Room
-	262, // 571: silo.v1.UI.GetRoom:output_type -> silo.v1.Room
-	262, // 572: silo.v1.UI.UpdateRoom:output_type -> silo.v1.Room
-	273, // 573: silo.v1.UI.DeleteRoom:output_type -> silo.v1.DeleteRoomResponse
-	262, // 574: silo.v1.UI.AddRoomBot:output_type -> silo.v1.Room
-	262, // 575: silo.v1.UI.RemoveRoomBot:output_type -> silo.v1.Room
-	262, // 576: silo.v1.UI.AddRoomPerson:output_type -> silo.v1.Room
-	276, // 577: silo.v1.UI.RemoveRoomPerson:output_type -> silo.v1.RemoveRoomPersonResponse
-	265, // 578: silo.v1.UI.PostRoomMessage:output_type -> silo.v1.RoomMessage
-	266, // 579: silo.v1.UI.StreamRoom:output_type -> silo.v1.RoomEvent
-	280, // 580: silo.v1.UI.StopRoom:output_type -> silo.v1.StopRoomResponse
-	287, // 581: silo.v1.UI.ListSecrets:output_type -> silo.v1.ListSecretsResponse
-	285, // 582: silo.v1.UI.AddSecret:output_type -> silo.v1.SecretMeta
-	285, // 583: silo.v1.UI.UpdateSecret:output_type -> silo.v1.SecretMeta
-	291, // 584: silo.v1.UI.DeleteSecret:output_type -> silo.v1.DeleteSecretResponse
-	295, // 585: silo.v1.UI.ListApprovals:output_type -> silo.v1.ListApprovalsResponse
-	293, // 586: silo.v1.UI.DecideApproval:output_type -> silo.v1.Approval
-	300, // 587: silo.v1.UI.ListRules:output_type -> silo.v1.ListRulesResponse
-	297, // 588: silo.v1.UI.SetRule:output_type -> silo.v1.Rule
-	304, // 589: silo.v1.UI.ListOperatorRules:output_type -> silo.v1.ListOperatorRulesResponse
-	302, // 590: silo.v1.UI.SetOperatorRule:output_type -> silo.v1.OperatorRule
-	307, // 591: silo.v1.UI.DeleteOperatorRule:output_type -> silo.v1.DeleteOperatorRuleResponse
-	138, // 592: silo.v1.UI.ListChanges:output_type -> silo.v1.ListChangesResponse
-	143, // 593: silo.v1.UI.ListChangeFiles:output_type -> silo.v1.ListChangeFilesResponse
-	145, // 594: silo.v1.UI.GetChangePatch:output_type -> silo.v1.GetChangePatchResponse
-	148, // 595: silo.v1.UI.RestoreChange:output_type -> silo.v1.RestoreChangeResponse
-	141, // 596: silo.v1.UI.ListDriveChanges:output_type -> silo.v1.ListDriveChangesResponse
-	310, // 597: silo.v1.UI.ListFiles:output_type -> silo.v1.ListFilesResponse
-	312, // 598: silo.v1.UI.ReadFile:output_type -> silo.v1.ReadFileResponse
-	316, // 599: silo.v1.UI.Mkdir:output_type -> silo.v1.FileOpResponse
-	316, // 600: silo.v1.UI.RemoveFile:output_type -> silo.v1.FileOpResponse
-	316, // 601: silo.v1.UI.PutFile:output_type -> silo.v1.FileOpResponse
-	318, // 602: silo.v1.UI.GetSettings:output_type -> silo.v1.Settings
-	318, // 603: silo.v1.UI.PutSettings:output_type -> silo.v1.Settings
-	318, // 604: silo.v1.UI.SetModels:output_type -> silo.v1.Settings
-	325, // 605: silo.v1.UI.ListProviderModels:output_type -> silo.v1.ListProviderModelsResponse
-	327, // 606: silo.v1.UI.GetProviderAccount:output_type -> silo.v1.ProviderAccount
-	330, // 607: silo.v1.UI.BeginProviderSignIn:output_type -> silo.v1.BeginProviderSignInResponse
-	327, // 608: silo.v1.UI.FinishProviderSignIn:output_type -> silo.v1.ProviderAccount
-	327, // 609: silo.v1.UI.SignOutProvider:output_type -> silo.v1.ProviderAccount
-	335, // 610: silo.v1.UI.GetProviderProgram:output_type -> silo.v1.ProviderProgram
-	335, // 611: silo.v1.UI.InstallProviderProgram:output_type -> silo.v1.ProviderProgram
-	318, // 612: silo.v1.UI.SetConnectorVars:output_type -> silo.v1.Settings
-	318, // 613: silo.v1.UI.SetAutoenableConnectors:output_type -> silo.v1.Settings
-	347, // 614: silo.v1.UI.ListAuditEvents:output_type -> silo.v1.ListAuditEventsResponse
-	349, // 615: silo.v1.UI.AuditSummary:output_type -> silo.v1.AuditSummaryResponse
-	349, // 616: silo.v1.UI.MarkAuditRead:output_type -> silo.v1.AuditSummaryResponse
-	353, // 617: silo.v1.UI.ListTraffic:output_type -> silo.v1.ListTrafficResponse
-	355, // 618: silo.v1.UI.GetBotNetwork:output_type -> silo.v1.BotNetwork
-	355, // 619: silo.v1.UI.AddHostPattern:output_type -> silo.v1.BotNetwork
-	355, // 620: silo.v1.UI.RemoveHostPattern:output_type -> silo.v1.BotNetwork
-	355, // 621: silo.v1.UI.SetOtherProtocols:output_type -> silo.v1.BotNetwork
-	361, // 622: silo.v1.UI.GetEgressStatus:output_type -> silo.v1.EgressStatus
-	361, // 623: silo.v1.UI.RotateEgressCA:output_type -> silo.v1.EgressStatus
-	366, // 624: silo.v1.UI.ListLLMLogs:output_type -> silo.v1.ListLLMLogsResponse
-	515, // 625: silo.v1.UI.GetSiloOS:output_type -> silo.v1.SiloOSStatus
-	516, // 626: silo.v1.UI.SetSiloOSHostname:output_type -> silo.v1.SystemInfo
-	516, // 627: silo.v1.UI.SetSiloOSTime:output_type -> silo.v1.SystemInfo
-	517, // 628: silo.v1.UI.GetSiloOSNetwork:output_type -> silo.v1.Network
-	517, // 629: silo.v1.UI.ApplySiloOSConnection:output_type -> silo.v1.Network
-	517, // 630: silo.v1.UI.ConfirmSiloOSNetwork:output_type -> silo.v1.Network
-	517, // 631: silo.v1.UI.RollBackSiloOSNetwork:output_type -> silo.v1.Network
-	518, // 632: silo.v1.UI.GetSiloOSUpdates:output_type -> silo.v1.Updates
-	518, // 633: silo.v1.UI.RunSiloOSUpdate:output_type -> silo.v1.Updates
-	518, // 634: silo.v1.UI.SetSiloOSUpdatePolicy:output_type -> silo.v1.Updates
-	518, // 635: silo.v1.UI.SetSiloOSUpdateChannel:output_type -> silo.v1.Updates
-	519, // 636: silo.v1.UI.ListSiloOSUpdateChannels:output_type -> silo.v1.UpdateChannels
-	520, // 637: silo.v1.UI.SiloOSPower:output_type -> silo.v1.PowerResponse
-	521, // 638: silo.v1.UI.ReadSiloOSLogs:output_type -> silo.v1.ReadLogsResponse
-	372, // 639: silo.v1.UI.ListConnectors:output_type -> silo.v1.ListConnectorsResponse
-	370, // 640: silo.v1.UI.CreateConnector:output_type -> silo.v1.Connector
-	370, // 641: silo.v1.UI.UpdateConnector:output_type -> silo.v1.Connector
-	377, // 642: silo.v1.UI.DeleteConnector:output_type -> silo.v1.DeleteConnectorResponse
-	380, // 643: silo.v1.UI.ListBotConnectors:output_type -> silo.v1.ListBotConnectorsResponse
-	378, // 644: silo.v1.UI.AttachConnector:output_type -> silo.v1.BotConnector
-	378, // 645: silo.v1.UI.CreateBotConnector:output_type -> silo.v1.BotConnector
-	384, // 646: silo.v1.UI.DetachConnector:output_type -> silo.v1.DetachConnectorResponse
-	372, // 647: silo.v1.UI.ListSpaceConnectors:output_type -> silo.v1.ListConnectorsResponse
-	378, // 648: silo.v1.UI.GrantConnector:output_type -> silo.v1.BotConnector
-	388, // 649: silo.v1.UI.RevokeConnector:output_type -> silo.v1.RevokeConnectorResponse
-	378, // 650: silo.v1.UI.RefreshBotConnector:output_type -> silo.v1.BotConnector
-	391, // 651: silo.v1.UI.StartConnectorAuth:output_type -> silo.v1.StartConnectorAuthResponse
-	393, // 652: silo.v1.UI.SeedConnectors:output_type -> silo.v1.SeedConnectorsResponse
-	395, // 653: silo.v1.UI.SeedSkills:output_type -> silo.v1.SeedSkillsResponse
-	398, // 654: silo.v1.UI.ListSkills:output_type -> silo.v1.ListSkillsResponse
-	400, // 655: silo.v1.UI.InstallSkill:output_type -> silo.v1.InstallSkillResponse
-	402, // 656: silo.v1.UI.DeleteSkill:output_type -> silo.v1.DeleteSkillResponse
-	405, // 657: silo.v1.UI.ListBotSkills:output_type -> silo.v1.ListBotSkillsResponse
-	403, // 658: silo.v1.UI.SetBotSkill:output_type -> silo.v1.BotSkill
-	310, // 659: silo.v1.UI.ListSkillFiles:output_type -> silo.v1.ListFilesResponse
-	312, // 660: silo.v1.UI.ReadSkillFile:output_type -> silo.v1.ReadFileResponse
-	410, // 661: silo.v1.UI.SaveSkill:output_type -> silo.v1.SaveSkillResponse
-	414, // 662: silo.v1.UI.ListArtifacts:output_type -> silo.v1.ListArtifactsResponse
-	416, // 663: silo.v1.UI.DeleteArtifact:output_type -> silo.v1.DeleteArtifactResponse
-	419, // 664: silo.v1.UI.GetArtifact:output_type -> silo.v1.GetArtifactResponse
-	421, // 665: silo.v1.UI.ReadArtifactFile:output_type -> silo.v1.ReadArtifactFileResponse
-	423, // 666: silo.v1.UI.OpenArtifactApp:output_type -> silo.v1.OpenArtifactAppResponse
-	424, // 667: silo.v1.UI.ShareArtifact:output_type -> silo.v1.ArtifactShare
-	427, // 668: silo.v1.UI.ListArtifactShares:output_type -> silo.v1.ListArtifactSharesResponse
-	429, // 669: silo.v1.UI.DeleteArtifactShare:output_type -> silo.v1.DeleteArtifactShareResponse
-	437, // 670: silo.v1.UI.ListChannelAdapters:output_type -> silo.v1.ListChannelAdaptersResponse
-	439, // 671: silo.v1.UI.ListBotChannels:output_type -> silo.v1.ListBotChannelsResponse
-	435, // 672: silo.v1.UI.CreateChannel:output_type -> silo.v1.Channel
-	435, // 673: silo.v1.UI.UpdateChannel:output_type -> silo.v1.Channel
-	443, // 674: silo.v1.UI.DeleteChannel:output_type -> silo.v1.DeleteChannelResponse
-	445, // 675: silo.v1.UI.ChannelAction:output_type -> silo.v1.ChannelActionResponse
-	451, // 676: silo.v1.UI.ListDriveTemplates:output_type -> silo.v1.ListDriveTemplatesResponse
-	453, // 677: silo.v1.UI.ListDrives:output_type -> silo.v1.ListDrivesResponse
-	449, // 678: silo.v1.UI.SaveDrive:output_type -> silo.v1.Drive
-	460, // 679: silo.v1.UI.DeleteDrive:output_type -> silo.v1.DeleteDriveResponse
-	453, // 680: silo.v1.UI.ListSpaceDrives:output_type -> silo.v1.ListDrivesResponse
-	449, // 681: silo.v1.UI.GrantDrive:output_type -> silo.v1.Drive
-	458, // 682: silo.v1.UI.RevokeDrive:output_type -> silo.v1.RevokeDriveResponse
-	462, // 683: silo.v1.UI.BeginDriveAuth:output_type -> silo.v1.BeginDriveAuthResponse
-	464, // 684: silo.v1.UI.PickDriveOptions:output_type -> silo.v1.PickDriveOptionsResponse
-	467, // 685: silo.v1.UI.BrowseDrive:output_type -> silo.v1.BrowseDriveResponse
-	470, // 686: silo.v1.UI.GetDriveSettings:output_type -> silo.v1.DriveSettings
-	470, // 687: silo.v1.UI.PutDriveSettings:output_type -> silo.v1.DriveSettings
-	436, // [436:688] is the sub-list for method output_type
-	184, // [184:436] is the sub-list for method input_type
-	184, // [184:184] is the sub-list for extension type_name
-	184, // [184:184] is the sub-list for extension extendee
-	0,   // [0:184] is the sub-list for field type_name
+	262, // 83: silo.v1.ListJobsResponse.jobs:type_name -> silo.v1.Job
+	270, // 84: silo.v1.Room.bots:type_name -> silo.v1.RoomBot
+	271, // 85: silo.v1.Room.people:type_name -> silo.v1.RoomPerson
+	272, // 86: silo.v1.RoomEvent.message:type_name -> silo.v1.RoomMessage
+	270, // 87: silo.v1.RoomEvent.bot:type_name -> silo.v1.RoomBot
+	269, // 88: silo.v1.RoomEvent.room:type_name -> silo.v1.Room
+	269, // 89: silo.v1.ListRoomsResponse.rooms:type_name -> silo.v1.Room
+	269, // 90: silo.v1.RemoveRoomPersonResponse.room:type_name -> silo.v1.Room
+	288, // 91: silo.v1.Taskboard.items:type_name -> silo.v1.TaskItem
+	292, // 92: silo.v1.ListSecretsResponse.secrets:type_name -> silo.v1.SecretMeta
+	299, // 93: silo.v1.Approval.fields:type_name -> silo.v1.ApprovalField
+	300, // 94: silo.v1.ListApprovalsResponse.approvals:type_name -> silo.v1.Approval
+	304, // 95: silo.v1.RuleSection.rules:type_name -> silo.v1.Rule
+	304, // 96: silo.v1.ListRulesResponse.rules:type_name -> silo.v1.Rule
+	305, // 97: silo.v1.ListRulesResponse.sections:type_name -> silo.v1.RuleSection
+	309, // 98: silo.v1.ListOperatorRulesResponse.rules:type_name -> silo.v1.OperatorRule
+	315, // 99: silo.v1.ListFilesResponse.entries:type_name -> silo.v1.FileEntry
+	0,   // 100: silo.v1.ConfigField.source:type_name -> silo.v1.ConfigSource
+	324, // 101: silo.v1.Settings.fields:type_name -> silo.v1.ConfigField
+	348, // 102: silo.v1.Settings.search_engines:type_name -> silo.v1.SearchEngine
+	327, // 103: silo.v1.Settings.providers:type_name -> silo.v1.Provider
+	210, // 104: silo.v1.Settings.models:type_name -> silo.v1.ModelOption
+	343, // 105: silo.v1.Settings.connector_vars:type_name -> silo.v1.ConnectorVar
+	345, // 106: silo.v1.Settings.autoenable_connectors:type_name -> silo.v1.AutoenableConnectors
+	210, // 107: silo.v1.Settings.decision_models:type_name -> silo.v1.ModelOption
+	326, // 108: silo.v1.Settings.allowed:type_name -> silo.v1.KindModels
+	347, // 109: silo.v1.Settings.dns_providers:type_name -> silo.v1.CaddyDNSProvider
+	210, // 110: silo.v1.KindModels.models:type_name -> silo.v1.ModelOption
+	328, // 111: silo.v1.Provider.fields:type_name -> silo.v1.ProviderField
+	331, // 112: silo.v1.ListProviderModelsResponse.models:type_name -> silo.v1.ProviderModel
+	335, // 113: silo.v1.ProviderAccount.methods:type_name -> silo.v1.ProviderSignInMethod
+	0,   // 114: silo.v1.ConnectorVar.source:type_name -> silo.v1.ConfigSource
+	343, // 115: silo.v1.SetConnectorVarsRequest.connector_vars:type_name -> silo.v1.ConnectorVar
+	0,   // 116: silo.v1.AutoenableConnectors.source:type_name -> silo.v1.ConfigSource
+	349, // 117: silo.v1.CaddyDNSProvider.fields:type_name -> silo.v1.SearchEngineField
+	349, // 118: silo.v1.SearchEngine.fields:type_name -> silo.v1.SearchEngineField
+	492, // 119: silo.v1.PutSettingsRequest.fields:type_name -> silo.v1.PutSettingsRequest.FieldsEntry
+	352, // 120: silo.v1.ListAuditEventsResponse.events:type_name -> silo.v1.AuditEvent
+	358, // 121: silo.v1.ListTrafficResponse.rows:type_name -> silo.v1.TrafficRow
+	361, // 122: silo.v1.BotNetwork.patterns:type_name -> silo.v1.HostPattern
+	367, // 123: silo.v1.EgressStatus.feeds:type_name -> silo.v1.FeedStatus
+	371, // 124: silo.v1.ListLLMLogsResponse.logs:type_name -> silo.v1.LLMLog
+	374, // 125: silo.v1.Connector.header_keys:type_name -> silo.v1.HeaderKey
+	375, // 126: silo.v1.Connector.env_keys:type_name -> silo.v1.EnvKey
+	438, // 127: silo.v1.Connector.fields:type_name -> silo.v1.ChannelField
+	493, // 128: silo.v1.Connector.config:type_name -> silo.v1.Connector.ConfigEntry
+	377, // 129: silo.v1.ListConnectorsResponse.connectors:type_name -> silo.v1.Connector
+	380, // 130: silo.v1.CreateConnectorRequest.headers:type_name -> silo.v1.HeaderInput
+	376, // 131: silo.v1.CreateConnectorRequest.env:type_name -> silo.v1.EnvInput
+	380, // 132: silo.v1.UpdateConnectorRequest.headers:type_name -> silo.v1.HeaderInput
+	376, // 133: silo.v1.UpdateConnectorRequest.env:type_name -> silo.v1.EnvInput
+	494, // 134: silo.v1.UpdateConnectorRequest.config:type_name -> silo.v1.UpdateConnectorRequest.ConfigEntry
+	377, // 135: silo.v1.BotConnector.connector:type_name -> silo.v1.Connector
+	385, // 136: silo.v1.ListBotConnectorsResponse.connectors:type_name -> silo.v1.BotConnector
+	380, // 137: silo.v1.CreateBotConnectorRequest.headers:type_name -> silo.v1.HeaderInput
+	376, // 138: silo.v1.CreateBotConnectorRequest.env:type_name -> silo.v1.EnvInput
+	495, // 139: silo.v1.CreateBotConnectorRequest.config:type_name -> silo.v1.CreateBotConnectorRequest.ConfigEntry
+	403, // 140: silo.v1.ListSkillsResponse.skills:type_name -> silo.v1.Skill
+	410, // 141: silo.v1.ListBotSkillsResponse.skills:type_name -> silo.v1.BotSkill
+	418, // 142: silo.v1.ArtifactItem.versions:type_name -> silo.v1.ArtifactVersion
+	419, // 143: silo.v1.ListArtifactsResponse.artifacts:type_name -> silo.v1.ArtifactItem
+	418, // 144: silo.v1.GetArtifactResponse.versions:type_name -> silo.v1.ArtifactVersion
+	418, // 145: silo.v1.GetArtifactResponse.version:type_name -> silo.v1.ArtifactVersion
+	424, // 146: silo.v1.GetArtifactResponse.entries:type_name -> silo.v1.ArtifactEntry
+	431, // 147: silo.v1.ListArtifactSharesResponse.shares:type_name -> silo.v1.ArtifactShare
+	437, // 148: silo.v1.ChannelField.options:type_name -> silo.v1.ChannelFieldOption
+	438, // 149: silo.v1.ChannelAdapter.fields:type_name -> silo.v1.ChannelField
+	439, // 150: silo.v1.ChannelAdapter.actions:type_name -> silo.v1.ChannelAdapterAction
+	437, // 151: silo.v1.ChannelState.options:type_name -> silo.v1.ChannelFieldOption
+	496, // 152: silo.v1.ChannelState.values:type_name -> silo.v1.ChannelState.ValuesEntry
+	497, // 153: silo.v1.Channel.config:type_name -> silo.v1.Channel.ConfigEntry
+	441, // 154: silo.v1.Channel.state:type_name -> silo.v1.ChannelState
+	440, // 155: silo.v1.ListChannelAdaptersResponse.adapters:type_name -> silo.v1.ChannelAdapter
+	442, // 156: silo.v1.ListBotChannelsResponse.channels:type_name -> silo.v1.Channel
+	498, // 157: silo.v1.CreateChannelRequest.config:type_name -> silo.v1.CreateChannelRequest.ConfigEntry
+	499, // 158: silo.v1.CreateChannelRequest.secrets:type_name -> silo.v1.CreateChannelRequest.SecretsEntry
+	500, // 159: silo.v1.UpdateChannelRequest.config:type_name -> silo.v1.UpdateChannelRequest.ConfigEntry
+	501, // 160: silo.v1.UpdateChannelRequest.secrets:type_name -> silo.v1.UpdateChannelRequest.SecretsEntry
+	502, // 161: silo.v1.ChannelActionRequest.payload:type_name -> silo.v1.ChannelActionRequest.PayloadEntry
+	441, // 162: silo.v1.ChannelActionResponse.state:type_name -> silo.v1.ChannelState
+	503, // 163: silo.v1.DriveOption.extra:type_name -> silo.v1.DriveOption.ExtraEntry
+	453, // 164: silo.v1.DriveVar.options:type_name -> silo.v1.DriveOption
+	504, // 165: silo.v1.DriveVar.visible_if:type_name -> silo.v1.DriveVar.VisibleIfEntry
+	454, // 166: silo.v1.DriveTemplate.vars:type_name -> silo.v1.DriveVar
+	505, // 167: silo.v1.Drive.options:type_name -> silo.v1.Drive.OptionsEntry
+	455, // 168: silo.v1.ListDriveTemplatesResponse.templates:type_name -> silo.v1.DriveTemplate
+	456, // 169: silo.v1.ListDrivesResponse.drives:type_name -> silo.v1.Drive
+	506, // 170: silo.v1.SaveDriveRequest.options:type_name -> silo.v1.SaveDriveRequest.OptionsEntry
+	453, // 171: silo.v1.PickDriveOptionsResponse.options:type_name -> silo.v1.DriveOption
+	473, // 172: silo.v1.BrowseDriveResponse.dirs:type_name -> silo.v1.BrowseDriveDir
+	475, // 173: silo.v1.DriveProviderSettings.fields:type_name -> silo.v1.DriveSystemField
+	476, // 174: silo.v1.DriveSettings.providers:type_name -> silo.v1.DriveProviderSettings
+	507, // 175: silo.v1.PutDriveSettingsRequest.values:type_name -> silo.v1.PutDriveSettingsRequest.ValuesEntry
+	480, // 176: silo.v1.RunSummary.tools:type_name -> silo.v1.RunCount
+	480, // 177: silo.v1.RunSummary.calls:type_name -> silo.v1.RunCount
+	480, // 178: silo.v1.RunSummary.approvals:type_name -> silo.v1.RunCount
+	480, // 179: silo.v1.RunSummary.filtered:type_name -> silo.v1.RunCount
+	481, // 180: silo.v1.RunRow.summary:type_name -> silo.v1.RunSummary
+	482, // 181: silo.v1.ListRunsResponse.runs:type_name -> silo.v1.RunRow
+	485, // 182: silo.v1.GetRunCallsResponse.calls:type_name -> silo.v1.ModelCall
+	486, // 183: silo.v1.GetRunCallsResponse.approvals:type_name -> silo.v1.RunApproval
+	485, // 184: silo.v1.ListBackgroundResponse.calls:type_name -> silo.v1.ModelCall
+	1,   // 185: silo.v1.UI.SignIn:input_type -> silo.v1.SignInRequest
+	3,   // 186: silo.v1.UI.SignOut:input_type -> silo.v1.SignOutRequest
+	5,   // 187: silo.v1.UI.Me:input_type -> silo.v1.MeRequest
+	8,   // 188: silo.v1.UI.AuthOptions:input_type -> silo.v1.AuthOptionsRequest
+	10,  // 189: silo.v1.UI.GetInvite:input_type -> silo.v1.GetInviteRequest
+	12,  // 190: silo.v1.UI.AcceptInvite:input_type -> silo.v1.AcceptInviteRequest
+	14,  // 191: silo.v1.UI.ChangeEmail:input_type -> silo.v1.ChangeEmailRequest
+	15,  // 192: silo.v1.UI.SetLanguage:input_type -> silo.v1.SetLanguageRequest
+	16,  // 193: silo.v1.UI.ChangePassword:input_type -> silo.v1.ChangePasswordRequest
+	18,  // 194: silo.v1.UI.ListSessions:input_type -> silo.v1.ListSessionsRequest
+	20,  // 195: silo.v1.UI.RevokeSession:input_type -> silo.v1.RevokeSessionRequest
+	21,  // 196: silo.v1.UI.RevokeOtherSessions:input_type -> silo.v1.RevokeOtherSessionsRequest
+	22,  // 197: silo.v1.UI.StartTOTP:input_type -> silo.v1.StartTOTPRequest
+	24,  // 198: silo.v1.UI.ConfirmTOTP:input_type -> silo.v1.ConfirmTOTPRequest
+	26,  // 199: silo.v1.UI.DisableTOTP:input_type -> silo.v1.DisableTOTPRequest
+	27,  // 200: silo.v1.UI.NewRecoveryCodes:input_type -> silo.v1.NewRecoveryCodesRequest
+	28,  // 201: silo.v1.UI.ListUsers:input_type -> silo.v1.ListUsersRequest
+	30,  // 202: silo.v1.UI.UpdateUser:input_type -> silo.v1.UpdateUserRequest
+	31,  // 203: silo.v1.UI.DeleteUser:input_type -> silo.v1.DeleteUserRequest
+	34,  // 204: silo.v1.UI.CreateInvite:input_type -> silo.v1.CreateInviteRequest
+	35,  // 205: silo.v1.UI.DeleteInvite:input_type -> silo.v1.DeleteInviteRequest
+	37,  // 206: silo.v1.UI.CheckOIDC:input_type -> silo.v1.CheckOIDCRequest
+	39,  // 207: silo.v1.UI.CheckSearch:input_type -> silo.v1.CheckSearchRequest
+	46,  // 208: silo.v1.UI.ListSpaces:input_type -> silo.v1.ListSpacesRequest
+	48,  // 209: silo.v1.UI.GetSpace:input_type -> silo.v1.GetSpaceRequest
+	49,  // 210: silo.v1.UI.CreateSpace:input_type -> silo.v1.CreateSpaceRequest
+	50,  // 211: silo.v1.UI.UpdateSpace:input_type -> silo.v1.UpdateSpaceRequest
+	51,  // 212: silo.v1.UI.DeleteSpace:input_type -> silo.v1.DeleteSpaceRequest
+	53,  // 213: silo.v1.UI.TransferSpace:input_type -> silo.v1.TransferSpaceRequest
+	55,  // 214: silo.v1.UI.ListSpacePeople:input_type -> silo.v1.ListSpacePeopleRequest
+	57,  // 215: silo.v1.UI.SetSpaceRole:input_type -> silo.v1.SetSpaceRoleRequest
+	58,  // 216: silo.v1.UI.PlanSpaceRemoval:input_type -> silo.v1.PlanSpaceRemovalRequest
+	63,  // 217: silo.v1.UI.RemoveSpacePerson:input_type -> silo.v1.RemoveSpacePersonRequest
+	65,  // 218: silo.v1.UI.CreateSpaceInvite:input_type -> silo.v1.CreateSpaceInviteRequest
+	68,  // 219: silo.v1.UI.ListSpaceInvites:input_type -> silo.v1.ListSpaceInvitesRequest
+	70,  // 220: silo.v1.UI.DeleteSpaceInvite:input_type -> silo.v1.DeleteSpaceInviteRequest
+	72,  // 221: silo.v1.UI.GetSpaceInvite:input_type -> silo.v1.GetSpaceInviteRequest
+	74,  // 222: silo.v1.UI.JoinSpace:input_type -> silo.v1.JoinSpaceRequest
+	77,  // 223: silo.v1.UI.ListBotPeople:input_type -> silo.v1.ListBotPeopleRequest
+	79,  // 224: silo.v1.UI.AddBotPerson:input_type -> silo.v1.AddBotPersonRequest
+	81,  // 225: silo.v1.UI.SetBotRole:input_type -> silo.v1.SetBotRoleRequest
+	82,  // 226: silo.v1.UI.RemoveBotPerson:input_type -> silo.v1.RemoveBotPersonRequest
+	84,  // 227: silo.v1.UI.SetLendShared:input_type -> silo.v1.SetLendSharedRequest
+	86,  // 228: silo.v1.UI.ListSpaceRules:input_type -> silo.v1.ListSpaceRulesRequest
+	88,  // 229: silo.v1.UI.SetSpaceRule:input_type -> silo.v1.SetSpaceRuleRequest
+	89,  // 230: silo.v1.UI.UpdateSpacePolicy:input_type -> silo.v1.UpdateSpacePolicyRequest
+	92,  // 231: silo.v1.UI.ListSpaceActivity:input_type -> silo.v1.ListSpaceActivityRequest
+	90,  // 232: silo.v1.UI.PlanMoveBot:input_type -> silo.v1.MoveBotRequest
+	90,  // 233: silo.v1.UI.MoveBot:input_type -> silo.v1.MoveBotRequest
+	97,  // 234: silo.v1.UI.ListBots:input_type -> silo.v1.ListBotsRequest
+	99,  // 235: silo.v1.UI.CreateBot:input_type -> silo.v1.CreateBotRequest
+	100, // 236: silo.v1.UI.UpdateBot:input_type -> silo.v1.UpdateBotRequest
+	101, // 237: silo.v1.UI.GetBot:input_type -> silo.v1.GetBotRequest
+	101, // 238: silo.v1.UI.GetContainer:input_type -> silo.v1.GetBotRequest
+	101, // 239: silo.v1.UI.StartBot:input_type -> silo.v1.GetBotRequest
+	101, // 240: silo.v1.UI.StopBot:input_type -> silo.v1.GetBotRequest
+	101, // 241: silo.v1.UI.ResetContainer:input_type -> silo.v1.GetBotRequest
+	152, // 242: silo.v1.UI.SetDesktopPaused:input_type -> silo.v1.SetDesktopPausedRequest
+	101, // 243: silo.v1.UI.ListBotContainers:input_type -> silo.v1.GetBotRequest
+	101, // 244: silo.v1.UI.RemoveBotContainers:input_type -> silo.v1.GetBotRequest
+	111, // 245: silo.v1.UI.ListAdminContainers:input_type -> silo.v1.ListAdminContainersRequest
+	112, // 246: silo.v1.UI.AdminContainerAction:input_type -> silo.v1.AdminContainerActionRequest
+	101, // 247: silo.v1.UI.RemoveAdminBotContainers:input_type -> silo.v1.GetBotRequest
+	101, // 248: silo.v1.UI.DeleteBot:input_type -> silo.v1.GetBotRequest
+	116, // 249: silo.v1.UI.ListMemories:input_type -> silo.v1.ListMemoriesRequest
+	118, // 250: silo.v1.UI.SearchMemories:input_type -> silo.v1.SearchMemoriesRequest
+	120, // 251: silo.v1.UI.DeleteMemory:input_type -> silo.v1.DeleteMemoryRequest
+	122, // 252: silo.v1.UI.KeepMemory:input_type -> silo.v1.KeepMemoryRequest
+	125, // 253: silo.v1.UI.ListKnowledge:input_type -> silo.v1.ListKnowledgeRequest
+	127, // 254: silo.v1.UI.AddKnowledgeFolder:input_type -> silo.v1.AddKnowledgeFolderRequest
+	128, // 255: silo.v1.UI.RemoveKnowledgeFolder:input_type -> silo.v1.RemoveKnowledgeFolderRequest
+	130, // 256: silo.v1.UI.SyncKnowledge:input_type -> silo.v1.SyncKnowledgeRequest
+	132, // 257: silo.v1.UI.SearchKnowledge:input_type -> silo.v1.SearchKnowledgeRequest
+	150, // 258: silo.v1.UI.ListFeed:input_type -> silo.v1.ListFeedRequest
+	154, // 259: silo.v1.UI.MarkFeedRead:input_type -> silo.v1.MarkFeedReadRequest
+	156, // 260: silo.v1.UI.DeleteFeedPost:input_type -> silo.v1.DeleteFeedPostRequest
+	158, // 261: silo.v1.UI.QuoteFeedPost:input_type -> silo.v1.QuoteFeedPostRequest
+	163, // 262: silo.v1.UI.ListDashboard:input_type -> silo.v1.ListDashboardRequest
+	177, // 263: silo.v1.UI.MarkDashboardRead:input_type -> silo.v1.MarkDashboardReadRequest
+	179, // 264: silo.v1.UI.DismissDashboardCard:input_type -> silo.v1.DismissDashboardCardRequest
+	181, // 265: silo.v1.UI.SubmitDashboardCard:input_type -> silo.v1.SubmitDashboardCardRequest
+	162, // 266: silo.v1.UI.ResolveSetupOffer:input_type -> silo.v1.ResolveSetupOfferRequest
+	166, // 267: silo.v1.UI.RefreshWidget:input_type -> silo.v1.RefreshWidgetRequest
+	167, // 268: silo.v1.UI.SetWidgetState:input_type -> silo.v1.SetWidgetStateRequest
+	168, // 269: silo.v1.UI.RunWidgetAction:input_type -> silo.v1.RunWidgetActionRequest
+	171, // 270: silo.v1.UI.ArrangeDashboard:input_type -> silo.v1.ArrangeDashboardRequest
+	173, // 271: silo.v1.UI.RemoveWidget:input_type -> silo.v1.RemoveWidgetRequest
+	175, // 272: silo.v1.UI.AskDashboard:input_type -> silo.v1.AskDashboardRequest
+	184, // 273: silo.v1.UI.ListTunnels:input_type -> silo.v1.ListTunnelsRequest
+	186, // 274: silo.v1.UI.CreateTunnel:input_type -> silo.v1.CreateTunnelRequest
+	187, // 275: silo.v1.UI.UpdateTunnel:input_type -> silo.v1.UpdateTunnelRequest
+	188, // 276: silo.v1.UI.DeleteTunnel:input_type -> silo.v1.DeleteTunnelRequest
+	193, // 277: silo.v1.UI.ListMail:input_type -> silo.v1.ListMailRequest
+	195, // 278: silo.v1.UI.GetMail:input_type -> silo.v1.GetMailRequest
+	196, // 279: silo.v1.UI.DeleteMail:input_type -> silo.v1.DeleteMailRequest
+	198, // 280: silo.v1.UI.UpdateMailbox:input_type -> silo.v1.UpdateMailboxRequest
+	199, // 281: silo.v1.UI.RotateMailbox:input_type -> silo.v1.RotateMailboxRequest
+	201, // 282: silo.v1.UI.ListAutomations:input_type -> silo.v1.ListAutomationsRequest
+	203, // 283: silo.v1.UI.CreateAutomation:input_type -> silo.v1.CreateAutomationRequest
+	204, // 284: silo.v1.UI.UpdateAutomation:input_type -> silo.v1.UpdateAutomationRequest
+	205, // 285: silo.v1.UI.DeleteAutomation:input_type -> silo.v1.DeleteAutomationRequest
+	207, // 286: silo.v1.UI.RunAutomation:input_type -> silo.v1.RunAutomationRequest
+	224, // 287: silo.v1.UI.ListChats:input_type -> silo.v1.ListChatsRequest
+	226, // 288: silo.v1.UI.CreateChat:input_type -> silo.v1.CreateChatRequest
+	227, // 289: silo.v1.UI.RenameChat:input_type -> silo.v1.RenameChatRequest
+	229, // 290: silo.v1.UI.DeleteChat:input_type -> silo.v1.DeleteChatRequest
+	228, // 291: silo.v1.UI.SetChatHidden:input_type -> silo.v1.SetChatHiddenRequest
+	222, // 292: silo.v1.UI.SetChatModel:input_type -> silo.v1.SetChatModelRequest
+	223, // 293: silo.v1.UI.SetChatThinking:input_type -> silo.v1.SetChatThinkingRequest
+	211, // 294: silo.v1.UI.ListModels:input_type -> silo.v1.ListModelsRequest
+	220, // 295: silo.v1.UI.Transcribe:input_type -> silo.v1.TranscribeRequest
+	213, // 296: silo.v1.UI.ListVoices:input_type -> silo.v1.ListVoicesRequest
+	216, // 297: silo.v1.UI.SetBotVoice:input_type -> silo.v1.SetBotVoiceRequest
+	217, // 298: silo.v1.UI.PrepareSpeech:input_type -> silo.v1.PrepareSpeechRequest
+	233, // 299: silo.v1.UI.Send:input_type -> silo.v1.SendRequest
+	240, // 300: silo.v1.UI.StopRun:input_type -> silo.v1.StopRunRequest
+	242, // 301: silo.v1.UI.StreamRun:input_type -> silo.v1.StreamRunRequest
+	238, // 302: silo.v1.UI.ListChatEvents:input_type -> silo.v1.ListChatEventsRequest
+	483, // 303: silo.v1.UI.ListRuns:input_type -> silo.v1.ListRunsRequest
+	487, // 304: silo.v1.UI.GetRunCalls:input_type -> silo.v1.GetRunCallsRequest
+	489, // 305: silo.v1.UI.ListBackground:input_type -> silo.v1.ListBackgroundRequest
+	236, // 306: silo.v1.UI.ListCommands:input_type -> silo.v1.ListCommandsRequest
+	245, // 307: silo.v1.UI.EditMessage:input_type -> silo.v1.EditMessageRequest
+	246, // 308: silo.v1.UI.DeleteMessage:input_type -> silo.v1.DeleteMessageRequest
+	248, // 309: silo.v1.UI.DivergeChat:input_type -> silo.v1.DivergeChatRequest
+	250, // 310: silo.v1.UI.CompactChat:input_type -> silo.v1.CompactChatRequest
+	252, // 311: silo.v1.UI.RetryRun:input_type -> silo.v1.RetryRunRequest
+	254, // 312: silo.v1.UI.CollectMemories:input_type -> silo.v1.CollectMemoriesRequest
+	257, // 313: silo.v1.UI.ListSubagents:input_type -> silo.v1.ListSubagentsRequest
+	259, // 314: silo.v1.UI.GetSubagent:input_type -> silo.v1.GetSubagentRequest
+	260, // 315: silo.v1.UI.StopSubagent:input_type -> silo.v1.StopSubagentRequest
+	263, // 316: silo.v1.UI.ListJobs:input_type -> silo.v1.ListJobsRequest
+	265, // 317: silo.v1.UI.StopJob:input_type -> silo.v1.StopJobRequest
+	267, // 318: silo.v1.UI.GetJobLog:input_type -> silo.v1.GetJobLogRequest
+	290, // 319: silo.v1.UI.GetTaskboard:input_type -> silo.v1.GetTaskboardRequest
+	291, // 320: silo.v1.UI.ClearTaskboard:input_type -> silo.v1.ClearTaskboardRequest
+	274, // 321: silo.v1.UI.ListRooms:input_type -> silo.v1.ListRoomsRequest
+	276, // 322: silo.v1.UI.CreateRoom:input_type -> silo.v1.CreateRoomRequest
+	277, // 323: silo.v1.UI.GetRoom:input_type -> silo.v1.GetRoomRequest
+	278, // 324: silo.v1.UI.UpdateRoom:input_type -> silo.v1.UpdateRoomRequest
+	279, // 325: silo.v1.UI.DeleteRoom:input_type -> silo.v1.DeleteRoomRequest
+	281, // 326: silo.v1.UI.AddRoomBot:input_type -> silo.v1.RoomBotRequest
+	281, // 327: silo.v1.UI.RemoveRoomBot:input_type -> silo.v1.RoomBotRequest
+	282, // 328: silo.v1.UI.AddRoomPerson:input_type -> silo.v1.RoomPersonRequest
+	282, // 329: silo.v1.UI.RemoveRoomPerson:input_type -> silo.v1.RoomPersonRequest
+	284, // 330: silo.v1.UI.PostRoomMessage:input_type -> silo.v1.PostRoomMessageRequest
+	285, // 331: silo.v1.UI.StreamRoom:input_type -> silo.v1.StreamRoomRequest
+	286, // 332: silo.v1.UI.StopRoom:input_type -> silo.v1.StopRoomRequest
+	293, // 333: silo.v1.UI.ListSecrets:input_type -> silo.v1.ListSecretsRequest
+	295, // 334: silo.v1.UI.AddSecret:input_type -> silo.v1.AddSecretRequest
+	296, // 335: silo.v1.UI.UpdateSecret:input_type -> silo.v1.UpdateSecretRequest
+	297, // 336: silo.v1.UI.DeleteSecret:input_type -> silo.v1.DeleteSecretRequest
+	301, // 337: silo.v1.UI.ListApprovals:input_type -> silo.v1.ListApprovalsRequest
+	303, // 338: silo.v1.UI.DecideApproval:input_type -> silo.v1.DecideApprovalRequest
+	306, // 339: silo.v1.UI.ListRules:input_type -> silo.v1.ListRulesRequest
+	308, // 340: silo.v1.UI.SetRule:input_type -> silo.v1.SetRuleRequest
+	310, // 341: silo.v1.UI.ListOperatorRules:input_type -> silo.v1.ListOperatorRulesRequest
+	312, // 342: silo.v1.UI.SetOperatorRule:input_type -> silo.v1.SetOperatorRuleRequest
+	313, // 343: silo.v1.UI.DeleteOperatorRule:input_type -> silo.v1.DeleteOperatorRuleRequest
+	137, // 344: silo.v1.UI.ListChanges:input_type -> silo.v1.ListChangesRequest
+	142, // 345: silo.v1.UI.ListChangeFiles:input_type -> silo.v1.ListChangeFilesRequest
+	144, // 346: silo.v1.UI.GetChangePatch:input_type -> silo.v1.GetChangePatchRequest
+	146, // 347: silo.v1.UI.RestoreChange:input_type -> silo.v1.RestoreChangeRequest
+	140, // 348: silo.v1.UI.ListDriveChanges:input_type -> silo.v1.ListDriveChangesRequest
+	316, // 349: silo.v1.UI.ListFiles:input_type -> silo.v1.ListFilesRequest
+	318, // 350: silo.v1.UI.ReadFile:input_type -> silo.v1.ReadFileRequest
+	320, // 351: silo.v1.UI.Mkdir:input_type -> silo.v1.MkdirRequest
+	321, // 352: silo.v1.UI.RemoveFile:input_type -> silo.v1.RemoveFileRequest
+	322, // 353: silo.v1.UI.PutFile:input_type -> silo.v1.PutFileRequest
+	350, // 354: silo.v1.UI.GetSettings:input_type -> silo.v1.GetSettingsRequest
+	351, // 355: silo.v1.UI.PutSettings:input_type -> silo.v1.PutSettingsRequest
+	329, // 356: silo.v1.UI.SetModels:input_type -> silo.v1.SetModelsRequest
+	330, // 357: silo.v1.UI.ListProviderModels:input_type -> silo.v1.ListProviderModelsRequest
+	333, // 358: silo.v1.UI.GetProviderAccount:input_type -> silo.v1.GetProviderAccountRequest
+	336, // 359: silo.v1.UI.BeginProviderSignIn:input_type -> silo.v1.BeginProviderSignInRequest
+	338, // 360: silo.v1.UI.FinishProviderSignIn:input_type -> silo.v1.FinishProviderSignInRequest
+	339, // 361: silo.v1.UI.SignOutProvider:input_type -> silo.v1.SignOutProviderRequest
+	340, // 362: silo.v1.UI.GetProviderProgram:input_type -> silo.v1.GetProviderProgramRequest
+	341, // 363: silo.v1.UI.InstallProviderProgram:input_type -> silo.v1.InstallProviderProgramRequest
+	344, // 364: silo.v1.UI.SetConnectorVars:input_type -> silo.v1.SetConnectorVarsRequest
+	346, // 365: silo.v1.UI.SetAutoenableConnectors:input_type -> silo.v1.SetAutoenableConnectorsRequest
+	353, // 366: silo.v1.UI.ListAuditEvents:input_type -> silo.v1.ListAuditEventsRequest
+	355, // 367: silo.v1.UI.AuditSummary:input_type -> silo.v1.AuditSummaryRequest
+	357, // 368: silo.v1.UI.MarkAuditRead:input_type -> silo.v1.MarkAuditReadRequest
+	359, // 369: silo.v1.UI.ListTraffic:input_type -> silo.v1.ListTrafficRequest
+	363, // 370: silo.v1.UI.GetBotNetwork:input_type -> silo.v1.GetBotNetworkRequest
+	364, // 371: silo.v1.UI.AddHostPattern:input_type -> silo.v1.AddHostPatternRequest
+	365, // 372: silo.v1.UI.RemoveHostPattern:input_type -> silo.v1.RemoveHostPatternRequest
+	366, // 373: silo.v1.UI.SetOtherProtocols:input_type -> silo.v1.SetOtherProtocolsRequest
+	369, // 374: silo.v1.UI.GetEgressStatus:input_type -> silo.v1.GetEgressStatusRequest
+	370, // 375: silo.v1.UI.RotateEgressCA:input_type -> silo.v1.RotateEgressCARequest
+	372, // 376: silo.v1.UI.ListLLMLogs:input_type -> silo.v1.ListLLMLogsRequest
+	508, // 377: silo.v1.UI.GetSiloOS:input_type -> silo.v1.GetSiloOSRequest
+	509, // 378: silo.v1.UI.SetSiloOSHostname:input_type -> silo.v1.SetHostnameRequest
+	510, // 379: silo.v1.UI.SetSiloOSTime:input_type -> silo.v1.SetTimeRequest
+	511, // 380: silo.v1.UI.GetSiloOSNetwork:input_type -> silo.v1.GetNetworkRequest
+	512, // 381: silo.v1.UI.ApplySiloOSConnection:input_type -> silo.v1.ApplyConnectionRequest
+	513, // 382: silo.v1.UI.ConfirmSiloOSNetwork:input_type -> silo.v1.ConfirmNetworkRequest
+	514, // 383: silo.v1.UI.RollBackSiloOSNetwork:input_type -> silo.v1.RollBackNetworkRequest
+	515, // 384: silo.v1.UI.GetSiloOSUpdates:input_type -> silo.v1.GetUpdatesRequest
+	516, // 385: silo.v1.UI.RunSiloOSUpdate:input_type -> silo.v1.RunUpdateRequest
+	517, // 386: silo.v1.UI.SetSiloOSUpdatePolicy:input_type -> silo.v1.SetUpdatePolicyRequest
+	518, // 387: silo.v1.UI.SetSiloOSUpdateChannel:input_type -> silo.v1.SetUpdateChannelRequest
+	519, // 388: silo.v1.UI.ListSiloOSUpdateChannels:input_type -> silo.v1.ListUpdateChannelsRequest
+	520, // 389: silo.v1.UI.SiloOSPower:input_type -> silo.v1.PowerRequest
+	521, // 390: silo.v1.UI.ReadSiloOSLogs:input_type -> silo.v1.ReadLogsRequest
+	378, // 391: silo.v1.UI.ListConnectors:input_type -> silo.v1.ListConnectorsRequest
+	381, // 392: silo.v1.UI.CreateConnector:input_type -> silo.v1.CreateConnectorRequest
+	382, // 393: silo.v1.UI.UpdateConnector:input_type -> silo.v1.UpdateConnectorRequest
+	383, // 394: silo.v1.UI.DeleteConnector:input_type -> silo.v1.DeleteConnectorRequest
+	386, // 395: silo.v1.UI.ListBotConnectors:input_type -> silo.v1.ListBotConnectorsRequest
+	388, // 396: silo.v1.UI.AttachConnector:input_type -> silo.v1.AttachConnectorRequest
+	389, // 397: silo.v1.UI.CreateBotConnector:input_type -> silo.v1.CreateBotConnectorRequest
+	390, // 398: silo.v1.UI.DetachConnector:input_type -> silo.v1.DetachConnectorRequest
+	392, // 399: silo.v1.UI.ListSpaceConnectors:input_type -> silo.v1.ListSpaceConnectorsRequest
+	393, // 400: silo.v1.UI.GrantConnector:input_type -> silo.v1.GrantConnectorRequest
+	394, // 401: silo.v1.UI.RevokeConnector:input_type -> silo.v1.RevokeConnectorRequest
+	396, // 402: silo.v1.UI.RefreshBotConnector:input_type -> silo.v1.RefreshBotConnectorRequest
+	397, // 403: silo.v1.UI.StartConnectorAuth:input_type -> silo.v1.StartConnectorAuthRequest
+	399, // 404: silo.v1.UI.SeedConnectors:input_type -> silo.v1.SeedConnectorsRequest
+	401, // 405: silo.v1.UI.SeedSkills:input_type -> silo.v1.SeedSkillsRequest
+	404, // 406: silo.v1.UI.ListSkills:input_type -> silo.v1.ListSkillsRequest
+	406, // 407: silo.v1.UI.InstallSkill:input_type -> silo.v1.InstallSkillRequest
+	408, // 408: silo.v1.UI.DeleteSkill:input_type -> silo.v1.DeleteSkillRequest
+	411, // 409: silo.v1.UI.ListBotSkills:input_type -> silo.v1.ListBotSkillsRequest
+	413, // 410: silo.v1.UI.SetBotSkill:input_type -> silo.v1.SetBotSkillRequest
+	414, // 411: silo.v1.UI.ListSkillFiles:input_type -> silo.v1.ListSkillFilesRequest
+	415, // 412: silo.v1.UI.ReadSkillFile:input_type -> silo.v1.ReadSkillFileRequest
+	416, // 413: silo.v1.UI.SaveSkill:input_type -> silo.v1.SaveSkillRequest
+	420, // 414: silo.v1.UI.ListArtifacts:input_type -> silo.v1.ListArtifactsRequest
+	422, // 415: silo.v1.UI.DeleteArtifact:input_type -> silo.v1.DeleteArtifactRequest
+	425, // 416: silo.v1.UI.GetArtifact:input_type -> silo.v1.GetArtifactRequest
+	427, // 417: silo.v1.UI.ReadArtifactFile:input_type -> silo.v1.ReadArtifactFileRequest
+	429, // 418: silo.v1.UI.OpenArtifactApp:input_type -> silo.v1.OpenArtifactAppRequest
+	432, // 419: silo.v1.UI.ShareArtifact:input_type -> silo.v1.ShareArtifactRequest
+	433, // 420: silo.v1.UI.ListArtifactShares:input_type -> silo.v1.ListArtifactSharesRequest
+	435, // 421: silo.v1.UI.DeleteArtifactShare:input_type -> silo.v1.DeleteArtifactShareRequest
+	443, // 422: silo.v1.UI.ListChannelAdapters:input_type -> silo.v1.ListChannelAdaptersRequest
+	445, // 423: silo.v1.UI.ListBotChannels:input_type -> silo.v1.ListBotChannelsRequest
+	447, // 424: silo.v1.UI.CreateChannel:input_type -> silo.v1.CreateChannelRequest
+	448, // 425: silo.v1.UI.UpdateChannel:input_type -> silo.v1.UpdateChannelRequest
+	449, // 426: silo.v1.UI.DeleteChannel:input_type -> silo.v1.DeleteChannelRequest
+	451, // 427: silo.v1.UI.ChannelAction:input_type -> silo.v1.ChannelActionRequest
+	457, // 428: silo.v1.UI.ListDriveTemplates:input_type -> silo.v1.ListDriveTemplatesRequest
+	459, // 429: silo.v1.UI.ListDrives:input_type -> silo.v1.ListDrivesRequest
+	461, // 430: silo.v1.UI.SaveDrive:input_type -> silo.v1.SaveDriveRequest
+	466, // 431: silo.v1.UI.DeleteDrive:input_type -> silo.v1.DeleteDriveRequest
+	462, // 432: silo.v1.UI.ListSpaceDrives:input_type -> silo.v1.ListSpaceDrivesRequest
+	463, // 433: silo.v1.UI.GrantDrive:input_type -> silo.v1.GrantDriveRequest
+	464, // 434: silo.v1.UI.RevokeDrive:input_type -> silo.v1.RevokeDriveRequest
+	468, // 435: silo.v1.UI.BeginDriveAuth:input_type -> silo.v1.BeginDriveAuthRequest
+	470, // 436: silo.v1.UI.PickDriveOptions:input_type -> silo.v1.PickDriveOptionsRequest
+	472, // 437: silo.v1.UI.BrowseDrive:input_type -> silo.v1.BrowseDriveRequest
+	478, // 438: silo.v1.UI.GetDriveSettings:input_type -> silo.v1.GetDriveSettingsRequest
+	479, // 439: silo.v1.UI.PutDriveSettings:input_type -> silo.v1.PutDriveSettingsRequest
+	2,   // 440: silo.v1.UI.SignIn:output_type -> silo.v1.SignInResponse
+	4,   // 441: silo.v1.UI.SignOut:output_type -> silo.v1.SignOutResponse
+	6,   // 442: silo.v1.UI.Me:output_type -> silo.v1.MeResponse
+	9,   // 443: silo.v1.UI.AuthOptions:output_type -> silo.v1.AuthOptionsResponse
+	11,  // 444: silo.v1.UI.GetInvite:output_type -> silo.v1.InviteInfo
+	13,  // 445: silo.v1.UI.AcceptInvite:output_type -> silo.v1.AcceptInviteResponse
+	7,   // 446: silo.v1.UI.ChangeEmail:output_type -> silo.v1.User
+	7,   // 447: silo.v1.UI.SetLanguage:output_type -> silo.v1.User
+	7,   // 448: silo.v1.UI.ChangePassword:output_type -> silo.v1.User
+	19,  // 449: silo.v1.UI.ListSessions:output_type -> silo.v1.ListSessionsResponse
+	19,  // 450: silo.v1.UI.RevokeSession:output_type -> silo.v1.ListSessionsResponse
+	19,  // 451: silo.v1.UI.RevokeOtherSessions:output_type -> silo.v1.ListSessionsResponse
+	23,  // 452: silo.v1.UI.StartTOTP:output_type -> silo.v1.StartTOTPResponse
+	25,  // 453: silo.v1.UI.ConfirmTOTP:output_type -> silo.v1.RecoveryCodes
+	7,   // 454: silo.v1.UI.DisableTOTP:output_type -> silo.v1.User
+	25,  // 455: silo.v1.UI.NewRecoveryCodes:output_type -> silo.v1.RecoveryCodes
+	29,  // 456: silo.v1.UI.ListUsers:output_type -> silo.v1.ListUsersResponse
+	7,   // 457: silo.v1.UI.UpdateUser:output_type -> silo.v1.User
+	32,  // 458: silo.v1.UI.DeleteUser:output_type -> silo.v1.DeleteUserResponse
+	33,  // 459: silo.v1.UI.CreateInvite:output_type -> silo.v1.Invite
+	36,  // 460: silo.v1.UI.DeleteInvite:output_type -> silo.v1.DeleteInviteResponse
+	38,  // 461: silo.v1.UI.CheckOIDC:output_type -> silo.v1.CheckOIDCResponse
+	40,  // 462: silo.v1.UI.CheckSearch:output_type -> silo.v1.CheckSearchResponse
+	47,  // 463: silo.v1.UI.ListSpaces:output_type -> silo.v1.ListSpacesResponse
+	45,  // 464: silo.v1.UI.GetSpace:output_type -> silo.v1.Space
+	45,  // 465: silo.v1.UI.CreateSpace:output_type -> silo.v1.Space
+	45,  // 466: silo.v1.UI.UpdateSpace:output_type -> silo.v1.Space
+	52,  // 467: silo.v1.UI.DeleteSpace:output_type -> silo.v1.DeleteSpaceResponse
+	45,  // 468: silo.v1.UI.TransferSpace:output_type -> silo.v1.Space
+	56,  // 469: silo.v1.UI.ListSpacePeople:output_type -> silo.v1.ListSpacePeopleResponse
+	54,  // 470: silo.v1.UI.SetSpaceRole:output_type -> silo.v1.SpacePerson
+	61,  // 471: silo.v1.UI.PlanSpaceRemoval:output_type -> silo.v1.SpaceRemovalPlan
+	64,  // 472: silo.v1.UI.RemoveSpacePerson:output_type -> silo.v1.RemoveSpacePersonResponse
+	67,  // 473: silo.v1.UI.CreateSpaceInvite:output_type -> silo.v1.SpaceInviteLink
+	69,  // 474: silo.v1.UI.ListSpaceInvites:output_type -> silo.v1.ListSpaceInvitesResponse
+	71,  // 475: silo.v1.UI.DeleteSpaceInvite:output_type -> silo.v1.DeleteSpaceInviteResponse
+	73,  // 476: silo.v1.UI.GetSpaceInvite:output_type -> silo.v1.SpaceInviteInfo
+	75,  // 477: silo.v1.UI.JoinSpace:output_type -> silo.v1.JoinSpaceResponse
+	78,  // 478: silo.v1.UI.ListBotPeople:output_type -> silo.v1.ListBotPeopleResponse
+	80,  // 479: silo.v1.UI.AddBotPerson:output_type -> silo.v1.AddBotPersonResponse
+	76,  // 480: silo.v1.UI.SetBotRole:output_type -> silo.v1.BotPerson
+	83,  // 481: silo.v1.UI.RemoveBotPerson:output_type -> silo.v1.RemoveBotPersonResponse
+	85,  // 482: silo.v1.UI.SetLendShared:output_type -> silo.v1.SetLendSharedResponse
+	87,  // 483: silo.v1.UI.ListSpaceRules:output_type -> silo.v1.ListSpaceRulesResponse
+	304, // 484: silo.v1.UI.SetSpaceRule:output_type -> silo.v1.Rule
+	87,  // 485: silo.v1.UI.UpdateSpacePolicy:output_type -> silo.v1.ListSpaceRulesResponse
+	94,  // 486: silo.v1.UI.ListSpaceActivity:output_type -> silo.v1.ListSpaceActivityResponse
+	91,  // 487: silo.v1.UI.PlanMoveBot:output_type -> silo.v1.MoveBotPlan
+	44,  // 488: silo.v1.UI.MoveBot:output_type -> silo.v1.Bot
+	98,  // 489: silo.v1.UI.ListBots:output_type -> silo.v1.ListBotsResponse
+	44,  // 490: silo.v1.UI.CreateBot:output_type -> silo.v1.Bot
+	44,  // 491: silo.v1.UI.UpdateBot:output_type -> silo.v1.Bot
+	44,  // 492: silo.v1.UI.GetBot:output_type -> silo.v1.Bot
+	102, // 493: silo.v1.UI.GetContainer:output_type -> silo.v1.Container
+	44,  // 494: silo.v1.UI.StartBot:output_type -> silo.v1.Bot
+	44,  // 495: silo.v1.UI.StopBot:output_type -> silo.v1.Bot
+	44,  // 496: silo.v1.UI.ResetContainer:output_type -> silo.v1.Bot
+	153, // 497: silo.v1.UI.SetDesktopPaused:output_type -> silo.v1.SetDesktopPausedResponse
+	104, // 498: silo.v1.UI.ListBotContainers:output_type -> silo.v1.BotContainers
+	44,  // 499: silo.v1.UI.RemoveBotContainers:output_type -> silo.v1.Bot
+	110, // 500: silo.v1.UI.ListAdminContainers:output_type -> silo.v1.AdminContainers
+	113, // 501: silo.v1.UI.AdminContainerAction:output_type -> silo.v1.AdminActionResponse
+	113, // 502: silo.v1.UI.RemoveAdminBotContainers:output_type -> silo.v1.AdminActionResponse
+	114, // 503: silo.v1.UI.DeleteBot:output_type -> silo.v1.DeleteBotResponse
+	117, // 504: silo.v1.UI.ListMemories:output_type -> silo.v1.ListMemoriesResponse
+	119, // 505: silo.v1.UI.SearchMemories:output_type -> silo.v1.SearchMemoriesResponse
+	121, // 506: silo.v1.UI.DeleteMemory:output_type -> silo.v1.DeleteMemoryResponse
+	115, // 507: silo.v1.UI.KeepMemory:output_type -> silo.v1.Memory
+	126, // 508: silo.v1.UI.ListKnowledge:output_type -> silo.v1.ListKnowledgeResponse
+	123, // 509: silo.v1.UI.AddKnowledgeFolder:output_type -> silo.v1.KnowledgeFolder
+	129, // 510: silo.v1.UI.RemoveKnowledgeFolder:output_type -> silo.v1.RemoveKnowledgeFolderResponse
+	123, // 511: silo.v1.UI.SyncKnowledge:output_type -> silo.v1.KnowledgeFolder
+	133, // 512: silo.v1.UI.SearchKnowledge:output_type -> silo.v1.SearchKnowledgeResponse
+	151, // 513: silo.v1.UI.ListFeed:output_type -> silo.v1.ListFeedResponse
+	155, // 514: silo.v1.UI.MarkFeedRead:output_type -> silo.v1.MarkFeedReadResponse
+	157, // 515: silo.v1.UI.DeleteFeedPost:output_type -> silo.v1.DeleteFeedPostResponse
+	159, // 516: silo.v1.UI.QuoteFeedPost:output_type -> silo.v1.QuoteFeedPostResponse
+	164, // 517: silo.v1.UI.ListDashboard:output_type -> silo.v1.ListDashboardResponse
+	178, // 518: silo.v1.UI.MarkDashboardRead:output_type -> silo.v1.MarkDashboardReadResponse
+	180, // 519: silo.v1.UI.DismissDashboardCard:output_type -> silo.v1.DismissDashboardCardResponse
+	182, // 520: silo.v1.UI.SubmitDashboardCard:output_type -> silo.v1.SubmitDashboardCardResponse
+	161, // 521: silo.v1.UI.ResolveSetupOffer:output_type -> silo.v1.SetupOffer
+	165, // 522: silo.v1.UI.RefreshWidget:output_type -> silo.v1.DashboardWidget
+	165, // 523: silo.v1.UI.SetWidgetState:output_type -> silo.v1.DashboardWidget
+	169, // 524: silo.v1.UI.RunWidgetAction:output_type -> silo.v1.RunWidgetActionResponse
+	172, // 525: silo.v1.UI.ArrangeDashboard:output_type -> silo.v1.ArrangeDashboardResponse
+	174, // 526: silo.v1.UI.RemoveWidget:output_type -> silo.v1.RemoveWidgetResponse
+	176, // 527: silo.v1.UI.AskDashboard:output_type -> silo.v1.AskDashboardResponse
+	185, // 528: silo.v1.UI.ListTunnels:output_type -> silo.v1.ListTunnelsResponse
+	183, // 529: silo.v1.UI.CreateTunnel:output_type -> silo.v1.Tunnel
+	183, // 530: silo.v1.UI.UpdateTunnel:output_type -> silo.v1.Tunnel
+	189, // 531: silo.v1.UI.DeleteTunnel:output_type -> silo.v1.DeleteTunnelResponse
+	194, // 532: silo.v1.UI.ListMail:output_type -> silo.v1.ListMailResponse
+	192, // 533: silo.v1.UI.GetMail:output_type -> silo.v1.Mail
+	197, // 534: silo.v1.UI.DeleteMail:output_type -> silo.v1.DeleteMailResponse
+	190, // 535: silo.v1.UI.UpdateMailbox:output_type -> silo.v1.Mailbox
+	190, // 536: silo.v1.UI.RotateMailbox:output_type -> silo.v1.Mailbox
+	202, // 537: silo.v1.UI.ListAutomations:output_type -> silo.v1.ListAutomationsResponse
+	200, // 538: silo.v1.UI.CreateAutomation:output_type -> silo.v1.Automation
+	200, // 539: silo.v1.UI.UpdateAutomation:output_type -> silo.v1.Automation
+	206, // 540: silo.v1.UI.DeleteAutomation:output_type -> silo.v1.DeleteAutomationResponse
+	208, // 541: silo.v1.UI.RunAutomation:output_type -> silo.v1.RunAutomationResponse
+	225, // 542: silo.v1.UI.ListChats:output_type -> silo.v1.ListChatsResponse
+	209, // 543: silo.v1.UI.CreateChat:output_type -> silo.v1.Chat
+	209, // 544: silo.v1.UI.RenameChat:output_type -> silo.v1.Chat
+	230, // 545: silo.v1.UI.DeleteChat:output_type -> silo.v1.DeleteChatResponse
+	209, // 546: silo.v1.UI.SetChatHidden:output_type -> silo.v1.Chat
+	209, // 547: silo.v1.UI.SetChatModel:output_type -> silo.v1.Chat
+	209, // 548: silo.v1.UI.SetChatThinking:output_type -> silo.v1.Chat
+	212, // 549: silo.v1.UI.ListModels:output_type -> silo.v1.ListModelsResponse
+	221, // 550: silo.v1.UI.Transcribe:output_type -> silo.v1.TranscribeResponse
+	215, // 551: silo.v1.UI.ListVoices:output_type -> silo.v1.ListVoicesResponse
+	44,  // 552: silo.v1.UI.SetBotVoice:output_type -> silo.v1.Bot
+	218, // 553: silo.v1.UI.PrepareSpeech:output_type -> silo.v1.PrepareSpeechResponse
+	234, // 554: silo.v1.UI.Send:output_type -> silo.v1.SendResponse
+	241, // 555: silo.v1.UI.StopRun:output_type -> silo.v1.StopRunResponse
+	243, // 556: silo.v1.UI.StreamRun:output_type -> silo.v1.RunEvent
+	239, // 557: silo.v1.UI.ListChatEvents:output_type -> silo.v1.ListChatEventsResponse
+	484, // 558: silo.v1.UI.ListRuns:output_type -> silo.v1.ListRunsResponse
+	488, // 559: silo.v1.UI.GetRunCalls:output_type -> silo.v1.GetRunCallsResponse
+	490, // 560: silo.v1.UI.ListBackground:output_type -> silo.v1.ListBackgroundResponse
+	237, // 561: silo.v1.UI.ListCommands:output_type -> silo.v1.ListCommandsResponse
+	234, // 562: silo.v1.UI.EditMessage:output_type -> silo.v1.SendResponse
+	247, // 563: silo.v1.UI.DeleteMessage:output_type -> silo.v1.DeleteMessageResponse
+	249, // 564: silo.v1.UI.DivergeChat:output_type -> silo.v1.DivergeChatResponse
+	251, // 565: silo.v1.UI.CompactChat:output_type -> silo.v1.CompactChatResponse
+	253, // 566: silo.v1.UI.RetryRun:output_type -> silo.v1.RetryRunResponse
+	255, // 567: silo.v1.UI.CollectMemories:output_type -> silo.v1.CollectMemoriesResponse
+	258, // 568: silo.v1.UI.ListSubagents:output_type -> silo.v1.ListSubagentsResponse
+	256, // 569: silo.v1.UI.GetSubagent:output_type -> silo.v1.Subagent
+	261, // 570: silo.v1.UI.StopSubagent:output_type -> silo.v1.StopSubagentResponse
+	264, // 571: silo.v1.UI.ListJobs:output_type -> silo.v1.ListJobsResponse
+	266, // 572: silo.v1.UI.StopJob:output_type -> silo.v1.StopJobResponse
+	268, // 573: silo.v1.UI.GetJobLog:output_type -> silo.v1.GetJobLogResponse
+	289, // 574: silo.v1.UI.GetTaskboard:output_type -> silo.v1.Taskboard
+	289, // 575: silo.v1.UI.ClearTaskboard:output_type -> silo.v1.Taskboard
+	275, // 576: silo.v1.UI.ListRooms:output_type -> silo.v1.ListRoomsResponse
+	269, // 577: silo.v1.UI.CreateRoom:output_type -> silo.v1.Room
+	269, // 578: silo.v1.UI.GetRoom:output_type -> silo.v1.Room
+	269, // 579: silo.v1.UI.UpdateRoom:output_type -> silo.v1.Room
+	280, // 580: silo.v1.UI.DeleteRoom:output_type -> silo.v1.DeleteRoomResponse
+	269, // 581: silo.v1.UI.AddRoomBot:output_type -> silo.v1.Room
+	269, // 582: silo.v1.UI.RemoveRoomBot:output_type -> silo.v1.Room
+	269, // 583: silo.v1.UI.AddRoomPerson:output_type -> silo.v1.Room
+	283, // 584: silo.v1.UI.RemoveRoomPerson:output_type -> silo.v1.RemoveRoomPersonResponse
+	272, // 585: silo.v1.UI.PostRoomMessage:output_type -> silo.v1.RoomMessage
+	273, // 586: silo.v1.UI.StreamRoom:output_type -> silo.v1.RoomEvent
+	287, // 587: silo.v1.UI.StopRoom:output_type -> silo.v1.StopRoomResponse
+	294, // 588: silo.v1.UI.ListSecrets:output_type -> silo.v1.ListSecretsResponse
+	292, // 589: silo.v1.UI.AddSecret:output_type -> silo.v1.SecretMeta
+	292, // 590: silo.v1.UI.UpdateSecret:output_type -> silo.v1.SecretMeta
+	298, // 591: silo.v1.UI.DeleteSecret:output_type -> silo.v1.DeleteSecretResponse
+	302, // 592: silo.v1.UI.ListApprovals:output_type -> silo.v1.ListApprovalsResponse
+	300, // 593: silo.v1.UI.DecideApproval:output_type -> silo.v1.Approval
+	307, // 594: silo.v1.UI.ListRules:output_type -> silo.v1.ListRulesResponse
+	304, // 595: silo.v1.UI.SetRule:output_type -> silo.v1.Rule
+	311, // 596: silo.v1.UI.ListOperatorRules:output_type -> silo.v1.ListOperatorRulesResponse
+	309, // 597: silo.v1.UI.SetOperatorRule:output_type -> silo.v1.OperatorRule
+	314, // 598: silo.v1.UI.DeleteOperatorRule:output_type -> silo.v1.DeleteOperatorRuleResponse
+	138, // 599: silo.v1.UI.ListChanges:output_type -> silo.v1.ListChangesResponse
+	143, // 600: silo.v1.UI.ListChangeFiles:output_type -> silo.v1.ListChangeFilesResponse
+	145, // 601: silo.v1.UI.GetChangePatch:output_type -> silo.v1.GetChangePatchResponse
+	148, // 602: silo.v1.UI.RestoreChange:output_type -> silo.v1.RestoreChangeResponse
+	141, // 603: silo.v1.UI.ListDriveChanges:output_type -> silo.v1.ListDriveChangesResponse
+	317, // 604: silo.v1.UI.ListFiles:output_type -> silo.v1.ListFilesResponse
+	319, // 605: silo.v1.UI.ReadFile:output_type -> silo.v1.ReadFileResponse
+	323, // 606: silo.v1.UI.Mkdir:output_type -> silo.v1.FileOpResponse
+	323, // 607: silo.v1.UI.RemoveFile:output_type -> silo.v1.FileOpResponse
+	323, // 608: silo.v1.UI.PutFile:output_type -> silo.v1.FileOpResponse
+	325, // 609: silo.v1.UI.GetSettings:output_type -> silo.v1.Settings
+	325, // 610: silo.v1.UI.PutSettings:output_type -> silo.v1.Settings
+	325, // 611: silo.v1.UI.SetModels:output_type -> silo.v1.Settings
+	332, // 612: silo.v1.UI.ListProviderModels:output_type -> silo.v1.ListProviderModelsResponse
+	334, // 613: silo.v1.UI.GetProviderAccount:output_type -> silo.v1.ProviderAccount
+	337, // 614: silo.v1.UI.BeginProviderSignIn:output_type -> silo.v1.BeginProviderSignInResponse
+	334, // 615: silo.v1.UI.FinishProviderSignIn:output_type -> silo.v1.ProviderAccount
+	334, // 616: silo.v1.UI.SignOutProvider:output_type -> silo.v1.ProviderAccount
+	342, // 617: silo.v1.UI.GetProviderProgram:output_type -> silo.v1.ProviderProgram
+	342, // 618: silo.v1.UI.InstallProviderProgram:output_type -> silo.v1.ProviderProgram
+	325, // 619: silo.v1.UI.SetConnectorVars:output_type -> silo.v1.Settings
+	325, // 620: silo.v1.UI.SetAutoenableConnectors:output_type -> silo.v1.Settings
+	354, // 621: silo.v1.UI.ListAuditEvents:output_type -> silo.v1.ListAuditEventsResponse
+	356, // 622: silo.v1.UI.AuditSummary:output_type -> silo.v1.AuditSummaryResponse
+	356, // 623: silo.v1.UI.MarkAuditRead:output_type -> silo.v1.AuditSummaryResponse
+	360, // 624: silo.v1.UI.ListTraffic:output_type -> silo.v1.ListTrafficResponse
+	362, // 625: silo.v1.UI.GetBotNetwork:output_type -> silo.v1.BotNetwork
+	362, // 626: silo.v1.UI.AddHostPattern:output_type -> silo.v1.BotNetwork
+	362, // 627: silo.v1.UI.RemoveHostPattern:output_type -> silo.v1.BotNetwork
+	362, // 628: silo.v1.UI.SetOtherProtocols:output_type -> silo.v1.BotNetwork
+	368, // 629: silo.v1.UI.GetEgressStatus:output_type -> silo.v1.EgressStatus
+	368, // 630: silo.v1.UI.RotateEgressCA:output_type -> silo.v1.EgressStatus
+	373, // 631: silo.v1.UI.ListLLMLogs:output_type -> silo.v1.ListLLMLogsResponse
+	522, // 632: silo.v1.UI.GetSiloOS:output_type -> silo.v1.SiloOSStatus
+	523, // 633: silo.v1.UI.SetSiloOSHostname:output_type -> silo.v1.SystemInfo
+	523, // 634: silo.v1.UI.SetSiloOSTime:output_type -> silo.v1.SystemInfo
+	524, // 635: silo.v1.UI.GetSiloOSNetwork:output_type -> silo.v1.Network
+	524, // 636: silo.v1.UI.ApplySiloOSConnection:output_type -> silo.v1.Network
+	524, // 637: silo.v1.UI.ConfirmSiloOSNetwork:output_type -> silo.v1.Network
+	524, // 638: silo.v1.UI.RollBackSiloOSNetwork:output_type -> silo.v1.Network
+	525, // 639: silo.v1.UI.GetSiloOSUpdates:output_type -> silo.v1.Updates
+	525, // 640: silo.v1.UI.RunSiloOSUpdate:output_type -> silo.v1.Updates
+	525, // 641: silo.v1.UI.SetSiloOSUpdatePolicy:output_type -> silo.v1.Updates
+	525, // 642: silo.v1.UI.SetSiloOSUpdateChannel:output_type -> silo.v1.Updates
+	526, // 643: silo.v1.UI.ListSiloOSUpdateChannels:output_type -> silo.v1.UpdateChannels
+	527, // 644: silo.v1.UI.SiloOSPower:output_type -> silo.v1.PowerResponse
+	528, // 645: silo.v1.UI.ReadSiloOSLogs:output_type -> silo.v1.ReadLogsResponse
+	379, // 646: silo.v1.UI.ListConnectors:output_type -> silo.v1.ListConnectorsResponse
+	377, // 647: silo.v1.UI.CreateConnector:output_type -> silo.v1.Connector
+	377, // 648: silo.v1.UI.UpdateConnector:output_type -> silo.v1.Connector
+	384, // 649: silo.v1.UI.DeleteConnector:output_type -> silo.v1.DeleteConnectorResponse
+	387, // 650: silo.v1.UI.ListBotConnectors:output_type -> silo.v1.ListBotConnectorsResponse
+	385, // 651: silo.v1.UI.AttachConnector:output_type -> silo.v1.BotConnector
+	385, // 652: silo.v1.UI.CreateBotConnector:output_type -> silo.v1.BotConnector
+	391, // 653: silo.v1.UI.DetachConnector:output_type -> silo.v1.DetachConnectorResponse
+	379, // 654: silo.v1.UI.ListSpaceConnectors:output_type -> silo.v1.ListConnectorsResponse
+	385, // 655: silo.v1.UI.GrantConnector:output_type -> silo.v1.BotConnector
+	395, // 656: silo.v1.UI.RevokeConnector:output_type -> silo.v1.RevokeConnectorResponse
+	385, // 657: silo.v1.UI.RefreshBotConnector:output_type -> silo.v1.BotConnector
+	398, // 658: silo.v1.UI.StartConnectorAuth:output_type -> silo.v1.StartConnectorAuthResponse
+	400, // 659: silo.v1.UI.SeedConnectors:output_type -> silo.v1.SeedConnectorsResponse
+	402, // 660: silo.v1.UI.SeedSkills:output_type -> silo.v1.SeedSkillsResponse
+	405, // 661: silo.v1.UI.ListSkills:output_type -> silo.v1.ListSkillsResponse
+	407, // 662: silo.v1.UI.InstallSkill:output_type -> silo.v1.InstallSkillResponse
+	409, // 663: silo.v1.UI.DeleteSkill:output_type -> silo.v1.DeleteSkillResponse
+	412, // 664: silo.v1.UI.ListBotSkills:output_type -> silo.v1.ListBotSkillsResponse
+	410, // 665: silo.v1.UI.SetBotSkill:output_type -> silo.v1.BotSkill
+	317, // 666: silo.v1.UI.ListSkillFiles:output_type -> silo.v1.ListFilesResponse
+	319, // 667: silo.v1.UI.ReadSkillFile:output_type -> silo.v1.ReadFileResponse
+	417, // 668: silo.v1.UI.SaveSkill:output_type -> silo.v1.SaveSkillResponse
+	421, // 669: silo.v1.UI.ListArtifacts:output_type -> silo.v1.ListArtifactsResponse
+	423, // 670: silo.v1.UI.DeleteArtifact:output_type -> silo.v1.DeleteArtifactResponse
+	426, // 671: silo.v1.UI.GetArtifact:output_type -> silo.v1.GetArtifactResponse
+	428, // 672: silo.v1.UI.ReadArtifactFile:output_type -> silo.v1.ReadArtifactFileResponse
+	430, // 673: silo.v1.UI.OpenArtifactApp:output_type -> silo.v1.OpenArtifactAppResponse
+	431, // 674: silo.v1.UI.ShareArtifact:output_type -> silo.v1.ArtifactShare
+	434, // 675: silo.v1.UI.ListArtifactShares:output_type -> silo.v1.ListArtifactSharesResponse
+	436, // 676: silo.v1.UI.DeleteArtifactShare:output_type -> silo.v1.DeleteArtifactShareResponse
+	444, // 677: silo.v1.UI.ListChannelAdapters:output_type -> silo.v1.ListChannelAdaptersResponse
+	446, // 678: silo.v1.UI.ListBotChannels:output_type -> silo.v1.ListBotChannelsResponse
+	442, // 679: silo.v1.UI.CreateChannel:output_type -> silo.v1.Channel
+	442, // 680: silo.v1.UI.UpdateChannel:output_type -> silo.v1.Channel
+	450, // 681: silo.v1.UI.DeleteChannel:output_type -> silo.v1.DeleteChannelResponse
+	452, // 682: silo.v1.UI.ChannelAction:output_type -> silo.v1.ChannelActionResponse
+	458, // 683: silo.v1.UI.ListDriveTemplates:output_type -> silo.v1.ListDriveTemplatesResponse
+	460, // 684: silo.v1.UI.ListDrives:output_type -> silo.v1.ListDrivesResponse
+	456, // 685: silo.v1.UI.SaveDrive:output_type -> silo.v1.Drive
+	467, // 686: silo.v1.UI.DeleteDrive:output_type -> silo.v1.DeleteDriveResponse
+	460, // 687: silo.v1.UI.ListSpaceDrives:output_type -> silo.v1.ListDrivesResponse
+	456, // 688: silo.v1.UI.GrantDrive:output_type -> silo.v1.Drive
+	465, // 689: silo.v1.UI.RevokeDrive:output_type -> silo.v1.RevokeDriveResponse
+	469, // 690: silo.v1.UI.BeginDriveAuth:output_type -> silo.v1.BeginDriveAuthResponse
+	471, // 691: silo.v1.UI.PickDriveOptions:output_type -> silo.v1.PickDriveOptionsResponse
+	474, // 692: silo.v1.UI.BrowseDrive:output_type -> silo.v1.BrowseDriveResponse
+	477, // 693: silo.v1.UI.GetDriveSettings:output_type -> silo.v1.DriveSettings
+	477, // 694: silo.v1.UI.PutDriveSettings:output_type -> silo.v1.DriveSettings
+	440, // [440:695] is the sub-list for method output_type
+	185, // [185:440] is the sub-list for method input_type
+	185, // [185:185] is the sub-list for extension type_name
+	185, // [185:185] is the sub-list for extension extendee
+	0,   // [0:185] is the sub-list for field type_name
 }
 
 func init() { file_silo_v1_ui_proto_init() }
@@ -36370,19 +36882,19 @@ func file_silo_v1_ui_proto_init() {
 	file_silo_v1_siloos_proto_init()
 	file_silo_v1_ui_proto_msgTypes[29].OneofWrappers = []any{}
 	file_silo_v1_ui_proto_msgTypes[99].OneofWrappers = []any{}
-	file_silo_v1_ui_proto_msgTypes[270].OneofWrappers = []any{}
-	file_silo_v1_ui_proto_msgTypes[288].OneofWrappers = []any{}
-	file_silo_v1_ui_proto_msgTypes[300].OneofWrappers = []any{}
-	file_silo_v1_ui_proto_msgTypes[304].OneofWrappers = []any{}
-	file_silo_v1_ui_proto_msgTypes[374].OneofWrappers = []any{}
+	file_silo_v1_ui_proto_msgTypes[277].OneofWrappers = []any{}
+	file_silo_v1_ui_proto_msgTypes[295].OneofWrappers = []any{}
+	file_silo_v1_ui_proto_msgTypes[307].OneofWrappers = []any{}
+	file_silo_v1_ui_proto_msgTypes[311].OneofWrappers = []any{}
 	file_silo_v1_ui_proto_msgTypes[381].OneofWrappers = []any{}
+	file_silo_v1_ui_proto_msgTypes[388].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_silo_v1_ui_proto_rawDesc), len(file_silo_v1_ui_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   500,
+			NumMessages:   507,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

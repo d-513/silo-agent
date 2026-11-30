@@ -1,8 +1,10 @@
-import { Bot, ChevronDown, Square, X } from "lucide-react";
+import { Bot, ChevronDown, Square, SquareTerminal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { agentLink, type AgentLink } from "./links";
-import type { Subagent } from "./gen/silo/v1/ui_pb";
+import type { Job, Subagent } from "./gen/silo/v1/ui_pb";
+import { JobCard, JobLog } from "./JobCards";
+import { jobLook, jobRunning } from "./statusLook";
 import { DoingLine } from "./Doing";
 import type { Bot as BotRow } from "./gen/silo/v1/ui_pb";
 import { finishedLook, progress, runLook, started } from "./statusLook";
@@ -10,37 +12,49 @@ import { elapsed } from "./useSubagents";
 import { t } from "./i18n.ts";
 
 // SubagentTray sits between the thread and the composer while a chat has
-// subagents working: one card per running subagent (click to open its page),
-// plus a chip listing the finished ones. It disappears when none ever ran.
+// subagents or background jobs working: one card per running subagent (click
+// to open its page) or job (click to read its log), plus a chip listing the
+// finished ones. It disappears when none ever ran.
 export function SubagentTray({
   botId,
   chatId,
   agents,
+  jobs = [],
   bot,
   onStop,
   onStopAll,
+  onStopJob,
 }: {
   botId: string;
   chatId: string;
   agents: Subagent[];
+  jobs?: Job[];
   // Runs paused on an approval slip.
   bot: BotRow;
   onStop: (id: string) => void;
   onStopAll: () => void;
+  onStopJob?: (id: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [logOf, setLogOf] = useState("");
   const running = agents.filter((a) => a.running);
   const finished = agents.filter((a) => !a.running);
+  const jobsRunning = jobs.filter(jobRunning);
+  const jobsEnded = jobs.filter((j) => !jobRunning(j));
+  const ticking = running.length + jobsRunning.length;
   useEffect(() => {
-    if (running.length === 0) return;
+    if (ticking === 0) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [running.length]);
-  if (agents.length === 0) return null;
+  }, [ticking]);
+  if (agents.length === 0 && jobs.length === 0) return null;
   const href = (a: Subagent) => agentLink(botId, chatId, a.id);
+  const shown = jobs.find((j) => j.id === logOf);
+  const stopJob = (id: string) => onStopJob?.(id);
   return (
     <div className="shrink-0 px-3 pb-1.5 wide:px-6">
-      <div className="mx-auto flex max-w-[760px] items-center gap-1.5">
+      <div className="relative mx-auto flex max-w-[760px] items-center gap-1.5">
+        {shown ? <JobLog botId={botId} job={shown} onClose={() => setLogOf("")} onStop={() => stopJob(shown.id)} /> : null}
         <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto px-px pt-1 pb-1 [scrollbar-width:none]">
           {running.map((a) => {
             const row = bot.activity.find((r) => r.kind === "subagent" && r.leadChatId === chatId && r.title === a.name);
@@ -70,6 +84,9 @@ export function SubagentTray({
               </div>
             );
           })}
+          {jobsRunning.map((j) => (
+            <JobCard key={j.id} job={j} now={now} onOpen={() => setLogOf(logOf === j.id ? "" : j.id)} onStop={() => stopJob(j.id)} />
+          ))}
         </div>
         {running.length > 1 ? (
           <button
@@ -82,13 +99,13 @@ export function SubagentTray({
             <span className="hidden wide:inline">{t("Stop all")}</span>
           </button>
         ) : null}
-        {finished.length > 0 ? <Finished agents={finished} href={href} /> : null}
+        {finished.length > 0 || jobsEnded.length > 0 ? <Finished agents={finished} jobs={jobsEnded} href={href} onJob={setLogOf} /> : null}
       </div>
     </div>
   );
 }
 
-function Finished({ agents, href }: { agents: Subagent[]; href: (a: Subagent) => AgentLink }) {
+function Finished({ agents, jobs, href, onJob }: { agents: Subagent[]; jobs: Job[]; href: (a: Subagent) => AgentLink; onJob: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -108,7 +125,7 @@ function Finished({ agents, href }: { agents: Subagent[]; href: (a: Subagent) =>
         className="flex h-9 items-center gap-1.5 rounded-control px-2.5 text-meta text-ink-2 transition-colors duration-[160ms] hover:bg-well hover:text-ink"
       >
         <Bot size={13} />
-        <span>{t("{{count}} finished", { count: agents.length })}</span>
+        <span>{t("{{count}} finished", { count: agents.length + jobs.length })}</span>
         <ChevronDown size={12} className={`transition-transform duration-[160ms] ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
@@ -123,6 +140,21 @@ function Finished({ agents, href }: { agents: Subagent[]; href: (a: Subagent) =>
               <span className="min-w-0 flex-1 truncate font-medium text-ink">{a.name}</span>
               <span className={`shrink-0 text-label ${finishedLook(a.status).tone}`}>{finishedLook(a.status).word}</span>
             </Link>
+          ))}
+          {jobs.map((j) => (
+            <button
+              key={j.id}
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onJob(j.id);
+              }}
+              className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-small hover:bg-well"
+            >
+              <SquareTerminal size={12} className="shrink-0 text-ink-3" />
+              <span className="min-w-0 flex-1 truncate font-medium text-ink">{j.name}</span>
+              <span className={`shrink-0 text-label ${jobLook(j.state, j.exitCode).tone}`}>{jobLook(j.state, j.exitCode).word}</span>
+            </button>
           ))}
         </div>
       ) : null}
