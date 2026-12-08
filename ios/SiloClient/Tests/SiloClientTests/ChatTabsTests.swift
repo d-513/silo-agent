@@ -8,8 +8,10 @@ final class ChatTabsTests: XCTestCase {
         var mine = true
         var hidden = false
         let createdAt: String
-        init(_ id: String, day: Int, main: Bool = false, mine: Bool = true, hidden: Bool = false) {
+        var fromBot = ""
+        init(_ id: String, day: Int, main: Bool = false, mine: Bool = true, hidden: Bool = false, fromBot: String = "") {
             self.id = id
+            self.fromBot = fromBot
             self.main = main
             self.mine = mine
             self.hidden = hidden
@@ -44,5 +46,13 @@ final class ChatTabsTests: XCTestCase {
         let tabs = ["a", "b", "c"]
         XCTAssertEqual([afterClose(tabs, closing: "a"), afterClose(tabs, closing: "b"), afterClose(tabs, closing: "c"),
                         afterClose(["a"], closing: "a"), afterClose(tabs, closing: "x")], ["b", "c", "b", "", ""])
+    }
+
+    // A conversation answering another Bot is its own group: never closed, never the Team's.
+    func testConversationsWithBotsAreTheirOwnGroup() {
+        let rows = chats + [Row("peer", day: 4, hidden: true, fromBot: "Ada"), Row("peer2", day: 4, mine: false, hidden: true, fromBot: "Ada")]
+        XCTAssertEqual(ids(closedChats(rows)), ["closed"])
+        XCTAssertEqual(ids(teamChats(rows)), ["theirs"])
+        XCTAssertEqual(ids(fromBotChats(rows)), ["peer", "peer2"])
     }
 }

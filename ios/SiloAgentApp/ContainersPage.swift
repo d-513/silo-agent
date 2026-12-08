@@ -1,14 +1,20 @@
 import SiloClient
 import SwiftUI
 
-/// Everything a Bot runs on: its machine, the drive sidecar, and one sidecar per STDIO connector.
+/// Everything a Bot runs on: its machine, the drive sidecar, and one sidecar per STDIO connector,
+/// with live usage from the engine (asked again every few seconds while shown). A container made
+/// from an older image than this Silo would use carries Update waiting.
+/// Web: `web/src/bot/Containers.tsx`.
 struct ContainersPage: View {
     @Environment(AppModel.self) private var model
     @State private var containers: [Silo_V1_BotContainer] = []
     @State private var loaded = false
     @State private var removed = 0
+    /// Remove all was pressed and nothing has been made since.
+    @State private var cleared = false
 
-    private var running: [Silo_V1_BotContainer] { containers.filter { $0.state == "running" } }
+    private var running: [Silo_V1_BotContainer] { containers.filter { containerUp($0.state) } }
+    private var anyMade: Bool { containers.contains { containerMade($0.state) } }
 
     var body: some View {
         PageScroll(spacing: 12) {
@@ -25,8 +31,10 @@ struct ContainersPage: View {
                 }
             }
             PanelSection(title: "Dangerous", footer: "Removing keeps the workspace, drives, connectors and caches; each container is made again on its next use. Reset stops and removes the machine; Start makes a new one.") {
-                PanelRow(title: "Remove all containers", trailing: {
+                PanelRow(title: "Remove all containers", detail: cleared && !anyMade ? "Removed. Start the Bot to bring them back." : nil, trailing: {
                     ArmedButton(title: "Remove", armedTitle: "Tap again to remove all", small: true) { Task { await removeAll() } }
+                        .disabled(loaded && !anyMade)
+                        .opacity(loaded && !anyMade ? 0.4 : 1)
                 })
                 PanelRow(title: "Reset machine", trailing: {
                     ArmedButton(title: "Reset", armedTitle: "Tap again to reset", symbol: "arrow.counterclockwise", small: true) { Task { await reset() } }
@@ -35,7 +43,12 @@ struct ContainersPage: View {
             .padding(.top, 8)
         }
         .refreshable { await load() }
-        .task(id: model.selectedBotID) { await load() }
+        .task(id: model.selectedBotID) {
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: .seconds(2.5))
+            }
+        }
         .sensoryFeedback(.success, trigger: removed)
     }
 
@@ -56,7 +69,7 @@ struct ContainersPage: View {
     private var power: some View {
         if let bot = model.selectedBot {
             let word = powerWord(machine: bot.machine)
-            if bot.machine == "online" {
+            if machineOnline(bot.machine) {
                 Button { Task { await model.stopBot(); await load() } } label: { powerLabel(word) }
                     .buttonStyle(.quiet)
                     .controlSize(.small)
@@ -64,7 +77,7 @@ struct ContainersPage: View {
                 Button { Task { await model.startBot(); await load() } } label: { powerLabel(word) }
                     .buttonStyle(.ink)
                     .controlSize(.small)
-                    .disabled(bot.machine == "starting")
+                    .disabled(machineStarting(bot.machine))
             }
         }
     }
@@ -78,7 +91,15 @@ struct ContainersPage: View {
 
     private func load() async {
         guard let botID = model.selectedBotID else { return }
-        do { containers = try await model.client.listBotContainers(botID) } catch { await model.report(error) }
+        do {
+            let list = try await model.client.listBotContainers(botID)
+            guard botID == model.selectedBotID else { return }
+            containers = list
+        } catch {
+            // A poll cut short by leaving the page is not a failure.
+            if Task.isCancelled { return }
+            await model.report(error)
+        }
         loaded = true
     }
 
@@ -87,6 +108,7 @@ struct ContainersPage: View {
         do {
             model.applyBot(try await model.client.removeBotContainers(botID))
             removed += 1
+            cleared = true
         } catch { await model.report(error) }
         await load()
     }
@@ -105,16 +127,17 @@ private struct ContainerCard<Accessory: View>: View {
     let box: Silo_V1_BotContainer
     @ViewBuilder let accessory: Accessory
 
-    private var up: Bool { box.state == "running" }
+    private var up: Bool { containerUp(box.state) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 MachineTile(symbol: kind.symbol)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
+                    FlowRow(spacing: 8) {
                         Text(box.label).font(.silo(15, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                         Chip(text: kind.chip, tint: Theme.ink3)
+                        if box.outdated { UpdateChip(kind: box.kind) }
                     }
                     if !box.detail.isEmpty {
                         Text(box.detail).font(.silo(12.5)).foregroundStyle(Theme.ink2).lineLimit(1)
@@ -173,6 +196,31 @@ private struct ContainerCard<Accessory: View>: View {
         if hours > 0 { return "Up \(hours)h \(minutes)m" }
         if minutes > 0 { return "Up \(minutes)m" }
         return "Up just now"
+    }
+}
+
+/// Update waiting: the container runs an older image than this Silo release. A press says when it
+/// is made again on the newer one, by its kind (`containerUpdateNote`). Web: `web/src/UpdateChip.tsx`.
+private struct UpdateChip: View {
+    let kind: String
+
+    var body: some View {
+        SiloMenu {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Update waiting").font(.silo(13.5, .semibold)).foregroundStyle(Theme.ink)
+                Text("This container runs an older image than this Silo release.")
+                Text(containerUpdateNote(kind: kind))
+            }
+            .font(.silo(13))
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        } label: {
+            Chip(text: "Update waiting", tint: Theme.cobalt, fill: Theme.cobaltPale)
+        }
+        .accessibilityLabel("Update waiting")
+        .accessibilityHint(containerUpdateNote(kind: kind))
     }
 }
 

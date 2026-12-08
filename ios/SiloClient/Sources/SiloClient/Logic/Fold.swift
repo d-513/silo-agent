@@ -97,6 +97,12 @@ public struct Block: Identifiable, Equatable, Sendable {
     public var approvalID = ""
     public var outcome: ToolOutcome?
     public var filter: Filtered?
+    /// tool: a shell command's or a cell's output as it streamed (the result is what the Bot read,
+    /// a digest when it was long), when it started, when it last printed, how far it says it is.
+    public var stream: String?
+    public var startedAt: Date?
+    public var lastOutAt: Date?
+    public var progress: RunProgress?
     // receipt: `decision` is allow_once / always / deny / stopped; `text` is the target
     public var decision = ""
     public var title = ""
@@ -126,6 +132,15 @@ public func reportAgents(_ label: String) -> [AgentStatus] {
         }
 }
 
+/// What a lead's wake run opens with: which subagents finished, and which Bots it handed work
+/// replied ("@Name" in the label). Port of `SubagentReport`'s title in web/src/thread/Bubbles.tsx.
+public func reportTitle(_ agents: [AgentStatus]) -> String {
+    let bots = agents.filter { $0.name.hasPrefix("@") }.count
+    if bots == 0 { return agents.count == 1 ? "Subagent finished" : "Subagents finished" }
+    if bots == agents.count { return bots == 1 ? "Bot replied" : "Bots replied" }
+    return "Handed-off work came back"
+}
+
 private func jsonObject(_ body: String) -> [String: Any] {
     guard let data = body.data(using: .utf8),
           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
@@ -142,6 +157,29 @@ private let staleKey = try! NSRegularExpression(
     pattern: "openrouter api key|set openrouter|silo_openrouter|api key in admin",
     options: [.caseInsensitive]
 )
+
+/// How much streamed output a tool row keeps (its end).
+private let streamMax = 200_000
+
+/// When an event happened: its stored time (the live stream stamps arrival on those without one).
+private func eventTime(_ event: Silo_V1_RunEvent) -> Date? {
+    event.createdAt.isEmpty ? nil : try? Date(event.createdAt, strategy: .iso8601)
+}
+
+/// The chat's last reply ended in an error (or the server went down under it) and nothing has
+/// wiped the slate since, so Retry can answer it again. Mirrors the server's check (RetryRun):
+/// the newest run that ended counts, a manual compaction is no reply, and a command's rows end no
+/// run. Port of web/src/fold/failed.ts.
+public func lastReplyFailed(_ events: [Silo_V1_RunEvent]) -> Bool {
+    for e in events.reversed() {
+        if e.kind == "context_cleared" || e.kind == "wiped" { return false }
+        guard e.kind == "done" else { continue }
+        let run = e.runID
+        if !run.isEmpty, events.contains(where: { $0.runID == run && $0.kind == "compacting" && $0.tool == "manual" }) { continue }
+        return e.body == "error" || e.body == "interrupted"
+    }
+    return false
+}
 
 /// `first` is the key index of `events[0]`: a page loaded in front of a thread starts below
 /// zero, so the blocks already drawn keep their ids.
@@ -373,6 +411,7 @@ public func foldEvents(_ events: [Silo_V1_RunEvent], first: Int = 0) -> [Block] 
                 b.name = event.tool.isEmpty ? "tool" : event.tool
                 b.args = event.body
                 b.running = true
+                b.startedAt = eventTime(event)
                 out.append(b)
             }
 
@@ -380,7 +419,19 @@ public func foldEvents(_ events: [Silo_V1_RunEvent], first: Int = 0) -> [Block] 
             closeThinking()
             if let index = lastIndex(where: { $0.kind == .tool && $0.running && (event.runID.isEmpty || $0.runID == event.runID) }) {
                 out[index].result = (out[index].result ?? "") + event.body
+                let s = (out[index].stream ?? "") + event.body
+                out[index].stream = s.count > streamMax ? String(s.suffix(streamMax)) : s
+                out[index].lastOutAt = eventTime(event)
             }
+
+        case "tool_progress":
+            // How far a running command says it has come.
+            let d = jsonObject(event.body)
+            guard !d.isEmpty, let index = lastIndex(where: { $0.kind == .tool && $0.running && (event.runID.isEmpty || $0.runID == event.runID) })
+            else { continue }
+            out[index].progress = RunProgress(done: (d["done"] as? NSNumber)?.doubleValue ?? 0,
+                                           total: (d["total"] as? NSNumber)?.doubleValue ?? 0,
+                                           label: (d["label"] as? String) ?? "")
 
         case "tool_result":
             closeThinking()

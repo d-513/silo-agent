@@ -5,7 +5,8 @@ import SwiftUI
 extension Silo_V1_ArtifactItem: @retroactive Identifiable {}
 
 /// Files, skills and apps this Bot has handed over across conversations, newest first. Press to
-/// open the latest version; older versions are in the card's menu.
+/// open the latest version; older versions are in the card's menu, with a public link for a file or
+/// an app. A skill is saved to the Workspace's skills from its card. Web: `web/src/Artifacts.tsx`.
 struct ArtifactsPage: View {
     @Environment(AppModel.self) private var model
     @State private var items: [Silo_V1_ArtifactItem] = []
@@ -14,6 +15,10 @@ struct ArtifactsPage: View {
     @State private var app: IdentifiedURL?
     @State private var opening = ""
     @State private var deleting: Silo_V1_ArtifactItem?
+    @State private var sharing: Silo_V1_ArtifactItem?
+    /// The skill being saved, by id.
+    @State private var saving = ""
+    @State private var savedSkill = 0
 
     var body: some View {
         PageScroll(spacing: 14) {
@@ -33,6 +38,8 @@ struct ArtifactsPage: View {
         }
         .quickLookPreview($preview)
         .sheet(item: $app) { SafariView(url: $0.url).ignoresSafeArea() }
+        .sheet(item: $sharing) { ArtifactShareSheet(item: $0) }
+        .sensoryFeedback(.success, trigger: savedSkill)
         .confirmSlip(item: $deleting, title: { _ in "Delete this artifact?" }, message: "Every kept version is forgotten. Files in the workspace stay.",
                      action: { "Delete \($0.title.isEmpty ? "artifact" : $0.title)" }) { item in
             Task { await delete(item) }
@@ -75,6 +82,7 @@ struct ArtifactsPage: View {
                 ArtifactRow(item: item)
             }
             .buttonStyle(.press)
+            skillSave(item)
             if opening == item.id {
                 Spinner(size: 15).frame(width: 40, height: 40)
             } else {
@@ -88,10 +96,41 @@ struct ArtifactsPage: View {
         .overlay(shape.stroke(Theme.line))
     }
 
+    /// Save skill on a skill's card while its newest version is not saved; a check once it is.
+    @ViewBuilder
+    private func skillSave(_ item: Silo_V1_ArtifactItem) -> some View {
+        if let latest = item.versions.last {
+            switch artifactSkillSave(item, version: latest.n) {
+            case .unsaved:
+                Button { Task { await saveSkill(item, latest) } } label: {
+                    if saving == item.id { Spinner(size: 13, color: Theme.onInk) } else { Text("Save skill") }
+                }
+                .buttonStyle(.ink)
+                .controlSize(.small)
+                .disabled(!saving.isEmpty)
+            case .saved:
+                Image(systemName: "checkmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.emerald)
+                    .frame(width: 32, height: 32)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityLabel("Saved to your skills")
+            case .none:
+                EmptyView()
+            }
+        }
+    }
+
     private func menu(_ item: Silo_V1_ArtifactItem) -> some View {
         SiloMenu {
             MenuRow(title: item.type == "app" ? "Open app" : "Open", symbol: item.type == "app" ? "macwindow" : "eye") {
                 Task { await open(item, item.versions.last) }
+            }
+            if artifactCanShare(item) {
+                MenuRow(title: "Share a public link", symbol: "link") { sharing = item }
+            }
+            if let latest = item.versions.last, artifactSkillSave(item, version: latest.n) == .unsaved {
+                MenuRow(title: "Save skill", symbol: "square.and.arrow.down") { Task { await saveSkill(item, latest) } }
             }
             if !item.chatID.isEmpty, let chat = model.chats.first(where: { $0.id == item.chatID }) {
                 MenuRow(title: "Open chat", symbol: "bubble.left.and.bubble.right") { model.openChat(chat) }
@@ -135,6 +174,22 @@ struct ArtifactsPage: View {
         preview = await model.fetchArtifact(item, version: version)
     }
 
+    /// Installs the version the card shows (the pinned files, not the folder as it is now) into the
+    /// Bot's Workspace; the list then says it is saved.
+    private func saveSkill(_ item: Silo_V1_ArtifactItem, _ version: Silo_V1_ArtifactVersion) async {
+        guard let botID = model.selectedBotID, saving.isEmpty else { return }
+        saving = item.id
+        defer { saving = "" }
+        do {
+            _ = try await model.client.saveSkill(botID: botID, artifactID: item.id, version: version.n, path: item.path, runID: version.runID)
+            if let index = items.firstIndex(where: { $0.id == item.id }) {
+                withAnimation(Motion.settle(0.26)) { items[index].saved = version.n }
+            }
+            savedSkill += 1
+        } catch { await model.report(error) }
+        await load()
+    }
+
     private func delete(_ item: Silo_V1_ArtifactItem) async {
         guard let botID = model.selectedBotID else { return }
         do {
@@ -168,7 +223,9 @@ private struct ArtifactRow: View {
     }
 
     private var subtitle: String {
-        var parts: [String] = [item.type == "app" ? "App" : item.type == "skill" ? "Skill" : "File"]
+        let kind = item.type == "app" ? "App" : item.type == "skill" ? "Skill" : "File"
+        let saved = latest.map { artifactSkillSave(item, version: $0.n) == .saved } ?? false
+        var parts: [String] = [saved ? "Skill · saved to your skills" : kind]
         if item.versions.count > 1 { parts.append("v\(item.versions.count)") }
         if let size = latest?.size, size > 0 { parts.append(formatBytes(size)) }
         return parts.joined(separator: " · ")
@@ -201,6 +258,138 @@ private struct ArtifactRow: View {
     private func imageData(_ url: String) -> Data? {
         guard url.hasPrefix("data:"), let comma = url.firstIndex(of: ",") else { return nil }
         return Data(base64Encoded: String(url[url.index(after: comma)...]))
+    }
+}
+
+/// A public link to one version of a file or an app, readable by anyone with it even while the Bot
+/// is stopped: made, shown, shared and removed here. Web: `SharePanel` in `web/src/Artifact.tsx`.
+private struct ArtifactShareSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let item: Silo_V1_ArtifactItem
+    @State private var version: Int32 = 0
+    @State private var shares: [Silo_V1_ArtifactShare] = []
+    @State private var available = true
+    @State private var loaded = false
+    @State private var busy = false
+    @State private var failure: String?
+
+    private var versions: [Silo_V1_ArtifactVersion] { item.versions.filter { !$0.gone } }
+    private var share: Silo_V1_ArtifactShare? { shares.first { $0.version == version } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHead(title: "Public link", cancel: "Done", onCancel: { dismiss() })
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(item.title.isEmpty ? item.path : item.title)
+                        .font(.silo(15, .medium))
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(2)
+                    if versions.count > 1 {
+                        SiloPicker(label: "Version", options: versions.reversed().map { (value: $0.n, label: "v\($0.n) · \(relativeTime($0.createdAt))") },
+                                   selection: $version)
+                    }
+                    content
+                    if let failure { ErrorLine(text: failure) }
+                }
+                .padding(16)
+            }
+        }
+        .background(Theme.surface)
+        .siloSheet(detents: [.medium, .large])
+        .sensoryFeedback(.success, trigger: share?.id) { _, new in new != nil }
+        .task {
+            if version == 0 { version = versions.last?.n ?? item.versions.last?.n ?? 0 }
+            await load()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if !loaded {
+            SkeletonRows(count: 1)
+        } else if !available {
+            Text(artifactShareUnavailable)
+                .font(.silo(13.5))
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let share {
+            HStack(spacing: 4) {
+                Text(share.url)
+                    .font(.siloMono(13))
+                    .foregroundStyle(Theme.ink)
+                    .textSelection(.enabled)
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                CopyButton(text: share.url)
+            }
+            .padding(.leading, 12)
+            .padding(.vertical, 4)
+            .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+            .rise()
+            HStack(spacing: 8) {
+                ShareLink(item: share.url) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up").font(.system(size: 13, weight: .medium))
+                        Text("Share link")
+                    }
+                }
+                .buttonStyle(.ink)
+                Spacer(minLength: 0)
+                ArmedButton(title: "Remove link", armedTitle: "Tap again to remove", small: true) { Task { await remove(share) } }
+            }
+        } else {
+            Text(artifactShareNote(version: version))
+                .font(.silo(13.5))
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { Task { await make() } } label: {
+                HStack(spacing: 6) {
+                    if busy { Spinner(size: 13, color: Theme.onInk) } else { Image(systemName: "link").font(.system(size: 13, weight: .medium)) }
+                    Text("Create link")
+                }
+            }
+            .buttonStyle(.ink)
+            .disabled(busy)
+        }
+    }
+
+    private func load() async {
+        guard let botID = model.selectedBotID else { return }
+        do {
+            let answer = try await model.client.listArtifactShares(botID: botID, artifactID: item.id)
+            shares = answer.shares
+            available = answer.available
+        } catch {
+            available = false
+            failure = (error as? SiloError)?.errorDescription ?? error.localizedDescription
+        }
+        loaded = true
+    }
+
+    private func make() async {
+        guard let botID = model.selectedBotID, !busy else { return }
+        busy = true
+        failure = nil
+        defer { busy = false }
+        do {
+            let made = try await model.client.shareArtifact(botID: botID, artifactID: item.id, version: version)
+            withAnimation(Motion.state) { shares.append(made) }
+        } catch {
+            failure = (error as? SiloError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func remove(_ share: Silo_V1_ArtifactShare) async {
+        guard let botID = model.selectedBotID else { return }
+        failure = nil
+        do {
+            try await model.client.deleteArtifactShare(botID: botID, id: share.id)
+            withAnimation(Motion.state) { shares.removeAll { $0.id == share.id } }
+        } catch {
+            failure = (error as? SiloError)?.errorDescription ?? error.localizedDescription
+        }
     }
 }
 

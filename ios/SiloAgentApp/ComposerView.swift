@@ -122,8 +122,12 @@ struct ComposerView: View {
                 .buttonStyle(.glyph(tint: Theme.ink2, side: 36))
                 .accessibilityLabel("Talk")
             }
-            SendStop(sending: model.isRunning, canSend: canSend) {
-                send()
+            SendStop(sending: model.isRunning, canSend: canSend, retry: !canSend && model.replyFailed) {
+                if !canSend && model.replyFailed {
+                    Task { await model.retry() }
+                } else {
+                    send()
+                }
             } onStop: {
                 Task { await model.stopRun() }
             }
@@ -373,6 +377,8 @@ struct ComposerView: View {
 private struct SendStop: View {
     let sending: Bool
     let canSend: Bool
+    /// Nothing typed after a reply failed: the button is Retry, the arrow turned into the loop.
+    var retry = false
     let onSend: () -> Void
     let onStop: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
@@ -383,9 +389,10 @@ private struct SendStop: View {
             if sending { onStop() } else { onSend() }
         } label: {
             ZStack {
-                Image(systemName: "arrow.up")
+                Image(systemName: retry ? "arrow.counterclockwise" : "arrow.up")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(canSend && !sending ? Theme.onInk : Theme.ink3)
+                    .foregroundStyle((canSend || retry) && !sending ? Theme.onInk : Theme.ink3)
+                    .contentTransition(.symbolEffect(.replace))
                     .offset(y: lift ? -10 : 0)
                     .scaleEffect(lift ? 0.6 : 1)
                     .opacity(sending ? 0 : 1)
@@ -398,15 +405,15 @@ private struct SendStop: View {
             }
             .animation(Motion.settle(0.32), value: sending)
             .frame(width: 36, height: 36)
-            .background(sending ? Theme.vermilion : canSend ? Theme.ink : Theme.pressed,
+            .background(sending ? Theme.vermilion : canSend || retry ? Theme.ink : Theme.pressed,
                         in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .animation(Motion.quiet(0.24), value: sending)
             .animation(Motion.quiet(0.24), value: canSend)
         }
         .buttonStyle(PressStyle(scale: 0.94))
-        .disabled(!sending && !canSend)
+        .disabled(!sending && !canSend && !retry)
         .sensoryFeedback(.impact(weight: .light), trigger: sending)
-        .accessibilityLabel(sending ? "Stop this reply" : "Send message")
+        .accessibilityLabel(sending ? "Stop this reply" : retry ? "Retry the reply" : "Send message")
     }
 }
 

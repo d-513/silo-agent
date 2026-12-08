@@ -331,7 +331,8 @@ private struct ClosedMenu: View {
 
     var body: some View {
         let closed = closedChats(model.chats)
-        let team = model.chats.filter { !$0.mine }
+        let team = teamChats(model.chats)
+        let fromBots = fromBotChats(model.chats)
         SiloMenu {
             MenuHeading(text: "Closed chats")
             if closed.isEmpty {
@@ -353,6 +354,16 @@ private struct ClosedMenu: View {
                 ForEach(team, id: \.id) { chat in
                     MenuRow(title: chat.main ? "Main chat" : chat.title.isEmpty ? "New chat" : chat.title,
                             detail: chat.author.isEmpty ? "The Bot's own" : chat.author) {
+                        model.showChat(chat.id)
+                    }
+                }
+            }
+            if !fromBots.isEmpty {
+                MenuDivider()
+                MenuHeading(text: "From other Bots")
+                ForEach(fromBots, id: \.id) { chat in
+                    MenuRow(title: chat.fromBot, detail: [chat.mine ? "" : chat.author, shortWhen(chat.updatedAt)].filter { !$0.isEmpty }.joined(separator: " · "),
+                            symbol: "cpu") {
                         model.showChat(chat.id)
                     }
                 }

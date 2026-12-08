@@ -1,7 +1,9 @@
 import SiloClient
 import SwiftUI
 
-/// Name, description, SOUL, and the Bot's default model. A chat's own override still wins.
+/// Name, description, SOUL (with its counter), and the Bot's default model; then what applies on its
+/// own: proactivity, the time zone, messages from other Bots, voice and mail. A chat's own model
+/// override still wins. Web: `web/src/Settings.tsx`.
 struct BotSettingsPage: View {
     @Environment(AppModel.self) private var model
     @State private var name = ""
@@ -26,11 +28,20 @@ struct BotSettingsPage: View {
                 }
                 .padding(14)
             }
-            PanelSection(title: "SOUL", footer: "Who the Bot is and how it behaves. Injected into every run.") {
-                MachineEditor(text: $soul, mono: true, minHeight: 180).padding(14)
+            PanelSection(title: "SOUL", footer: "Injected into the system prompt every run. The Bot can rewrite it.") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Identity, tone, hard rules.").font(.silo(12.5)).foregroundStyle(Theme.ink3)
+                        Spacer(minLength: 8)
+                        PromptCounter(count: PromptCount(soul))
+                    }
+                    MachineEditor(text: $soul, mono: true, minHeight: 180)
+                }
+                .padding(14)
             }
             ProactivitySection()
             TimeZoneSection()
+            BotMessagesSection()
             if model.speechEnabled { VoiceSection() }
             if model.selectedBot?.mailAddress.isEmpty == false { MailSettingsSection() }
             PanelSection(title: "Dangerous") {
@@ -142,6 +153,34 @@ struct TimeZoneSection: View {
     private func set(zone: String, pinned: Bool) async {
         guard let bot = model.selectedBot else { return }
         do { model.applyBot(try await model.client.setBotTimeZone(bot, zone: zone, pinned: pinned)) } catch { await model.report(error) }
+    }
+}
+
+/// Whether other Bots of this Workspace may hand this Bot work (`message_bot`). It applies on its
+/// own, apart from Save. Web: `web/src/BotMessages.tsx`.
+private struct BotMessagesSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var busy = false
+
+    var body: some View {
+        if let bot = model.selectedBot {
+            PanelSection(footer: "Other Bots of this Workspace may hand \(bot.name) work. It answers each one in a conversation of its own, with its own rules, and only for people who use \(bot.name) too.") {
+                PanelRow(title: "Messages from other Bots", trailing: {
+                    Toggle("", isOn: Binding(get: { bot.acceptBotMessages }, set: { on in Task { await set(on) } }))
+                        .labelsHidden()
+                        .fixedSize()
+                        .disabled(busy)
+                        .accessibilityLabel("Messages from other Bots")
+                })
+            }
+        }
+    }
+
+    private func set(_ on: Bool) async {
+        guard let bot = model.selectedBot, !busy, on != bot.acceptBotMessages else { return }
+        busy = true
+        defer { busy = false }
+        do { model.applyBot(try await model.client.setAcceptBotMessages(bot, on: on)) } catch { await model.report(error) }
     }
 }
 

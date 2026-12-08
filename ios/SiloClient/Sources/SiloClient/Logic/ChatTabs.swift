@@ -9,6 +9,12 @@ public protocol TabChat {
     var mine: Bool { get }
     var hidden: Bool { get }
     var createdAt: String { get }
+    /// The Bot this conversation answers (a message from another Bot), else "".
+    var fromBot: String { get }
+}
+
+extension TabChat {
+    public var fromBot: String { "" }
 }
 
 extension Silo_V1_Chat: TabChat {}
@@ -35,7 +41,17 @@ public func chatTabs<T: TabChat>(_ chats: [T], open openID: String? = nil) -> [T
 
 /// Your chats behind the arrow: the ones you closed, as listed (newest activity first).
 public func closedChats<T: TabChat>(_ chats: [T]) -> [T] {
-    chats.filter { $0.mine && !$0.main && $0.hidden }
+    chats.filter { $0.mine && !$0.main && $0.hidden && $0.fromBot.isEmpty }
+}
+
+/// The Team's chats a manager may open: someone else's, never a conversation with another Bot.
+public func teamChats<T: TabChat>(_ chats: [T]) -> [T] {
+    chats.filter { !$0.mine && $0.fromBot.isEmpty }
+}
+
+/// Conversations answering other Bots: their own group, read-only, deleted by nobody here.
+public func fromBotChats<T: TabChat>(_ chats: [T]) -> [T] {
+    chats.filter { !$0.fromBot.isEmpty }
 }
 
 /// Where closing a tab leads: the tab after it, else the one before, else "" (the main chat).

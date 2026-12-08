@@ -1393,7 +1393,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .terminal(let m) = current {v = m}
+          if case .terminal(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1406,7 +1406,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .execPython(let m) = current {v = m}
+          if case .execPython(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1419,7 +1419,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .fileRead(let m) = current {v = m}
+          if case .fileRead(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1432,7 +1432,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .fileWrite(let m) = current {v = m}
+          if case .fileWrite(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1445,7 +1445,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .filePatch(let m) = current {v = m}
+          if case .filePatch(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1458,7 +1458,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .grep(let m) = current {v = m}
+          if case .grep(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1471,7 +1471,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .cancel(let m) = current {v = m}
+          if case .cancel(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1485,7 +1485,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .dirList(let m) = current {v = m}
+          if case .dirList(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1498,7 +1498,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .browseFile(let m) = current {v = m}
+          if case .browseFile(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1511,7 +1511,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .mkdir(let m) = current {v = m}
+          if case .mkdir(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1524,7 +1524,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .remove(let m) = current {v = m}
+          if case .remove(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1537,7 +1537,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .putFile(let m) = current {v = m}
+          if case .putFile(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1550,7 +1550,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .syncTools(let m) = current {v = m}
+          if case .syncTools(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1563,7 +1563,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .ensureChrome(let m) = current {v = m}
+          if case .ensureChrome(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1576,7 +1576,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .look(let m) = current {v = m}
+          if case .look(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1589,7 +1589,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .click(let m) = current {v = m}
+          if case .click(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1602,7 +1602,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .type(let m) = current {v = m}
+          if case .type(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1615,7 +1615,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .key(let m) = current {v = m}
+          if case .key(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1628,7 +1628,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .scroll(let m) = current {v = m}
+          if case .scroll(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1641,7 +1641,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .syncSkills(let m) = current {v = m}
+          if case .syncSkills(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1654,7 +1654,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .walk(let m) = current {v = m}
+          if case .walk(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1667,7 +1667,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .extract(let m) = current {v = m}
+          if case .extract(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1680,7 +1680,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .openTunnel(let m) = current {v = m}
+          if case .openTunnel(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1693,7 +1693,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .checkpoint(let m) = current {v = m}
+          if case .checkpoint(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1706,7 +1706,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .changes(let m) = current {v = m}
+          if case .changes(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1719,7 +1719,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .changeFiles(let m) = current {v = m}
+          if case .changeFiles(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1732,7 +1732,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .changePatch(let m) = current {v = m}
+          if case .changePatch(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1745,7 +1745,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .restore(let m) = current {v = m}
+          if case .restore(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1758,7 +1758,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .artifactPin(let m) = current {v = m}
+          if case .artifactPin(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1771,7 +1771,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .artifactRead(let m) = current {v = m}
+          if case .artifactRead(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1784,7 +1784,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .artifactForget(let m) = current {v = m}
+          if case .artifactForget(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1797,7 +1797,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .render(let m) = current {v = m}
+          if case .render(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1810,7 +1810,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .readDoc(let m) = current {v = m}
+          if case .readDoc(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1823,7 +1823,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .jobStart(let m) = current {v = m}
+          if case .jobStart(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1836,7 +1836,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .jobStop(let m) = current {v = m}
+          if case .jobStop(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -1849,7 +1849,7 @@ nonisolated extension Silo_V1_Cmd: SwiftProtobuf.Message, SwiftProtobuf._Message
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .jobWatch(let m) = current {v = m}
+          if case .jobWatch(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3611,7 +3611,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .heartbeat(let m) = current {v = m}
+          if case .heartbeat(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3624,7 +3624,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .chunk(let m) = current {v = m}
+          if case .chunk(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3637,7 +3637,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .done(let m) = current {v = m}
+          if case .done(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3650,7 +3650,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3663,7 +3663,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .progress(let m) = current {v = m}
+          if case .progress(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3676,7 +3676,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .job(let m) = current {v = m}
+          if case .job(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -3689,7 +3689,7 @@ nonisolated extension Silo_V1_CmdEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .jobs(let m) = current {v = m}
+          if case .jobs(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {

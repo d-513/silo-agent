@@ -18,11 +18,13 @@ The iOS client aims for parity with the web client. These pieces are deliberatel
 | **Dashboard arranging** | Dragging widgets and setting their size (`ArrangeDashboard`). iOS shows the board in one or two columns in the Bot's order; the owner can check items, run actions, refresh, remove a widget and ask the Bot for changes. |
 | **Network lists and traffic** (Rules → Network, Audit → Traffic) | Block/trust host patterns and the per-host traffic table. iOS shows the audit timeline only. |
 | **Runs** (`/bots/:id/runs`) | The managers' review of everything a Bot did (`ListRuns`, `GetRunCalls`, `ListBackground`) and its looks in `statusLook.ts` (`ranLook`, `stillRunning`). A dense page for a desk; not ported. |
-| **Artifact sharing** | Creating a public share link from a card (`ShareArtifact`). iOS opens, versions and deletes artifacts, and lists/removes existing shared links on the Tunnels page. |
+| **Artifact sharing from the thread** | The thread's artifact card has no Share; the Artifacts page makes, shares and removes public links (`ShareArtifact`), with a version picker. |
 
 The layout is the web's below 960: the Bot's top bar (the menu, the crest and name over what it is doing, Call, the rail), the chat tabs as a strip under it (Dashboard, the main chat, side chats in the order they were made, + and the closed-chats arrow; × closes the open side tab, a long press renames, closes or deletes one), the sidebar as a sheet from the left (a column on an iPad) and the rail as a sheet from the right (the pages, the machine's tiles with Start/Stop, Settings).
 
-Everything else on a Bot is in scope and on iOS: the main chat, side chats with Closed chats, questions and setup offers in the thread, slash commands (the `/` menu, `/clear`, `/wipe` with its confirm), older pages of a long thread, shared Bots (the Team group, read-only chats, authors, once-only approvals), Proactivity, Dashboard (with ideas), Automations, Artifacts, Memories, Knowledge, Feed, Files, Changes (workspace diffs with restore, and the drive journal), Mail (inbox and the Settings panel), Channels, Settings (General with the time zone, People, Rules for Calls and Results with the Workspace's floors, Secrets, Tunnels, Containers, Audit, and Workspace for moving the Bot).
+Everything else on a Bot is in scope and on iOS: the main chat, side chats with Closed chats, questions and setup offers in the thread, slash commands (the `/` menu, `/clear`, `/wipe` with its confirm), older pages of a long thread, Retry after a failed reply, running commands with their newest line, progress and clock (and the full log behind a digest), background jobs in the tray with their logs, conversations other Bots hand this one (From other Bots, read-only), shared Bots (the Team group, read-only chats, authors, once-only approvals), Proactivity, Dashboard (with ideas), Automations, Artifacts, Memories, Knowledge, Feed, Files, Changes (workspace diffs with restore, and the drive journal), Mail (inbox and the Settings panel), Channels, Settings (General with the time zone, People, Rules for Calls and Results with the Workspace's floors, Secrets, Tunnels, Containers, Audit, and Workspace for moving the Bot).
+
+Rooms are on iOS: the sidebar's Rooms group, New room, and the room page (transcript, @mentions, Who answers, people and Bots, Stop, a Bot's seat opened read-only).
 
 Workspaces are on iOS too: the switcher on the sidebar's Workspace row (and New workspace), the current Workspace's Bots as the sidebar's conversations (newest message first: what the Bot is doing or the last message, unread, Call; the open one lifted with its other work under it), New Bot in it (interview, what it can use, who can use it), and the Workspace page behind the sidebar's gear: Connectors, Skills, Drives, People (roles, invite links, remove and leave with the hand-off of Bots only they manage), Rules, Activity and Settings (name and letters, leave, transfer, Other Bots, delete).
 
@@ -30,18 +32,16 @@ Workspaces are on iOS too: the switcher on the sidebar's Workspace row (and New 
 
 Not decisions, just not done yet:
 
-- Rooms (several Bots and people in one conversation): the RPCs are there; iOS has no list, page or composer for them yet.
+- Rooms: no wide side panel (people and Bots are a sheet), New room is a sheet rather than a page, and rooms have no App Intents, Spotlight or watch surface.
 - Secrets: surrogate mode, hosts, rotate.
 - Rules: the Network card. Audit: the Traffic tab.
 - Channels: Setup and Log.
-- Settings: Language and the SOUL counter. Account: Language and Set password. Single sign-on.
+- Settings: Language. Account: Language and Set password. Single sign-on.
 - Changes: chat links, and Undo on Now.
 - Dashboard: Look again, Arrange, the inline ask form.
-- Automations: Stop, Edit and live state in the log.
 - Subagents: the Taskboard page.
-- Messages between Bots: the Settings switch, the From other Bots group, the read-only notice in such a conversation, and a Bot's message drawn as a note (`Chat.from_bot`, a `user` event with tool `bot`, a report label with `@` names).
-- Artifacts: Share and Save skill.
-- Memories: the filters (Preferences, Lessons, Facts, Noticed, Retired), Keep on a noticed one, and the retired ones with Put back. A row names its kind and says when it is only noticed.
+- Feed: a Ctrl/⌘-press on Discuss for a chat of its own (iOS has Discuss in a new chat).
+- Setup offers: a connector the Bot proposed itself (`custom_connector`) shows its address or command on the card, and is added on the web client.
 - Offer cards: the provider's mark.
 - Crests: the loops (the blink at rest, the dashed layer while working, the bob, the drifting z's) and listening while you type. A crest slides between states and shows needs you, working, done and asleep; a widget's shows only needs you and working.
 

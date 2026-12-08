@@ -62,7 +62,9 @@ struct RootView: View {
 
     @ViewBuilder
     private var page: some View {
-        if model.selectedBot == nil || model.workspaceOpen {
+        if let roomID = model.roomID {
+            RoomPage(roomID: roomID).id(roomID)
+        } else if model.selectedBot == nil || model.workspaceOpen {
             SpaceHome()
         } else {
             BotShell()
@@ -81,8 +83,12 @@ private struct EdgeSheets<Content: View>: View {
     @State private var leftDrag: CGFloat = 0
     @State private var rightDrag: CGFloat = 0
 
-    private var bot: Silo_V1_Bot? { model.workspaceOpen ? nil : model.selectedBot }
-    private var atRoot: Bool { model.workspaceOpen || model.selectedBot == nil ? model.spacePath.isEmpty : model.path.isEmpty }
+    private var bot: Silo_V1_Bot? { model.workspaceOpen || model.roomID != nil ? nil : model.selectedBot }
+    /// A room pushes nothing, so it is always at its root.
+    private var atRoot: Bool {
+        if model.roomID != nil { return true }
+        return model.workspaceOpen || model.selectedBot == nil ? model.spacePath.isEmpty : model.path.isEmpty
+    }
 
     var body: some View {
         GeometryReader { geometry in

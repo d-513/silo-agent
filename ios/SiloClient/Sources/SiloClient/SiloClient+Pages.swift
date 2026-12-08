@@ -218,6 +218,52 @@ extension SiloClient {
         }, headers: [:])).url
     }
 
+    /// One artifact's public links, and whether the operator has a content host to make them on.
+    public func listArtifactShares(botID: String, artifactID: String) async throws -> Silo_V1_ListArtifactSharesResponse {
+        try unwrap(await ui.listArtifactShares(request: .with {
+            $0.botID = botID
+            $0.artifactID = artifactID
+        }, headers: [:]))
+    }
+
+    /// A public link to one version, readable while the Bot is stopped.
+    public func shareArtifact(botID: String, artifactID: String, version: Int32) async throws -> Silo_V1_ArtifactShare {
+        try unwrap(await ui.shareArtifact(request: .with {
+            $0.botID = botID
+            $0.artifactID = artifactID
+            $0.version = version
+        }, headers: [:]))
+    }
+
+    /// Installs a skill artifact's pinned version (not whatever the folder holds now) into the
+    /// Bot's Workspace; answers the skill's name.
+    public func saveSkill(botID: String, artifactID: String, version: Int32, path: String, runID: String) async throws -> String {
+        try unwrap(await ui.saveSkill(request: .with {
+            $0.botID = botID
+            $0.artifactID = artifactID
+            $0.version = version
+            $0.path = path
+            $0.runID = runID
+        }, headers: [:])).name
+    }
+
+    // MARK: - Messages between Bots
+
+    /// Whether other Bots of the Workspace may hand this Bot work (`message_bot`).
+    public func setAcceptBotMessages(_ bot: Silo_V1_Bot, on: Bool) async throws -> Silo_V1_Bot {
+        // ListBots leaves SOUL and the output policy out: send what the Bot has now, not that.
+        let bot = try await getBot(bot.id)
+        return try unwrap(await ui.updateBot(request: .with {
+            $0.id = bot.id
+            $0.name = bot.name
+            $0.description_p = bot.description_p
+            $0.soul = bot.soul
+            $0.autoApprove = bot.autoApprove
+            $0.model = bot.model
+            $0.acceptBotMessages = on
+        }, headers: [:]))
+    }
+
     // MARK: - Audit
 
     public func auditSummary(botID: String) async throws -> Silo_V1_AuditSummaryResponse {

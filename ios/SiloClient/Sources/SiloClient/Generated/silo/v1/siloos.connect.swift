@@ -88,6 +88,17 @@ public protocol Silo_V1_SiloOsdClientInterface: Sendable {
     /// for it, and it takes nothing: there is nothing to choose.
     @available(iOS 13, *)
     func `retireFirstPassword`(request: Silo_V1_RetireFirstPasswordRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_RetireFirstPasswordResponse>
+
+    /// ListServices lists the optional services: what SiloOS runs beside Silo
+    /// that Silo works without (the Silo Embedder). The list is siloosd's own
+    /// (internal/siloosd/services.go); a caller never names a unit.
+    @available(iOS 13, *)
+    func `listServices`(request: Silo_V1_ListServicesRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Services>
+
+    /// SetService switches one of them on (started now and at every boot) or
+    /// off (stopped, and kept from starting), by its id in that list.
+    @available(iOS 13, *)
+    func `setService`(request: Silo_V1_SetServiceRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Services>
 }
 
 /// Concrete implementation of `Silo_V1_SiloOsdClientInterface`.
@@ -173,6 +184,16 @@ public final class Silo_V1_SiloOsdClient: Silo_V1_SiloOsdClientInterface, Sendab
         return await self.client.unary(path: "/silo.v1.SiloOSD/RetireFirstPassword", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
+    @available(iOS 13, *)
+    public func `listServices`(request: Silo_V1_ListServicesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Services> {
+        return await self.client.unary(path: "/silo.v1.SiloOSD/ListServices", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `setService`(request: Silo_V1_SetServiceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Services> {
+        return await self.client.unary(path: "/silo.v1.SiloOSD/SetService", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
     public enum Metadata {
         public enum Methods {
             public static let getSystem = Connect.MethodSpec(name: "GetSystem", service: "silo.v1.SiloOSD", type: .unary)
@@ -190,6 +211,8 @@ public final class Silo_V1_SiloOsdClient: Silo_V1_SiloOsdClientInterface, Sendab
             public static let power = Connect.MethodSpec(name: "Power", service: "silo.v1.SiloOSD", type: .unary)
             public static let readLogs = Connect.MethodSpec(name: "ReadLogs", service: "silo.v1.SiloOSD", type: .unary)
             public static let retireFirstPassword = Connect.MethodSpec(name: "RetireFirstPassword", service: "silo.v1.SiloOSD", type: .unary)
+            public static let listServices = Connect.MethodSpec(name: "ListServices", service: "silo.v1.SiloOSD", type: .unary)
+            public static let setService = Connect.MethodSpec(name: "SetService", service: "silo.v1.SiloOSD", type: .unary)
         }
     }
 }

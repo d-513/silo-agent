@@ -75,7 +75,7 @@ final class SpaceModel {
         if let first = app.bots.first(where: { $0.spaceID == id }) {
             app.openBot(first.id)
         } else {
-            app.workspaceOpen = false
+            app.openRoom(nil)
             app.selectedBotID = nil
         }
     }

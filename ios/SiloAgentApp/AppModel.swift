@@ -83,6 +83,8 @@ final class AppModel {
     // Subagents and taskboard of the selected lead chat
     private(set) var subagents: [Silo_V1_Subagent] = []
     private(set) var board: [Silo_V1_TaskItem] = []
+    /// The chat's background jobs (running first), shown in the tray with the subagents.
+    private(set) var jobs: [Silo_V1_Job] = []
 
     // Approvals (the Bot's "Needs you" queue, oldest first)
     private(set) var approvals: [Silo_V1_Approval] = []
@@ -108,6 +110,8 @@ final class AppModel {
     /// The Workspace's own page is open in place of the Bot (the sidebar's gear), with what it pushed.
     var workspaceOpen = false
     var spacePath: [BotRoute] = []
+    /// A room is open in place of the Bot (the sidebar's Rooms); any other place closes it.
+    private(set) var roomID: String?
 
     // Shell
     #if DEBUG
@@ -147,6 +151,7 @@ final class AppModel {
     /// Rings a Bot in your main chat from the Bot list, opening it first: the call is held there.
     func call(bot: Silo_V1_Bot, chat: String = "", screen: Bool = true) {
         workspaceOpen = false
+        roomID = nil
         sidebarOpen = false
         if bot.id != selectedBotID {
             page = nil
@@ -167,7 +172,9 @@ final class AppModel {
     var mainChat: Silo_V1_Chat? { chats.first { $0.main && $0.mine } }
 
     /// Someone else's chat (or the Bot's own, for a manager): read and stop only.
-    var readOnly: Bool { selectedChat.map { !$0.mine } ?? false }
+    /// Someone else's chat, a conversation answering another Bot, or a Bot's seat in a room: read and
+    /// stopped here, written elsewhere.
+    var readOnly: Bool { selectedChat.map { !$0.mine || !$0.fromBot.isEmpty || !$0.roomID.isEmpty } ?? false }
 
     /// The model the next turn uses: the chat's override, else the operator default.
     var activeModel: String {
@@ -306,6 +313,7 @@ final class AppModel {
         approvalsAsked += 1
         subagents = []
         board = []
+        jobs = []
         attachments = []
         said = nil
         usage = nil
@@ -319,6 +327,7 @@ final class AppModel {
         path = []
         workspaceOpen = false
         spacePath = []
+        roomID = nil
         sidebarOpen = false
         railOpen = false
         loadedBotID = nil
@@ -378,6 +387,7 @@ final class AppModel {
         commands = []
         subagents = []
         board = []
+        jobs = []
         attachments = []
         stopStream()
         streamingChatID = nil
@@ -455,10 +465,44 @@ final class AppModel {
         guard let botID = selectedBotID, let chatID = selectedChatID else { return }
         async let items = try? client.getTaskboard(botID: botID, chatID: chatID)
         async let agents = try? client.listSubagents(botID: botID, chatID: chatID)
-        let (newItems, newAgents) = await (items, agents)
+        async let chatJobs = try? client.listJobs(botID: botID, chatID: chatID)
+        let (newItems, newAgents, newJobs) = await (items, agents, chatJobs)
         guard chatID == selectedChatID else { return }
         if let newItems { board = newItems }
         if let newAgents { subagents = newAgents }
+        if let newJobs { jobs = newJobs }
+    }
+
+    func stopJob(_ id: String) async {
+        guard let botID = selectedBotID else { return }
+        do {
+            try await client.stopJob(botID: botID, id: id)
+        } catch {
+            errorMessage = describe(error)
+        }
+        await refreshSubagents()
+    }
+
+    func jobLog(_ id: String) async -> Silo_V1_GetJobLogResponse? {
+        guard let botID = selectedBotID else { return nil }
+        return try? await client.jobLog(botID: botID, id: id)
+    }
+
+    /// The chat's last reply failed and nothing has cleared it since: Retry can answer it again.
+    var replyFailed: Bool { selectedChatID != nil && !readOnly && !sending && lastReplyFailed(events) }
+
+    /// Answers the chat again after its last reply failed. Writes no message: the run's
+    /// `retrying` event makes the chat busy.
+    func retry() async {
+        guard let botID = selectedBotID, let chatID = selectedChatID else { return }
+        errorMessage = nil
+        sending = true
+        do {
+            try await client.retryRun(botID: botID, chatID: chatID)
+        } catch {
+            if chatID == selectedChatID { sending = chatBusy(events) }
+            errorMessage = describe(error)
+        }
     }
 
     func stopSubagent(_ id: String) async {
@@ -504,6 +548,7 @@ final class AppModel {
     /// Opens a page of the open Bot in the chat's place, as the rail and the Dashboard tab do.
     func open(_ route: BotRoute) {
         workspaceOpen = false
+        roomID = nil
         sidebarOpen = false
         railOpen = false
         page = route
@@ -515,6 +560,7 @@ final class AppModel {
     func openBot(_ id: String) {
         sidebarOpen = false
         workspaceOpen = false
+        roomID = nil
         if id == selectedBotID {
             page = nil
             path = []
@@ -528,11 +574,21 @@ final class AppModel {
         sidebarOpen = false
         railOpen = false
         spacePath = []
+        roomID = nil
         workspaceOpen = true
+    }
+
+    /// A room in place of the Bot, as the sidebar's Rooms open it; nil closes it.
+    func openRoom(_ id: String?) {
+        sidebarOpen = false
+        railOpen = false
+        workspaceOpen = false
+        roomID = id
     }
 
     private func toChat() {
         workspaceOpen = false
+        roomID = nil
         sidebarOpen = false
         railOpen = false
         page = nil
@@ -694,7 +750,9 @@ final class AppModel {
     func saveSkill(_ artifact: ArtifactInfo, runID: String) async {
         guard let botID = selectedBotID else { return }
         do {
-            _ = try await client.saveSkill(botID: botID, path: artifact.path, runID: runID)
+            // The pinned version the card shows, as the web saves it.
+            _ = try await client.saveSkill(botID: botID, artifactID: artifact.artifactID, version: Int32(artifact.version),
+                                           path: artifact.path, runID: runID)
             savedSkillPaths.insert(artifact.path)
         } catch {
             errorMessage = describe(error)
@@ -844,6 +902,7 @@ final class AppModel {
         usage = nil
         subagents = []
         board = []
+        jobs = []
         attachments = []
         sending = false
         said = nil
@@ -861,6 +920,7 @@ final class AppModel {
         usage = nil
         subagents = []
         board = []
+        jobs = []
         sending = false
         said = nil
         resetPaging()
@@ -1084,11 +1144,14 @@ final class AppModel {
                             self.earlier = true
                             continue
                         }
-                        if event.kind == "board" || event.kind == "subagents" {
+                        if event.kind == "board" || event.kind == "subagents" || event.kind == "jobs" {
                             await self.refreshSubagents()
                             continue
                         }
                         if event.kind == "usage", let usage = Usage(eventBody: event.body) { self.usage = usage }
+                        // Live events carry no time; the arrival stands in, so a running row has a clock.
+                        var event = event
+                        if event.createdAt.isEmpty { event.createdAt = Date().formatted(.iso8601) }
                         self.events.append(event)
                         self.sending = chatBusy(self.events)
                         if event.kind == "approval" {
@@ -1142,7 +1205,7 @@ final class AppModel {
                 guard let self, !Task.isCancelled else { return }
                 await self.refreshBots()
                 await self.refreshApprovals()
-                if self.subagents.contains(where: \.running) { await self.refreshSubagents() }
+                if self.subagents.contains(where: \.running) || self.jobs.contains(where: { jobRunning($0.state) }) { await self.refreshSubagents() }
             }
         }
     }

@@ -745,6 +745,14 @@ public protocol Silo_V1_UiClientInterface: Sendable {
     @available(iOS 13, *)
     func `readSiloOslogs`(request: Silo_V1_ReadLogsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ReadLogsResponse>
 
+    /// The optional services (siloos.proto), each marked in_use when Silo is
+    /// set to use it.
+    @available(iOS 13, *)
+    func `listSiloOsservices`(request: Silo_V1_ListServicesRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Services>
+
+    @available(iOS 13, *)
+    func `setSiloOsservice`(request: Silo_V1_SetServiceRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_Services>
+
     @available(iOS 13, *)
     func `listConnectors`(request: Silo_V1_ListConnectorsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_ListConnectorsResponse>
 
@@ -1945,6 +1953,16 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
     }
 
     @available(iOS 13, *)
+    public func `listSiloOsservices`(request: Silo_V1_ListServicesRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Services> {
+        return await self.client.unary(path: "/silo.v1.UI/ListSiloOSServices", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `setSiloOsservice`(request: Silo_V1_SetServiceRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_Services> {
+        return await self.client.unary(path: "/silo.v1.UI/SetSiloOSService", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
     public func `listConnectors`(request: Silo_V1_ListConnectorsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_ListConnectorsResponse> {
         return await self.client.unary(path: "/silo.v1.UI/ListConnectors", idempotencyLevel: .unknown, request: request, headers: headers)
     }
@@ -2397,6 +2415,8 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
             public static let listSiloOsupdateChannels = Connect.MethodSpec(name: "ListSiloOSUpdateChannels", service: "silo.v1.UI", type: .unary)
             public static let siloOspower = Connect.MethodSpec(name: "SiloOSPower", service: "silo.v1.UI", type: .unary)
             public static let readSiloOslogs = Connect.MethodSpec(name: "ReadSiloOSLogs", service: "silo.v1.UI", type: .unary)
+            public static let listSiloOsservices = Connect.MethodSpec(name: "ListSiloOSServices", service: "silo.v1.UI", type: .unary)
+            public static let setSiloOsservice = Connect.MethodSpec(name: "SetSiloOSService", service: "silo.v1.UI", type: .unary)
             public static let listConnectors = Connect.MethodSpec(name: "ListConnectors", service: "silo.v1.UI", type: .unary)
             public static let createConnector = Connect.MethodSpec(name: "CreateConnector", service: "silo.v1.UI", type: .unary)
             public static let updateConnector = Connect.MethodSpec(name: "UpdateConnector", service: "silo.v1.UI", type: .unary)

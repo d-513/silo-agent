@@ -80,6 +80,7 @@ extension AppModel {
         sidebarOpen = false
         railOpen = false
         workspaceOpen = false
+        openRoom(nil)
         selectedBotID = bot
         Task {
             await chooseBot(bot)

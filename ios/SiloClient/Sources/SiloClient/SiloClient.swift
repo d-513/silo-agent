@@ -284,6 +284,25 @@ public final class SiloClient: Sendable {
         _ = try unwrap(await ui.stopSubagent(request: request, headers: [:]))
     }
 
+    /// A chat's background jobs: running first, then the newest ended ones.
+    public func listJobs(botID: String, chatID: String) async throws -> [Silo_V1_Job] {
+        try unwrap(await ui.listJobs(request: .with { $0.botID = botID; $0.chatID = chatID }, headers: [:])).jobs
+    }
+
+    public func stopJob(botID: String, id: String) async throws {
+        _ = try unwrap(await ui.stopJob(request: .with { $0.botID = botID; $0.id = id }, headers: [:]))
+    }
+
+    /// The end of a job's log, masked.
+    public func jobLog(botID: String, id: String) async throws -> Silo_V1_GetJobLogResponse {
+        try unwrap(await ui.getJobLog(request: .with { $0.botID = botID; $0.id = id }, headers: [:]))
+    }
+
+    /// Answers a web chat again after its last reply failed.
+    public func retryRun(botID: String, chatID: String) async throws {
+        _ = try unwrap(await ui.retryRun(request: .with { $0.botID = botID; $0.chatID = chatID }, headers: [:]))
+    }
+
     public func getTaskboard(botID: String, chatID: String) async throws -> [Silo_V1_TaskItem] {
         var request = Silo_V1_GetTaskboardRequest()
         request.botID = botID
@@ -508,6 +527,14 @@ public final class SiloClient: Sendable {
         request.botID = botID
         request.id = id
         _ = try unwrap(await ui.deleteMemory(request: request, headers: [:]))
+    }
+
+    /// Makes a memory active on the owner's word: keeps a noticed one, puts a retired one back.
+    public func keepMemory(botID: String, id: String) async throws -> Silo_V1_Memory {
+        var request = Silo_V1_KeepMemoryRequest()
+        request.botID = botID
+        request.id = id
+        return try unwrap(await ui.keepMemory(request: request, headers: [:]))
     }
 
     // MARK: - Automations
@@ -794,14 +821,6 @@ public final class SiloClient: Sendable {
             let message = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             throw SiloError.server(message.isEmpty ? "Download failed (\(http.statusCode))" : message)
         }
-    }
-
-    public func saveSkill(botID: String, path: String, runID: String) async throws -> String {
-        var request = Silo_V1_SaveSkillRequest()
-        request.botID = botID
-        request.path = path
-        request.runID = runID
-        return try unwrap(await ui.saveSkill(request: request, headers: [:])).name
     }
 
     // MARK: - Approvals and rules

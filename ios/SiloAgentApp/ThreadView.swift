@@ -34,6 +34,8 @@ struct ThreadView: View {
     var body: some View {
         let blocks = foldEvents(events, first: -prepended)
         let lastUserID = blocks.last(where: { $0.kind == .user && $0.from.isEmpty })?.id
+        // The failed reply's Retry sits on the last error it left.
+        let failedID = interactive && !busy && lastReplyFailed(events) ? blocks.last(where: { $0.kind == .error })?.id : nil
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -68,7 +70,7 @@ struct ThreadView: View {
                     }
                     let shown = blocks.filter(\.shown)
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, block in
-                        BlockView(block: block)
+                        BlockView(block: block, retry: block.id == failedID)
                             .id(block.id)
                             // 16pt between items; thinking, tool and receipt rows stack 2pt apart.
                             .padding(.top, index == 0 ? 0 : block.isActivity && shown[index - 1].isActivity ? 2 : 16)
@@ -209,13 +211,27 @@ struct EditMessageSheet: View {
 struct BlockView: View {
     @Environment(AppModel.self) private var model
     let block: Block
+    /// The last error of a reply that failed: it carries Retry.
+    var retry = false
 
     var body: some View {
         switch block.kind {
         case .user:
-            if block.from == "onboarding" { InterviewMark() } else { userBubble }
+            if block.from == "onboarding" {
+                InterviewMark()
+            } else if block.from == "lead" || block.from == "bot" {
+                // A lead's brief to its subagent, or another Bot handing this one work.
+                LeadNote(block: block)
+            } else {
+                userBubble
+            }
         case .assistant:
-            reply
+            // A Bot in a room that had nothing to add (Rooms): drawn as such, nothing while it streams.
+            if block.streaming ? passSoFar(block.text) : isPass(block.text) {
+                if !block.streaming { StayedQuiet() }
+            } else {
+                reply
+            }
         case .thinking:
             thinkingRow
         case .tool:
@@ -223,10 +239,23 @@ struct BlockView: View {
         case .receipt:
             ReceiptRow(block: block)
         case .error:
-            Text(block.text)
-                .font(.silo(14.5))
-                .foregroundStyle(Theme.vermilion)
-                .textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(block.text)
+                    .font(.silo(14.5))
+                    .foregroundStyle(Theme.vermilion)
+                    .textSelection(.enabled)
+                if retry {
+                    Button {
+                        Task { await model.retry() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.counterclockwise").font(.system(size: 12, weight: .medium))
+                            Text("Retry")
+                        }
+                    }
+                    .buttonStyle(.quiet)
+                }
+            }
         case .report:
             reportCard
         case .quote:
@@ -340,8 +369,11 @@ struct BlockView: View {
         FoldRow {
             HStack(spacing: 8) {
                 Image(systemName: "person.2").font(.system(size: 12)).foregroundStyle(Theme.ink3).frame(width: 18)
-                Text("Subagents finished").font(.silo(13.5, .medium)).foregroundStyle(Theme.ink2)
-                Text(block.agents.map { $0.status.isEmpty ? $0.name : "\($0.name) \($0.status == "done" ? "✓" : $0.status)" }.joined(separator: " · "))
+                Text(reportTitle(block.agents)).font(.silo(13.5, .medium)).foregroundStyle(Theme.ink2).fixedSize()
+                Text(block.agents.map { agent in
+                    let name = agent.name.hasPrefix("@") ? String(agent.name.dropFirst()) : agent.name
+                    return agent.status.isEmpty ? name : "\(name) \(agent.status == "done" ? "✓" : finishedLook(agent.status).word)"
+                }.joined(separator: " · "))
                     .font(.silo(12.5))
                     .foregroundStyle(Theme.ink3)
                     .lineLimit(1)
@@ -416,6 +448,45 @@ struct BlockView: View {
     }
 }
 
+/// A note set off by an ink rule: the lead's brief to a subagent, or another Bot's message handing
+/// this one work. It is no one's bubble: nobody here wrote it.
+private struct LeadNote: View {
+    let block: Block
+
+    var body: some View {
+        let who = block.from == "bot" ? "From \(block.author.isEmpty ? "another Bot" : block.author)" : "From the lead"
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "cpu").font(.system(size: 11))
+                Text([who, relativeTime(block.createdAt)].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
+            }
+            .font(.silo(12))
+            .foregroundStyle(Theme.ink3)
+            ProseView(text: block.text)
+            if !block.attachments.isEmpty {
+                FlowRow(spacing: 6) {
+                    ForEach(Array(block.attachments.enumerated()), id: \.offset) { _, attachment in
+                        HStack(spacing: 6) {
+                            Image(systemName: "paperclip").font(.system(size: 11)).foregroundStyle(Theme.ink2)
+                            Text(attachment.name).font(.silo(12.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(formatBytes(attachment.size)).font(.siloMono(11)).foregroundStyle(Theme.ink3)
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous))
+                    }
+                }
+            }
+        }
+        .padding(.leading, 15)
+        .padding([.trailing, .vertical], 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        .overlay(alignment: .leading) { Theme.ink3.frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5)) }
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+    }
+}
+
 /// Where a voice call began, and where it ended with how long it ran. What was said sits between
 /// them as ordinary messages.
 struct CallMark: View {
@@ -483,19 +554,56 @@ private struct ToolBlockRow: View {
                 }
             }
             if block.name != "call" {
-                ToolLine(symbol: toolSymbol(block.name), verb: verb(running: block.running || block.waiting, block.outcome),
-                         app: toolApp(block.name), action: toolAction(name: block.name, args: block.args),
-                         running: block.running, waiting: block.waiting, stopped: block.outcome != nil, filter: block.filter) {
+                let background = block.name == "terminal" && parseToolArgs(block.args)["background"] == "1"
+                ToolLine(symbol: toolSymbol(block.name),
+                         verb: background ? verb(running: block.running || block.waiting, block.outcome, "Starting", "Started")
+                             : verb(running: block.running || block.waiting, block.outcome),
+                         app: background ? "a background job" : toolApp(block.name), action: toolAction(name: block.name, args: block.args),
+                         running: block.running, waiting: block.waiting, stopped: block.outcome != nil, filter: block.filter,
+                         run: program && block.running ? block : nil) {
                     ToolBody(block: block)
                 }
             }
         }
     }
 
-    private func verb(running: Bool, _ outcome: ToolOutcome?) -> String {
+    /// A program's output: a terminal command or a cell.
+    private var program: Bool { block.name == "terminal" || block.name == "exec_python" }
+
+    private func verb(running: Bool, _ outcome: ToolOutcome?, _ doing: String = "Using", _ did: String = "Used") -> String {
         if outcome == .denied { return "Skipped" }
         if outcome == .stopped { return "Stopped" }
-        return running ? "Using" : "Used"
+        return running ? doing : did
+    }
+}
+
+/// A running command's line: its newest output (in place of the command, which the row shows once
+/// it ends), its progress, and its clock, or how long it has been quiet once that matters.
+private struct RunTail: View {
+    let block: Block
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { clock in
+            let quiet = quietFor(now: clock.date, startedAt: block.startedAt, lastOutAt: block.lastOutAt)
+            let glance = lastLine(block.stream)
+            let p = progressWord(block.progress)
+            HStack(spacing: 6) {
+                if !glance.isEmpty {
+                    Text(glance).font(.siloMono(12.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.tail)
+                }
+                if !p.isEmpty {
+                    (Text(p).font(.siloMono(12.5)).foregroundStyle(Theme.ink2)
+                        + Text(block.progress?.label.isEmpty == false ? " · \(block.progress!.label)" : "").font(.silo(12.5)).foregroundStyle(Theme.ink3))
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+                if quiet > 0 {
+                    Text("No output for \(elapsedClock(quiet))").font(.silo(12.5)).foregroundStyle(Theme.ink3).fixedSize()
+                } else if let start = block.startedAt {
+                    Text(elapsedClock(clock.date.timeIntervalSince(start))).font(.siloMono(12.5)).foregroundStyle(Theme.ink3).monospacedDigit().fixedSize()
+                }
+            }
+        }
     }
 }
 
@@ -508,10 +616,13 @@ private struct ToolLine<Content: View>: View {
     let waiting: Bool
     let stopped: Bool
     let filter: Filtered?
+    /// A running shell command or cell: its line shows output, progress and a clock.
+    var run: Block? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
-        FoldRow(live: running) {
+        let share = run.flatMap { progressShare($0.progress) }
+        FoldRow(live: running, foot: share.map { AnyView(ProgressHairline(share: $0).padding(.horizontal, 8)) }) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Theme.ink2).frame(width: 18)
                 if running {
@@ -534,7 +645,10 @@ private struct ToolLine<Content: View>: View {
                 if let filter {
                     Text(filter.word).font(.silo(12.5)).foregroundStyle(filter.verdict == "withheld" ? Theme.vermilion : Theme.ink3).fixedSize()
                 }
-                if !action.isEmpty {
+                if let run {
+                    RunTail(block: run)
+                }
+                if !action.isEmpty, run == nil || lastLine(run?.stream).isEmpty {
                     Text(action).font(.siloMono(12.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.tail)
                 }
             }
@@ -573,9 +687,43 @@ private struct ToolBody: View {
             default:
                 if !block.args.isEmpty { CodeWell(code: prettyJSON(block.args), language: nil) }
             }
-            if let result = block.result, !result.isEmpty {
-                CodeWell(code: result, language: nil)
+            // The Bot read a digest of a long output; the human sees what streamed (its end), and
+            // the whole of it is in the log the digest names.
+            let log = (block.name == "terminal" || block.name == "exec_python") && !block.running ? digestLog(block.result) : ""
+            let shown = !log.isEmpty && !(block.stream ?? "").isEmpty ? block.stream : block.result
+            if let shown, !shown.isEmpty {
+                CodeWell(code: tail(terminalText(shown), keep: !log.isEmpty || block.running), language: nil)
             }
+            if !log.isEmpty { DigestNote(path: log) }
+        }
+    }
+
+    /// Live or digested output shows its end (that is what is changing, or what it came to).
+    private func tail(_ text: String, keep: Bool) -> String {
+        guard keep, text.count > 4000 else { return text }
+        return "…" + String(text.suffix(4000))
+    }
+}
+
+/// Says the Bot read a shortened output and opens the full log.
+private struct DigestNote: View {
+    let path: String
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("The Bot read a digest of this output.").foregroundStyle(Theme.ink3)
+                Button(open ? "Hide the full log" : "Show the full log") {
+                    withAnimation(Motion.fold) { open.toggle() }
+                }
+                .buttonStyle(.plain)
+                .font(.silo(12.5, .medium))
+                .foregroundStyle(Theme.ink2)
+            }
+            .font(.silo(12.5))
+            Text(path).font(.siloMono(11.5)).foregroundStyle(Theme.ink3).lineLimit(1).truncationMode(.middle)
+            if open { PresentCard(path: path) }
         }
     }
 }
@@ -817,6 +965,8 @@ struct PresentCard: View {
 /// done, unless the reader touched it: their choice stays.
 struct FoldRow<Label: View, Content: View>: View {
     var live = false
+    /// Drawn under the row's line whether it is open or not (a running command's progress).
+    var foot: AnyView? = nil
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
     @AppStorage("autoExpand") private var follow = false
@@ -842,6 +992,7 @@ struct FoldRow<Label: View, Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            if let foot { foot }
             if open {
                 content
                     .padding(.top, 4)

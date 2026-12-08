@@ -207,6 +207,29 @@ public func containerLook(_ state: String) -> StatusLook {
     }
 }
 
+/// The Bot's box is on its way up: Start is pressed already.
+public func machineStarting(_ machine: String) -> Bool { machine == "starting" }
+
+/// The Bot's box is up and its worker connected: what Stop stops.
+public func machineOnline(_ machine: String) -> Bool { machine == "online" }
+
+/// A container that is up.
+public func containerUp(_ state: String) -> Bool { state == "running" }
+
+/// A container that exists, up or not (what Remove would remove).
+public func containerMade(_ state: String) -> Bool { state != "absent" && !state.isEmpty }
+
+/// A container made from an older image, or another way, than this Silo would make it now
+/// (`BotContainer.outdated`): when it is made again, by its kind. Web: `UpdateChip.tsx`.
+public func containerUpdateNote(kind: String) -> String {
+    switch kind {
+    case "bot": return "It is made again the next time the Bot's machine starts: Stop, then Start. The workspace, drives and connectors stay."
+    case "drive": return "It is made again the next time the Bot's machine starts."
+    case "egress": return "It is made again within a minute; the Bots' network pauses for a few seconds."
+    default: return "It is made again the next time the Bot uses this connector."
+    }
+}
+
 /// A subagent that has finished.
 public func finishedLook(_ status: String) -> StatusLook {
     switch status {
@@ -215,6 +238,9 @@ public func finishedLook(_ status: String) -> StatusLook {
     default: return StatusLook(lamp: .stopped, word: "Stopped", tone: .ink3)
     }
 }
+
+/// A run (an automation's last one, a subagent) that ended in an error.
+public func finishedFailed(_ status: String) -> Bool { status == "error" }
 
 /// A channel adapter's connection.
 public func channelLook(_ status: String) -> StatusLook {

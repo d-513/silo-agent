@@ -184,6 +184,40 @@ struct ChipRadio<Value: Hashable>: View {
     }
 }
 
+/// The web's `FilterChip` row: pills that narrow a list to one kind of thing (never a setting; that
+/// is `ChipRadio`). The open one is an ink fill at the same weight, so picking one moves nothing
+/// beside it. The pill is 26pt tall in a 40pt hit area.
+struct FilterChips<Value: Hashable>: View {
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(options, id: \.value) { option in
+                    let on = option.value == selection
+                    Button {
+                        withAnimation(Motion.quiet(0.16)) { selection = option.value }
+                    } label: {
+                        Text(option.label)
+                            .font(.silo(12, .medium))
+                            .foregroundStyle(on ? Theme.onInk : Theme.ink2)
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .frame(height: 26)
+                            .background(on ? Theme.ink : Theme.well, in: Capsule())
+                            .padding(.vertical, 7)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
 /// A segmented control whose lit pill slides: Calls | Results, Private | Public, the rule's four ways.
 struct Segmented<Value: Hashable>: View {
     let options: [(value: Value, label: String)]

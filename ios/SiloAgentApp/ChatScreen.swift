@@ -79,19 +79,35 @@ private struct DraftIntro: View {
     }
 }
 
-/// In place of the composer on someone else's chat (or the Bot's own): who writes here, and Stop.
+/// In place of the composer on someone else's chat (or the Bot's own, another Bot's conversation, a
+/// seat in a room): who writes here, and Stop.
 private struct ReadOnlyBar: View {
     @Environment(AppModel.self) private var model
     let chat: Silo_V1_Chat
 
+    private var words: String {
+        let name = model.selectedBot?.name ?? "The Bot"
+        if !chat.roomID.isEmpty {
+            return "\(name)'s seat in the room \(chat.roomTitle): what the room says reaches it here, and what it writes here is posted there. Talk to it in the room."
+        }
+        if !chat.fromBot.isEmpty {
+            return "\(chat.fromBot) hands \(name) work here, and gets its replies. You can read it and stop it; only \(chat.fromBot) writes in it."
+        }
+        if chat.author.isEmpty { return "\(name)'s own chat. You can read it and stop it." }
+        return "\(chat.author)'s chat. You can read it and stop it; only \(chat.author) writes in it."
+    }
+
     var body: some View {
         HStack(spacing: 12) {
-            Text(chat.author.isEmpty
-                 ? "\(model.selectedBot?.name ?? "The Bot")'s own chat. You can read it and stop it."
-                 : "\(chat.author)'s chat. You can read it and stop it; only \(chat.author) writes in it.")
+            Text(words)
                 .font(.silo(13))
                 .foregroundStyle(Theme.ink3)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if !chat.roomID.isEmpty {
+                Button("Open the room") { model.openRoom(chat.roomID) }
+                    .buttonStyle(.quiet(tint: Theme.cobalt))
+                    .controlSize(.small)
+            }
             if model.isRunning {
                 Button { Task { await model.stopRun() } } label: {
                     HStack(spacing: 6) {

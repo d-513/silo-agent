@@ -598,7 +598,7 @@ private struct OfferCard: View {
 
     /// What the Bot filled in, the name first.
     private var filled: [(key: String, value: String)] {
-        offer.options.sorted { $0.key == "name" ? $1.key != "name" : $1.key == "name" ? false : $0.key < $1.key }
+        offer.options.filter { offer.kind != "custom_connector" || !proposalKeys.contains($0.key) }.sorted { $0.key == "name" ? $1.key != "name" : $1.key == "name" ? false : $0.key < $1.key }
     }
 
     var body: some View {
@@ -629,6 +629,26 @@ private struct OfferCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)
+            }
+            if offer.kind == "custom_connector" {
+                // The whole address or command, never cut: it is the Bot's word, read before agreeing.
+                let proposal = CustomProposal(offer.options)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(proposal.commandLine)
+                        .font(.siloMono(12.5))
+                        .foregroundStyle(Theme.ink)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !proposal.needs.isEmpty {
+                        Text("Wants: \(proposal.needs.joined(separator: ", "))").font(.silo(12)).foregroundStyle(Theme.ink3)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
             }
             if !filled.isEmpty {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
@@ -722,8 +742,9 @@ private struct OfferCard: View {
     }
 }
 
-/// Setting an offer up. A library connector is added to the Bot from here (its sign-in, if it has
-/// one, stays on the web); a channel or a drive opens the web client, where its form lives.
+/// Setting an offer up. A library connector, a secret or a folder to search is added from here (a
+/// connector's sign-in, if it has one, stays on the web); a channel, a drive or a connector the Bot
+/// proposed itself opens the web client, where its form lives.
 private struct OfferSetupSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -732,6 +753,7 @@ private struct OfferSetupSheet: View {
     @State private var error: String?
     @State private var added: Silo_V1_BotConnector?
     @State private var web: IdentifiedURL?
+    @State private var secret = ""
 
     private var name: String { offer.label.isEmpty ? offer.target : offer.label }
 
@@ -742,6 +764,10 @@ private struct OfferSetupSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if offer.kind == "connector" {
                         connector
+                    } else if offer.kind == "secret" {
+                        secretForm
+                    } else if offer.kind == "knowledge_folder" {
+                        folderForm
                     } else {
                         elsewhere
                     }
@@ -796,6 +822,65 @@ private struct OfferSetupSheet: View {
         }
     }
 
+    /// A secret the Bot asked for by name: its value is typed here and goes to Silo, never through
+    /// the chat or the Bot.
+    @ViewBuilder
+    private var secretForm: some View {
+        Text("The Bot asked for this secret. It is kept by Silo, and each use of it follows its rule. How it is kept can be changed in Settings → Secrets.")
+            .font(.silo(14))
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+        SiloField(label: "Value", prompt: "••••••••", text: $secret, mono: true, secure: true)
+        Button { Task { await finish { try await model.client.addSecret(botID: $0, name: offer.target, value: secret) } } } label: {
+            HStack(spacing: 8) {
+                if busy { Spinner(size: 13, color: Theme.onInk).transition(.opacity) }
+                Text("Add secret")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.ink)
+        .disabled(secret.isEmpty)
+    }
+
+    /// A workspace folder the Bot asked to have indexed.
+    @ViewBuilder
+    private var folderForm: some View {
+        Text("The Bot will be able to search the documents in this folder of its workspace. Their text is indexed on this server.")
+            .font(.silo(14))
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(offer.label.isEmpty ? offer.target : offer.label)
+            .font(.siloMono(12.5))
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        Button { Task { await finish { _ = try await model.client.addKnowledgeFolder(botID: $0, path: offer.target) } } } label: {
+            HStack(spacing: 8) {
+                if busy { Spinner(size: 13, color: Theme.onInk).transition(.opacity) }
+                Text("Add folder")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.ink)
+    }
+
+    /// Does what the form asks, then tells the Bot it is set up and closes.
+    private func finish(_ act: (String) async throws -> Void) async {
+        guard let botID = model.selectedBotID, !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            try await act(botID)
+            await model.resolveOffer(offer, outcome: "done")
+            dismiss()
+        } catch {
+            self.error = (error as? SiloError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
     /// The kinds this app has no form for are finished on the web client,
     /// which is also where a kind newer than this app is opened.
     private var elsewhereText: String {
@@ -803,8 +888,6 @@ private struct OfferSetupSheet: View {
         case "channel": "A channel is set up with the web client's form: it signs in and picks its conversation there."
         case "drive": "A drive is set up with the web client's form: it signs in to the provider there."
         case "custom_connector": "The Bot proposed a connector that is not in the library. Review its address or command on the web client before adding it."
-        case "secret": "Add this secret on the web client: you type its value there, and the Bot is not shown it."
-        case "knowledge_folder": "Add this folder under Knowledge on the web client."
         default: "Open this suggestion on the web client."
         }
     }

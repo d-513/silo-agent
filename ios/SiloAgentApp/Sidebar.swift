@@ -12,6 +12,7 @@ struct Sidebar: View {
     @State private var creating = false
     @State private var account = false
     @State private var newSpace = false
+    @State private var newRoom = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +33,7 @@ struct Sidebar: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 12)
                     }
+                    if spaces.current != nil { RoomList { newRoom = true } }
                 }
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
@@ -46,6 +48,7 @@ struct Sidebar: View {
         .sheet(isPresented: $creating) { NewBotView().siloSheet() }
         .sheet(isPresented: $account) { AccountView(modal: true).siloSheet() }
         .sheet(isPresented: $newSpace) { NewSpaceSheet().siloSheet() }
+        .sheet(isPresented: $newRoom) { NewRoomView().siloSheet() }
     }
 
     private var head: some View {
@@ -118,7 +121,7 @@ private struct BotRow: View {
     @Environment(AppModel.self) private var model
     let bot: Silo_V1_Bot
 
-    private var on: Bool { bot.id == model.selectedBotID && !model.workspaceOpen }
+    private var on: Bool { bot.id == model.selectedBotID && !model.workspaceOpen && model.roomID == nil }
 
     var body: some View {
         let look = botLook(bot)
@@ -239,7 +242,7 @@ struct MenuGlyph: View {
 
     var body: some View {
         if sizeClass != .regular {
-            let others = spaces.bots.filter { $0.id != model.selectedBotID || model.workspaceOpen }
+            let others = spaces.bots.filter { $0.id != model.selectedBotID || model.workspaceOpen || model.roomID != nil }
             let needs = others.contains { botLook($0).lamp == .needsYou }
             let fresh = !needs && others.contains { $0.dashboardAsks + $0.feedUnread > 0 }
             Button { model.sidebarOpen = true } label: {

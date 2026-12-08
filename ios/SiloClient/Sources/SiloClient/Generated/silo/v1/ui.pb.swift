@@ -31,6 +31,10 @@ public nonisolated enum Silo_V1_ConfigSource: SwiftProtobuf.Enum, Swift.CaseIter
   case `default` // = 1
   case yaml // = 2
   case env // = 3
+
+  /// A default this machine gives in a SILO_DEFAULT_* variable (env_name):
+  /// it can be changed here, unlike CONFIG_SOURCE_ENV.
+  case machine // = 4
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -43,6 +47,7 @@ public nonisolated enum Silo_V1_ConfigSource: SwiftProtobuf.Enum, Swift.CaseIter
     case 1: self = .default
     case 2: self = .yaml
     case 3: self = .env
+    case 4: self = .machine
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -53,6 +58,7 @@ public nonisolated enum Silo_V1_ConfigSource: SwiftProtobuf.Enum, Swift.CaseIter
     case .default: return 1
     case .yaml: return 2
     case .env: return 3
+    case .machine: return 4
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -63,6 +69,7 @@ public nonisolated enum Silo_V1_ConfigSource: SwiftProtobuf.Enum, Swift.CaseIter
     .default,
     .yaml,
     .env,
+    .machine,
   ]
 
 }
@@ -10613,7 +10620,7 @@ public nonisolated struct Silo_V1_ListBackgroundResponse: Sendable {
 fileprivate nonisolated let _protobuf_package = "silo.v1"
 
 nonisolated extension Silo_V1_ConfigSource: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CONFIG_SOURCE_UNSPECIFIED\0\u{1}CONFIG_SOURCE_DEFAULT\0\u{1}CONFIG_SOURCE_YAML\0\u{1}CONFIG_SOURCE_ENV\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CONFIG_SOURCE_UNSPECIFIED\0\u{1}CONFIG_SOURCE_DEFAULT\0\u{1}CONFIG_SOURCE_YAML\0\u{1}CONFIG_SOURCE_ENV\0\u{1}CONFIG_SOURCE_MACHINE\0")
 }
 
 nonisolated extension Silo_V1_SignInRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

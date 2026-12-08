@@ -461,7 +461,7 @@ nonisolated extension Silo_V1_EgressDown: SwiftProtobuf.Message, SwiftProtobuf._
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .apply(let m) = current {v = m}
+          if case .apply(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -850,7 +850,7 @@ nonisolated extension Silo_V1_EgressUp: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .hello(let m) = current {v = m}
+          if case .hello(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -863,7 +863,7 @@ nonisolated extension Silo_V1_EgressUp: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .events(let m) = current {v = m}
+          if case .events(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -876,7 +876,7 @@ nonisolated extension Silo_V1_EgressUp: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .traffic(let m) = current {v = m}
+          if case .traffic(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -889,7 +889,7 @@ nonisolated extension Silo_V1_EgressUp: SwiftProtobuf.Message, SwiftProtobuf._Me
         var hadOneofValue = false
         if let current = self.body {
           hadOneofValue = true
-          if case .health(let m) = current {v = m}
+          if case .health(let m) = current {v = m; self.body = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
