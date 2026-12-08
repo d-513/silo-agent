@@ -49,7 +49,7 @@ export function SearchSources() {
   const { pending, sources, switching } = useSearchHealth();
   if (pending || switching || sources.length === 0) return null;
   return (
-    <Group title={t("Sources")} note={t("The sites the Built-in Scraper asks, as this server has seen them since it started. One that refuses is left alone for a while and the others answer in its place.")}>
+    <Group id="panel-search-try" title={t("Sources")} note={t("The sites the Built-in Scraper asks, as this server has seen them since it started. One that refuses is left alone for a while and the others answer in its place.")}>
       {sources.map((s) => (
         <SourceRow key={s.name} source={s} />
       ))}
@@ -88,7 +88,7 @@ export function SearchTry() {
   // nothing, it only asks.
   return (
     <Band className="grid gap-2">
-      <form onSubmit={(e) => void run(e)} className="flex items-center gap-2">
+      <form id="panel-search-try-form" onSubmit={(e) => void run(e)} className="flex items-center gap-2">
         <label className="relative block min-w-0 flex-1">
           <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
           <input

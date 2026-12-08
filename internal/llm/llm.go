@@ -48,6 +48,10 @@ type Message struct {
 	Images     []Image
 	ToolCalls  []ToolCall
 	ToolCallID string
+	// ShownBy marks a user message that is the pixels a tool call's result
+	// came with (a screenshot, a presented image), by that call's id: nobody
+	// wrote it. A provider whose tool results carry images puts them there.
+	ShownBy string
 	// Thinking holds the provider-signed reasoning of an assistant turn, and
 	// ThinkingModel the bare model that wrote it. A provider replays the
 	// blocks only to that same model (Anthropic needs them in a tool loop).

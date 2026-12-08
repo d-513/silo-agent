@@ -408,9 +408,19 @@ func (s *session) calls(list []call) (results []string, ended bool) {
 		}
 		res := s.mcp("tools/call", line{"name": strings.TrimPrefix(c.name, "mcp__silo__"), "arguments": input, "_meta": line{"claudecode/toolUseId": c.id}})
 		text := ""
-		if content, _ := res["content"].([]any); len(content) > 0 {
-			block, _ := content[0].(map[string]any)
-			text, _ = block["text"].(string)
+		content, _ := res["content"].([]any)
+		for i, b := range content {
+			block, _ := b.(map[string]any)
+			switch block["type"] {
+			case "text":
+				part, _ := block["text"].(string)
+				if i > 0 {
+					text += " + "
+				}
+				text += part
+			case "image":
+				text += "[image]"
+			}
 		}
 		if meta, _ := res["_meta"].(map[string]any); meta["claude/endTurn"] == true {
 			ended = true

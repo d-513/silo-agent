@@ -76,6 +76,7 @@ export function CaddyHealth() {
   if (!proxy?.configured) return null;
   return (
     <Group
+      id="panel-caddy-health"
       title={t("What Caddy serves")}
       note={t("Silo compares this with Caddy every 15 seconds and loads it again when they differ. Install the root certificate on a device to trust Silo's own certificates there.")}
       action={<RootButton proxy={proxy} />}

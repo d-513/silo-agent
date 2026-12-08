@@ -58,6 +58,8 @@ type State struct {
 	cpAddr   string
 	budget   int64
 	queryMin int
+	// inside is what of the operator's own network clients may reach.
+	inside inside
 }
 
 // NewState builds the gateway's state from an apply. A CA that does not
@@ -71,6 +73,7 @@ func NewState(a *v1.EgressApply) (*State, error) {
 		cpAddr:   a.GetCpAddr(),
 		budget:   a.GetLimits().GetUploadBudget(),
 		queryMin: int(a.GetLimits().GetQueryMin()),
+		inside:   newInside(a.GetInternal()),
 	}
 	if s.budget <= 0 {
 		s.budget = DefaultUploadBudget

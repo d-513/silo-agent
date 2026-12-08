@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -275,5 +276,21 @@ func TestGatewayForwardsToTheWorkersPort(t *testing.T) {
 	c.CPURL, c.WorkerAddr = "http://host.containers.internal", "0.0.0.0:9000"
 	if got := s.cpAddr(); got != "host.containers.internal:9000" {
 		t.Fatalf("a URL with no port: %q", got)
+	}
+}
+
+// The operator's egress.block_private and egress.allow reach the gateway, and
+// the pool the Bots' own networks come from is always among what it never
+// opens, so opening 10.0.0.0/8 does not let one Bot reach another's box.
+func TestGatewayIsToldWhatOfTheOwnNetworkIsOpen(t *testing.T) {
+	cfg := config.Config{Egress: config.Egress{BlockPrivate: true, SubnetPool: "10.213.0.0/16", Allow: "192.168.1.0/24, 10.0.4.20:8080, nonsense"}}
+	s := New(nil, nil, nil, func() config.Config { return cfg })
+	in := s.internal()
+	if in.GetOpen() || !slices.Equal(in.GetAllow(), []string{"192.168.1.0/24", "10.0.4.20:8080"}) || !slices.Equal(in.GetNever(), []string{"10.213.0.0/16"}) {
+		t.Fatalf("closed: %+v", in)
+	}
+	cfg.Egress.BlockPrivate = false
+	if in := s.internal(); !in.GetOpen() || !slices.Equal(in.GetNever(), []string{"10.213.0.0/16"}) {
+		t.Fatalf("open: %+v", in)
 	}
 }

@@ -10,7 +10,7 @@ Two different things reach out from a Silo installation, and each has its own gu
 
 ## The network filter
 
-Every Bot's machine, and every STDIO connector's sidecar, sits on a network of its own with a small **gateway** as its only way out. So one Bot cannot reach another, and no Bot can reach your LAN. The gateway sees every name looked up and every connection made, decrypts HTTPS with a certificate the machines trust, and blocks, flags or passes. What it does lands on the Bot's **Audit** tab and at **Admin → Audit**. Its settings are under **Admin → Settings → Network**, which also shows the gateway, its certificate, the resolvers in use and the state of each threat list.
+Every Bot's machine, and every STDIO connector's sidecar, sits on a network of its own with a small **gateway** as its only way out. So one Bot cannot reach another, and no Bot reaches your LAN unless you [open it](#your-own-network). The gateway sees every name looked up and every connection made, decrypts HTTPS with a certificate the machines trust, and blocks, flags or passes. What it does lands on the Bot's **Audit** tab and at **Admin → Audit**. Its settings are under **Admin → Settings → Network**, which also shows the gateway, its certificate, the resolvers in use and the state of each threat list.
 
 ```yaml
 egress:
@@ -19,6 +19,8 @@ egress:
   # trust: [registry.npmjs.org]
   # pass: [chat.example.com]
   # dns: 1.1.1.1, 9.9.9.9
+  # block_private: true
+  # allow: 192.168.1.20, 10.0.5.0/24, 10.0.4.20:8080
   # feeds: []
 ```
 
@@ -29,6 +31,17 @@ egress:
 - **Threat lists** (`feeds`) are downloaded and refreshed by the gateway. Three are built in and need no key: Spamhaus DROP, Emerging Threats' compromised IPs, and Hagezi's threat-intelligence domains. A host on one is blocked and recorded. Naming any feed replaces the built-in set; each is an `id`, a `url` and a `format` (`hosts`, `domains`, `ips` or `cidr_json`).
 - **Flags** are silent: secret-shaped strings going somewhere unexpected, random-looking domains, large uploads, beaconing, executables. The connection goes through and the line is on the Audit tab.
 - **Other protocols** than HTTP and HTTPS go through a SOCKS door, off per Bot until an owner turns it on.
+
+### Your own network
+
+By default no Bot reaches an internal address: loopback, private (`10/8`, `172.16/12`, `192.168/16`, `fc00::/7`), link-local, carrier-grade NAT (`100.64/10`, which is also Tailscale) and reserved ranges, nor a name that resolves to one. To let Bots use a service on your network, a NAS, a printer, a local model server, open it under **Your own network** on the same page:
+
+- **`allow`** opens the addresses it lists: IPs and CIDRs, each optionally with one port (`10.0.4.20:8080` opens that port alone). Names are not taken, since the check is made on the address being connected to.
+- **`block_private: false`** opens every internal address but link-local ones, where the cloud metadata services answer (`169.254.169.254`, and Alibaba's `100.100.100.200`). Those open only when `allow` lists them.
+
+Two things never open, whatever is set: loopback (the gateway's own) and `subnet_pool`, the Bots' own networks, so opening `10.0.0.0/8` does not let one Bot reach another's machine. It is the operator's setting alone: an owner cannot open anything from a Bot's Rules page, and `block` still wins over it. A change reaches the gateway within 30 seconds, and a Bot is told what is open in its prompt.
+
+A name on your network resolves as the gateway's [resolvers](#dns) answer it. An address typed as an IP has no route from a Bot's machine: Chromium sends it through the gateway by itself, and the Bot is told to use the gateway's HTTP proxy (`curl -x`) or `proxychains4` for one. A device with a self-signed certificate fails the gateway's check of the origin (`502`); list it in `pass` to forward it untouched.
 
 ### DNS
 
@@ -48,6 +61,8 @@ egress:
 | `egress.pass` | none | Forwarded untouched. |
 | `egress.feeds` | the three above | Threat lists, YAML only. |
 | `egress.dns` | the system's | The gateway's resolvers. |
+| `egress.block_private` | `true` | Keep Bots off internal addresses. Off opens them all but link-local and metadata ones. |
+| `egress.allow` | none | Internal addresses Bots may reach: IPs or CIDRs, each with an optional port. |
 | `egress.subnet_pool` | `10.213.0.0/16` | Where each client's `/24` is carved from (256 at once). Change it only if it collides with a network you use. |
 | `egress.image` | this release's | The gateway's image. See [Containers](/docs/config/containers/#images). |
 

@@ -23,6 +23,19 @@ html {
   border-bottom-color: var(--color-line);
 }
 
+/* The narrow header's menu: its glyph is the bars, or the cross while open,
+ * and an open menu keeps the header's hairline. */
+.site-menu .site-menu-close,
+.site-menu[open] .site-menu-open {
+  display: none;
+}
+.site-menu[open] .site-menu-close {
+  display: block;
+}
+.site-header:has(.site-menu[open]) {
+  border-bottom-color: var(--color-line);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

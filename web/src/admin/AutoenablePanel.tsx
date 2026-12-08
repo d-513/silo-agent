@@ -35,6 +35,7 @@ export function AutoenablePanel({ list, onSave }: { list?: AutoenableConnectors;
 
   return (
     <Group
+      id="panel-autoenable"
       title={t("On every new bot")}
       note={t("Library connectors every new Bot starts with, on top of the ones switched on in the Connectors Library. Removing one from a Bot does not re-add it.")}
       action={

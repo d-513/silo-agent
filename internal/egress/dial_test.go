@@ -18,13 +18,13 @@ func TestRefuseInternal(t *testing.T) {
 		"[2002:a00:1::]:80",   // 6to4 of 10.0.0.1
 		"[fe80::1]:80", "[fd00::1]:80",
 	} {
-		if err := refuseInternal("tcp", addr, nil); err == nil {
-			t.Errorf("refuseInternal(%s) let it through", addr)
+		if err := refuseInside(inside{})("tcp", addr, nil); err == nil {
+			t.Errorf("refuseInside(%s) let it through", addr)
 		}
 	}
 	for _, addr := range []string{"1.1.1.1:443", "[2606:4700:4700::1111]:443"} {
-		if err := refuseInternal("tcp", addr, nil); err != nil {
-			t.Errorf("refuseInternal(%s) = %v", addr, err)
+		if err := refuseInside(inside{})("tcp", addr, nil); err != nil {
+			t.Errorf("refuseInside(%s) = %v", addr, err)
 		}
 	}
 }
@@ -35,7 +35,7 @@ func TestOriginDialRefusesLoopback(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	if c, err := originDial(context.Background(), "tcp", ln.Addr().String()); err == nil {
+	if c, err := (*Guard)(nil).Dial(context.Background(), "tcp", ln.Addr().String()); err == nil {
 		c.Close()
 		t.Fatal("the origin dial reached loopback")
 	} else if !strings.Contains(err.Error(), "internal address") {

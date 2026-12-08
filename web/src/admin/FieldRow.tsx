@@ -56,6 +56,9 @@ export function FieldRow({
   dns = [],
   placeholder,
   hint,
+  renderLabel,
+  renderHint,
+  meta,
   onChange,
 }: {
   field: ConfigField;
@@ -67,21 +70,26 @@ export function FieldRow({
   placeholder?: string;
   // hint overrides the field's own, for one that follows the value.
   hint?: string;
+  // Optional overrides used by settings search for match highlighting and context.
+  renderLabel?: (name: string) => ReactNode;
+  renderHint?: (note: string | undefined) => ReactNode;
+  meta?: ReactNode;
   onChange: (v: string) => void;
 }) {
   const locked = field.source === ConfigSource.ENV;
   const name = labelOf(field.key, engines, providers, dns);
-  const note = hint ?? hintOf(field.key, engines, providers, dns);
+  const rawNote = hint ?? hintOf(field.key, engines, providers, dns);
+  const note = renderHint ? renderHint(rawNote) : rawNote;
   const label = (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      {name}
+      {renderLabel ? renderLabel(name) : name}
       <SourceChips field={field} />
     </span>
   );
 
   if (field.type === "bool") {
     return (
-      <SettingRow label={label} hint={note}>
+      <SettingRow label={label} hint={note} meta={meta} settingKey={field.key}>
         <Switch on={value === "true"} disabled={locked} title={name} onChange={(v) => onChange(v ? "true" : "false")} />
       </SettingRow>
     );
@@ -108,7 +116,7 @@ export function FieldRow({
     control = <Select value={value} onChange={onChange} disabled={locked} ariaLabel={name} options={ttls.map((t) => ({ value: t, label: t }))} />;
   } else if (field.type === "text") {
     return (
-      <SettingRow label={label} hint={note} stack>
+      <SettingRow label={label} hint={note} meta={meta} stack settingKey={field.key}>
         <textarea
           className={`${textareaClass} h-[140px]`}
           autoComplete="off"
@@ -136,7 +144,7 @@ export function FieldRow({
   }
 
   return (
-    <SettingRow label={label} hint={note}>
+    <SettingRow label={label} hint={note} meta={meta} settingKey={field.key}>
       {control}
     </SettingRow>
   );

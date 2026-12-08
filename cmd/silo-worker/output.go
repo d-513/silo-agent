@@ -299,8 +299,11 @@ func (f *outFilter) Close() {
 
 // cleanOutput is the output as a terminal would be left showing it: CRLF is
 // a line end, a line redrawn with \r keeps what was drawn last, and progress
-// marker lines are gone.
+// marker lines are gone, and so are the sequences that only tell a terminal
+// something and draw nothing (OSC: a window title, which a login shell's
+// profile may set as it leaves).
 func cleanOutput(s string) string {
+	s = dropOSC(s)
 	if !strings.ContainsAny(s, "\r") && !strings.Contains(s, progressMarker) {
 		return s
 	}
@@ -332,6 +335,35 @@ func cleanOutput(s string) string {
 		}
 		b.WriteString(line)
 	}
+	return b.String()
+}
+
+// dropOSC takes out operating system commands: ESC ] up to BEL or ESC \.
+// One that never ends is left as it is.
+func dropOSC(s string) string {
+	const start = "\x1b]"
+	if !strings.Contains(s, start) {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for {
+		i := strings.Index(s, start)
+		if i < 0 {
+			break
+		}
+		rest := s[i+len(start):]
+		end, n := strings.IndexByte(rest, '\a'), 1
+		if st := strings.Index(rest, "\x1b\\"); st >= 0 && (end < 0 || st < end) {
+			end, n = st, 2
+		}
+		if end < 0 {
+			break
+		}
+		b.WriteString(s[:i])
+		s = rest[end+n:]
+	}
+	b.WriteString(s)
 	return b.String()
 }
 

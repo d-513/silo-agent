@@ -262,6 +262,8 @@ egress:
   trust: [registry.internal.example.com]
   pass: [chat.example.com]
   dns: 1.1.1.1, 9.9.9.9
+  block_private: true             # false opens internal addresses but link-local
+  allow: 192.168.1.20, 10.0.4.20:8080   # opened even while block_private is on
   feeds:                          # naming any replaces the three built in
     - id: spamhaus_drop
       url: https://www.spamhaus.org/drop/drop_v4.json

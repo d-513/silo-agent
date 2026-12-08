@@ -69,6 +69,13 @@ bootstrap:
 #   block_private: true
 #   allow: 127.0.0.1:9223        # internal addresses that stay reachable
 
+# What of your network the Bots' machines may reach through the network
+# filter. Nothing internal by default; loopback and the Bots' own networks
+# never. Env: SILO_EGRESS__BLOCK_PRIVATE, SILO_EGRESS__ALLOW
+# egress:
+#   block_private: true          # false opens internal addresses but link-local and metadata
+#   allow: 192.168.1.20, 10.0.4.20:8080   # opened even while block_private is on
+
 # Sign-in (site/src/content/docs/docs/config/sign-in.mdx). More people get an account from
 # an invite link in Admin → Users.
 # auth:

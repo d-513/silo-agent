@@ -429,6 +429,18 @@
    "envName": "SILO_EGRESS__DNS"
   },
   {
+   "key": "egress.block_private",
+   "value": "true",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__BLOCK_PRIVATE",
+   "type": "bool"
+  },
+  {
+   "key": "egress.allow",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_EGRESS__ALLOW"
+  },
+  {
    "key": "caddy.admin",
    "source": "CONFIG_SOURCE_DEFAULT",
    "envName": "SILO_CADDY__ADMIN"

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"image"
 	"image/jpeg"
 	"os"
@@ -84,5 +85,37 @@ func TestImageSize(t *testing.T) {
 	w, h, err := imageSize(p)
 	if err != nil || w != desktop.Width || h != desktop.Height {
 		t.Fatalf("%dx%d %v", w, h, err)
+	}
+}
+
+// A key or text sent to a desktop with no focused window goes nowhere, and
+// xdotool calls that success: the worker refuses it and says why.
+func TestKeysNeedAFocusedWindow(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "sent")
+	script := "#!/bin/sh\nif [ \"$1\" = getactivewindow ]; then [ -e " + filepath.Join(dir, "window") + " ]; exit $?; fi\necho \"$@\" >> " + log + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "xdotool"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	w := &worker{workspace: dir}
+	ctx := context.Background()
+	if _, err := w.key(ctx, "ctrl+l"); !errors.Is(err, errNoFocus) {
+		t.Fatalf("key on a bare desktop: %v", err)
+	}
+	if _, err := w.typeText(ctx, "x.com"); !errors.Is(err, errNoFocus) {
+		t.Fatalf("type on a bare desktop: %v", err)
+	}
+	if _, err := os.Stat(log); err == nil {
+		t.Fatal("something was sent to a desktop with no focused window")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "window"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := w.key(ctx, "ctrl+l"); err != nil || out != "key ctrl+l" {
+		t.Fatalf("key with a window: %q %v", out, err)
+	}
+	if out, err := w.typeText(ctx, "x.com"); err != nil || out != "typed" {
+		t.Fatalf("type with a window: %q %v", out, err)
 	}
 }

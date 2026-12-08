@@ -839,7 +839,7 @@ func (a *App) runLoop(ctx context.Context, req run.Request, runID string, lr *li
 					later = lookOmitted
 				}
 				a.record(runID, seenKind, later, tc.Name, "")
-				shown = append(shown, llm.Message{Role: llm.RoleUser, Text: itype, Images: []llm.Image{vimg}})
+				shown = append(shown, llm.Message{Role: llm.RoleUser, Text: itype, Images: []llm.Image{vimg}, ShownBy: tc.ID})
 			}
 			// A channel gets the file itself; a Bot being answered gets it
 			// back with the reply.

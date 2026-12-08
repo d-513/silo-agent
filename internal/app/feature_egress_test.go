@@ -497,3 +497,32 @@ func TestEgressGatewayKeepsItsAddressWhenRecreated(t *testing.T) {
 		t.Fatalf("recreated gateway at %q (%v), the box still uses %q", addr, err, net.DNS)
 	}
 }
+
+// A Bot is told what of the operator's own network it may reach, and how to
+// reach a bare address there; with nothing opened its prompt says nothing of
+// it, and the text is the operator's alone, the same for every Bot.
+func TestEgressPromptNamesWhatOfTheOwnNetworkIsOpen(t *testing.T) {
+	h := apptest.New(t)
+	bot := h.CreateBot("Closed")
+	if p := h.App.SystemPromptText(bot.Id); !strings.Contains(p, "SILO_SOCKS_PROXY") || strings.Contains(p, "own network") {
+		t.Fatalf("closed prompt:\n%s", p)
+	}
+
+	h = apptest.New(t, apptest.WithYAML("egress:\n  allow: \"192.168.1.0/24, 10.0.4.20:8080\"\n"))
+	a, b := h.CreateBot("Ada"), h.CreateBot("Bea")
+	p := h.App.SystemPromptText(a.Id)
+	for _, want := range []string{"192.168.1.0/24, 10.0.4.20:8080", "SILO_EGRESS_DNS", ":8888"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("the prompt does not say %q:\n%s", want, p)
+		}
+	}
+	section := func(p string) string { i := strings.Index(p, "own network"); return p[i-200 : i+400] }
+	if section(p) != section(h.App.SystemPromptText(b.Id)) {
+		t.Error("two Bots are told different things about the operator's network")
+	}
+
+	h = apptest.New(t, apptest.WithYAML("egress:\n  block_private: false\n"))
+	if p := h.App.SystemPromptText(h.CreateBot("Open").Id); !strings.Contains(p, "its private addresses, except link-local and cloud metadata ones") {
+		t.Errorf("open prompt:\n%s", p)
+	}
+}

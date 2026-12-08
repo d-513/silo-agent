@@ -8,6 +8,7 @@ import (
 	"github.com/knadh/koanf/v2"
 
 	"silo.agent/internal/egress"
+	"silo.agent/internal/netguard"
 	"silo.agent/internal/version"
 )
 
@@ -32,6 +33,15 @@ type Egress struct {
 	// comma-separated IPs, each optionally with a port. Empty means the
 	// system's, as the control plane's own resolv.conf names them.
 	DNS string `koanf:"dns"`
+	// BlockPrivate keeps the boxes off the operator's own network: private,
+	// carrier-grade NAT, link-local and reserved addresses, and names that
+	// resolve to one. Off, they are reachable but link-local and the cloud
+	// metadata addresses. Loopback and the boxes' own networks never are.
+	BlockPrivate bool `koanf:"block_private"`
+	// Allow lists internal addresses that stay reachable while BlockPrivate
+	// is on (and opens link-local or metadata ones while it is off):
+	// comma-separated IPs or CIDRs, each optionally with one port.
+	Allow string `koanf:"allow"`
 }
 
 // EgressFeed is one threat list the gateway refreshes on its own.
@@ -85,6 +95,18 @@ func (c Config) EgressFeeds() []EgressFeed {
 	return DefaultEgressFeeds
 }
 
+// EgressInternal is what of the operator's own network the boxes reach, as
+// the gateway is told it. A bad allow entry (possible only from the
+// environment, which is not validated) is left out.
+func (c Config) EgressInternal() (open bool, allow []string) {
+	for _, f := range splitList(c.Egress.Allow) {
+		if _, err := netguard.ParseAllow(f); err == nil {
+			allow = append(allow, f)
+		}
+	}
+	return !c.Egress.BlockPrivate, allow
+}
+
 // EgressDNS is the resolvers the operator named for the gateway. A bad entry
 // (possible only from the environment, which is not validated) is skipped.
 func (c Config) EgressDNS() []string {
@@ -130,7 +152,7 @@ func validateEgress(k *koanf.Koanf) error {
 	known := map[string]bool{
 		"egress.enabled": true, "egress.image": true, "egress.subnet_pool": true,
 		"egress.block": true, "egress.trust": true, "egress.pass": true, "egress.feeds": true,
-		"egress.dns": true,
+		"egress.dns": true, "egress.block_private": true, "egress.allow": true,
 	}
 	for _, key := range k.Keys() {
 		if strings.HasPrefix(key, "egress.") && !known[key] {
@@ -154,6 +176,23 @@ func validateEgress(k *koanf.Koanf) error {
 		if p.Bits() > EgressSubnetBits {
 			return fmt.Errorf("egress.subnet_pool must be no smaller than a /%d", EgressSubnetBits)
 		}
+	}
+	switch v := k.Get("egress.block_private").(type) {
+	case nil, bool:
+	case string:
+		if v != "true" && v != "false" && v != "" {
+			return fmt.Errorf("egress.block_private must be true or false")
+		}
+	default:
+		return fmt.Errorf("egress.block_private must be true or false")
+	}
+	switch k.Get("egress.allow").(type) {
+	case nil, string:
+	default:
+		return fmt.Errorf("egress.allow must be one comma-separated string of IPs and CIDRs")
+	}
+	if _, err := netguard.ParseAllow(k.String("egress.allow")); err != nil {
+		return fmt.Errorf("egress.allow: %w", err)
 	}
 	switch k.Get("egress.dns").(type) {
 	case nil, string:

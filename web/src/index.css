@@ -779,6 +779,27 @@ details > summary::-webkit-details-marker {
   }
 }
 
+/* Calm highlight when jumping to a setting from Admin → Settings search. */
+@keyframes silo-setting-flash {
+  0% {
+    background-color: var(--color-cobalt-pale);
+  }
+  70% {
+    background-color: var(--color-cobalt-pale);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.silo-setting-flash {
+  animation: silo-setting-flash 1.5s var(--ease-quiet) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .silo-setting-flash {
+    animation: none;
+  }
+}
+
 /* The breathing ink dot at the end of a streaming reply. */
 .silo-live .silo-md > :last-child:not(ul, ol, pre, table, .silo-md-table)::after,
 .silo-live .silo-md > :is(ul, ol):last-child > li:last-child::after {

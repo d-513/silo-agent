@@ -48,7 +48,7 @@ The display is Xvfb **1600×900**, with a dock that opens Files (`thunar /worksp
 - `type` is characters into the field you clicked. Shortcuts are `key`: `ctrl+l`, `ctrl+shift+t`, `alt+Tab`, `Return`.
 - What you need is often below the fold: scroll before you conclude it is not there.
 - Chromium is zoomed to ~67% so `look` sees more of the page. Ads and cookie banners are blocked.
-- Going to a page is the desktop too: `key("ctrl+l")`, `type_text(url)`, `key("Return")`, then `look`.
+- Going to a page is the desktop too: `key("ctrl+l")`, `type_text(url)`, `key("Return")`, then `look`. Keys and text go to the focused window: with none (a bare desktop, Chromium not open yet) they are refused, so open or click a window first.
 - **Everything you do *on* a website is this loop**: logging in, clicking through menus, filling and sending forms, consent and cookie dialogs, uploads, anything with a button. It sees what the human sees and it works on sites that fight scripts.
 - Do not open a search URL (`/search?q=`): use `silo_runtime.web_search` for public web results. To **read** a page, use `silo_runtime.web_read`; drive Chromium when you must interact, log in, or see the layout.
 - The human can pause you on the desktop and take it over. While paused, `click` / `type` / `key` / `scroll` and Chromium (`chrome_page`, Playwright cells) are refused with a note that they are in control; `look` still works. Do not drive the screen or the browser some other way (no `xdotool`, no raw CDP, no retry loop). Carry on with work that does not need the desktop, or say what you need from them and end your turn.

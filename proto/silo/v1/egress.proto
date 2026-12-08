@@ -38,6 +38,24 @@ message EgressApply {
   // order of preference: the operator's egress.dns, else the control plane's
   // own system resolvers. Empty, the gateway falls back to its resolv.conf.
   repeated string dns_servers = 9;
+  // What of the operator's own network a client may reach (egress.block_private,
+  // egress.allow). Absent, nothing internal is.
+  EgressInternal internal = 10;
+}
+
+// EgressInternal opens internal addresses (private, carrier-grade NAT,
+// link-local, reserved) to the clients. Loopback, the unspecified address and
+// the never ranges stay refused whatever it says.
+message EgressInternal {
+  // Every internal address is reachable but link-local and cloud metadata
+  // ones, which only allow opens.
+  bool open = 1;
+  // Internal addresses reachable even while closed: an IP or CIDR, each
+  // optionally with one port (10.0.4.20, 10.0.5.0/24, 192.168.1.5:8080).
+  repeated string allow = 2;
+  // CIDRs no client reaches however open: the pool the clients' own networks
+  // are carved from, so one Bot never reaches another's box.
+  repeated string never = 3;
 }
 
 // EgressClient is one container on its own internal network. The gateway

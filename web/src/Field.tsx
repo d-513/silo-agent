@@ -128,6 +128,7 @@ export function SettingRow({
   error,
   meta,
   stack = false,
+  settingKey,
   children,
 }: {
   label: ReactNode;
@@ -136,11 +137,14 @@ export function SettingRow({
   // meta sits at the end of the label line (a counter, a source chip).
   meta?: ReactNode;
   stack?: boolean;
+  // Optional key for scrolling to and flashing a row from settings search.
+  settingKey?: string;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`group/field grid gap-x-8 gap-y-2.5 px-5 py-4 ${stack ? "" : "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,340px)] @2xl/page:items-center"}`}
+      data-setting-key={settingKey}
+      className={`group/field scroll-mt-8 grid gap-x-8 gap-y-2.5 px-5 py-4 ${stack ? "" : "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,340px)] @2xl/page:items-center"}`}
       data-invalid={error ? "" : undefined}
     >
       <div className="min-w-0">

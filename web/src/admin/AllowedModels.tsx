@@ -10,49 +10,11 @@ import { Band, Block, Empty, Group } from "./kit";
 import { LiveChip } from "./LiveChip";
 import { ProviderMark } from "./ProviderMap";
 import { jobsUsing, providerOf } from "./providerJobs";
-import { type ModelKind } from "./providerModels";
+import { ALLOWLISTS, type ModelKind } from "./providerModels";
 import { useSettingsForm } from "./useAdminSettings";
-import { msg, t } from "../i18n.ts";
+import { t } from "../i18n.ts";
 
-// What each allowlist is for, in the panel's own words.
-export const ALLOWLISTS: Record<ModelKind, { title: string; note: string; none: string; example: string }> = {
-  text: {
-    title: msg("Allowed text models"),
-    note: msg("Models that write. A chat's model menu and a Bot's default offer these, and a Bot may switch to any of them."),
-    none: msg("No text models allowed yet."),
-    example: msg("model name, e.g. gpt-5.6-luna"),
-  },
-  decision: {
-    title: msg("Allowed decision models"),
-    note: msg("Models that answer typed questions (yes or no, a choice, a score) with probabilities instead of text, in a fraction of a second. The Bot's decide tool may name any of these; a chat cannot use them."),
-    none: msg("No decision models allowed yet. Without one the Bot has no decide tool."),
-    example: msg("model name, e.g. jev-latest"),
-  },
-  transcription: {
-    title: msg("Allowed speech-to-text models"),
-    note: msg("Models that turn speech into text: dictation, the transcribe tool and what you say on a call."),
-    none: msg("No speech-to-text models allowed yet."),
-    example: msg("model name, e.g. openai/whisper-1"),
-  },
-  speech: {
-    title: msg("Allowed speech models"),
-    note: msg("Models that read text aloud: Read aloud and a Bot's voice on a call. Each Bot picks one of these and a voice."),
-    none: msg("No speech models allowed yet."),
-    example: msg("model name, e.g. hexgrad/kokoro-82m"),
-  },
-  embedding: {
-    title: msg("Allowed embedding models"),
-    note: msg("Models that turn text into vectors for search by meaning. Only the Embeddings job uses one."),
-    none: msg("No embedding models allowed yet."),
-    example: msg("model name, e.g. openai/text-embedding-3-small"),
-  },
-  image: {
-    title: msg("Allowed image models"),
-    note: msg("Models that make and edit pictures. A Bot's generate_image tool can name any of these."),
-    none: msg("No image models allowed yet. Without one the Bot has no generate_image tool."),
-    example: msg("model name, e.g. flux-3-image"),
-  },
-};
+export { ALLOWLISTS };
 
 // One kind's allowlist (the text models every chat's model menu offers, the
 // decision models, …). A change here saves at once, on its own. A model a

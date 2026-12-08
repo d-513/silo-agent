@@ -40,7 +40,7 @@ export function OidcSettings() {
         </Btn>
       }
     >
-      <SettingRow label={t("Redirect URI")} hint={t("Register this at the provider. It follows the Public URL under Server.")}>
+      <SettingRow settingKey="panel-oidc-redirect" label={t("Redirect URI")} hint={t("Register this at the provider. It follows the Public URL under Server.")}>
         <div className="flex w-full items-center gap-1 rounded-control bg-well py-1 pr-1 pl-3">
           <code className="min-w-0 flex-1 font-mono text-label leading-5 break-all text-ink">{oidcRedirectUrl}</code>
           <CopyButton text={oidcRedirectUrl} title={t("Copy the redirect URI")} className="shrink-0" />
