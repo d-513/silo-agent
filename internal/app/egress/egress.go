@@ -499,6 +499,7 @@ func (s *Service) renderApply() (*v1.EgressApply, error) {
 		Feeds:    s.feeds(),
 	}
 	apply.DnsServers, _ = s.dnsServers()
+	apply.Internal = s.internal()
 	seenBot := map[string]bool{}
 	for _, c := range clients {
 		apply.Clients = append(apply.Clients, &v1.EgressClient{
@@ -514,6 +515,15 @@ func (s *Service) renderApply() (*v1.EgressApply, error) {
 		}
 	}
 	return apply, nil
+}
+
+// internal is what of the operator's own network the clients reach. The pool
+// their own networks are carved from is never among it, so opening 10.0.0.0/8
+// does not let one Bot reach another's box.
+func (s *Service) internal() *v1.EgressInternal {
+	cfg := s.cfg()
+	open, allow := cfg.EgressInternal()
+	return &v1.EgressInternal{Open: open, Allow: allow, Never: []string{cfg.EgressPool().String()}}
 }
 
 // dnsServers are the resolvers the gateway is told to use, and where they came

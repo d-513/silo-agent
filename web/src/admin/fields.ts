@@ -1,4 +1,4 @@
-import { type CaddyDNSProvider, type Provider, type SearchEngine } from "../gen/silo/v1/ui_pb";
+import type { CaddyDNSProvider, Provider, SearchEngine } from "../gen/silo/v1/ui_pb";
 import { msg, t } from "../i18n.ts";
 
 export const LABELS: Record<string, string> = {
@@ -68,6 +68,8 @@ export const LABELS: Record<string, string> = {
   "egress.pass": msg("Hosts without inspection"),
   "egress.feeds": msg("Threat lists"),
   "egress.dns": msg("DNS servers"),
+  "egress.block_private": msg("Block private addresses"),
+  "egress.allow": msg("Exceptions"),
   "reader.render": msg("Render pages that need scripts"),
   "reader.block_private": msg("Block private addresses"),
   "reader.allow": msg("Exceptions"),
@@ -137,6 +139,10 @@ export const HINTS: Record<string, string> = {
   "egress.pass": msg("Hosts forwarded without being looked at, for a service the gateway would otherwise break (websockets, unusual TLS)."),
   "egress.dns":
     msg("The resolvers the gateway looks names up with, comma-separated IPs, each optionally with a port (1.1.1.1, 9.9.9.9, 10.0.0.53:5353). Empty uses the system's, as this server's own resolv.conf names them."),
+  "egress.block_private":
+    msg("Keeps every Bot's machine off loopback, private (10.x, 172.16-31.x, 192.168.x), link-local, carrier-grade NAT (Tailscale) and other internal addresses, and names that resolve to one. Off, they are all reachable but link-local and cloud metadata addresses. Loopback and the Bots' own networks are never reachable."),
+  "egress.allow":
+    msg("Internal addresses every Bot's machine may reach, comma-separated: an IP or a CIDR, optionally with one port (192.168.1.20, 10.0.5.0/24, 10.0.4.20:8080). Names are not taken. Also opens a link-local or metadata address while the block is off."),
   "egress.feeds":
     msg("Threat lists the gateway downloads and keeps current on its own. Three are built in, none needing a key: Spamhaus DROP, Emerging Threats' compromised IPs, and Hagezi's threat-intelligence domains. A host on one is blocked and recorded on the Bot's timeline."),
   "reader.render":
@@ -229,7 +235,10 @@ export const MAIL_NOTE =
   msg("Gives every Bot a receive-only address. The control plane runs its own small SMTP listener and files what arrives in the Bot's inbox, where the Bot reads it with list_mail and read_mail. Nothing is ever sent, so there is no relay or sender reputation to look after. On as soon as a domain is set; changes here apply within a few seconds, without a restart.");
 
 export const NETWORK_NOTE =
-  msg("Every Bot's machine has its own network with this gateway as its only way out, so a Bot cannot reach another Bot or your network. The gateway sees the host and the bytes, never the content of a connection it lets through. Each Bot's owner may tighten these lists from that Bot's Rules page, and may ask for a host to be allowed; nothing an owner does can loosen what is set here.");
+  msg("Every Bot's machine has its own network with this gateway as its only way out, so a Bot cannot reach another Bot, nor your network unless you open it below. The gateway sees the host and the bytes, never the content of a connection it lets through. Each Bot's owner may tighten these lists from that Bot's Rules page, and may ask for a host to be allowed; nothing an owner does can loosen what is set here.");
+
+export const INSIDE_NOTE =
+  msg("What of your own network the Bots may use, such as a NAS, a printer or a model server on your LAN. Nothing by default. Only you can open it: a Bot's owner cannot, and Blocked hosts still win. A change reaches the gateway within 30 seconds, and every Bot is told what is open.");
 
 export const READER_NOTE =
   msg("silo_runtime.web_read fetches a page from this server and returns its text. The address comes from a Bot, which may be repeating what a web page told it, so internal addresses are refused unless you open them here. Hosts on the network filter's block list are refused too.");

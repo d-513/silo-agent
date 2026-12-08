@@ -166,6 +166,8 @@ Every key, its default, and the page that explains it. A key's environment varia
 | `egress.pass` | none | Forwarded untouched |
 | `egress.feeds` | three built in | Threat lists, YAML only |
 | `egress.dns` | the system's | The gateway's resolvers |
+| `egress.block_private` | `true` | Keep Bots off internal addresses |
+| `egress.allow` | none | Internal addresses Bots may reach |
 | `egress.subnet_pool` | `10.213.0.0/16` | Client networks |
 | `egress.image` | this build's | The gateway's image |
 

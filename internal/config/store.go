@@ -34,6 +34,7 @@ func setDefaults(k *koanf.Koanf) {
 	_ = k.Set("egress.enabled", true)
 	_ = k.Set("egress.image", DefaultEgressImage())
 	_ = k.Set("egress.subnet_pool", DefaultEgressPool)
+	_ = k.Set("egress.block_private", true)
 	_ = k.Set("tunnels.enabled", true)
 	_ = k.Set("mail.enabled", true)
 	_ = k.Set("mail.addr", DefaultMailAddr)

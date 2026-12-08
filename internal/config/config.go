@@ -754,6 +754,8 @@ var fieldDefs = []fieldMeta{
 	{Key: "egress.pass"},
 	{Key: "egress.feeds"},
 	{Key: "egress.dns"},
+	{Key: "egress.block_private", Type: "bool"},
+	{Key: "egress.allow"},
 	{Key: "caddy.admin"},
 	{Key: "caddy.upstream"},
 	{Key: "caddy.mode"},

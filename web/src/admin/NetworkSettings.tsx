@@ -8,9 +8,13 @@ import { UI, type EgressStatus, type FeedStatus } from "../gen/silo/v1/ui_pb";
 import { reload } from "../query";
 import { FieldGroup } from "./FieldGroup";
 import { Block, Empty, Fact, Facts, Group } from "./kit";
-import { NETWORK_NOTE } from "./fields";
+import { INSIDE_NOTE, NETWORK_NOTE } from "./fields";
 import { useSettingsForm } from "./useAdminSettings";
 import { t } from "../i18n.ts";
+
+// The settings that open the operator's own network to the Bots, a group of
+// their own so they are found.
+const INSIDE = new Set(["egress.block_private", "egress.allow"]);
 
 // Admin → Settings → Network: the gateway every Bot's machine leaves through.
 // The fields are the form's; what the gateway itself is doing is read here.
@@ -18,7 +22,8 @@ export function NetworkSettings() {
   const { fields } = useSettingsForm();
   return (
     <>
-      <FieldGroup title={t("Network filter")} note={t(NETWORK_NOTE)} rows={fields.filter((f) => f.key.startsWith("egress."))} />
+      <FieldGroup title={t("Network filter")} note={t(NETWORK_NOTE)} rows={fields.filter((f) => f.key.startsWith("egress.") && !INSIDE.has(f.key))} />
+      <FieldGroup title={t("Your own network")} note={t(INSIDE_NOTE)} rows={fields.filter((f) => INSIDE.has(f.key))} />
       <EgressHealth />
     </>
   );
@@ -49,6 +54,7 @@ function EgressHealth() {
   return (
     <>
       <Group
+        id="panel-gateway"
         title={t("Gateway")}
         note={t("Every Bot's own network meets the gateway here. It answers DNS, keeps the threat lists below current, and records what it blocks or flags on the Bot's timeline.")}
         action={
@@ -100,7 +106,7 @@ function EgressHealth() {
         </SettingRow>
       </Group>
 
-      <Group title={t("Threat lists")} note={t("What the gateway blocks by reputation, and when each list was last loaded.")}>
+      <Group id="panel-threat-lists" title={t("Threat lists")} note={t("What the gateway blocks by reputation, and when each list was last loaded.")}>
         {feeds.length === 0 ? (
           <Empty>{t("No threat lists are loaded.")}</Empty>
         ) : (

@@ -55,6 +55,7 @@ export function OperatorRulesPanel() {
 
   return (
     <Group
+      id="panel-operator-rules"
       title={t("Operator rules")}
       note={t("A rule here applies to every Bot, on top of whatever its owner set. A locked row is a floor: an owner may make it stricter, never looser. An unlocked one is only a default the owner overrides. Use * as the action to cover a whole connector.")}
       action={

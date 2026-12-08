@@ -15,13 +15,19 @@ function FindProxyForURL(url, host) {
   if (!m) {
     return "DIRECT";
   }
+  // The box's own services (a dev server, Chromium's debugging port).
+  if (isPlainHostName(host) || host == "localhost" || shExpMatch(host, "127.*") || host == "[::1]" || host == "::1") {
+    return "DIRECT";
+  }
+  // An address typed as one has no route from the box (only names lead to
+  // the gateway, which answers every one with itself), so it goes to the
+  // door on any port. Whether it may be reached is the gateway's to say.
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.indexOf(":") >= 0) {
+    return GATEWAY;
+  }
   var scheme = m[1].toLowerCase();
   var port = m[3] ? parseInt(m[3], 10) : (scheme == "https" || scheme == "wss" ? 443 : 80);
   if (port == 80 || port == 443) {
-    return "DIRECT";
-  }
-  // The box's own services (a dev server, Chromium's debugging port).
-  if (isPlainHostName(host) || host == "localhost" || shExpMatch(host, "127.*") || host == "[::1]" || host == "::1") {
     return "DIRECT";
   }
   return GATEWAY;

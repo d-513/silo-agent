@@ -21,6 +21,13 @@ var Lead string
 //go:embed NETWORK.md
 var Network string
 
+// NetworkInside follows Network while the operator has opened some of their
+// own network to the boxes; {what} names what (egress.block_private,
+// egress.allow).
+//
+//go:embed NETWORK_INSIDE.md
+var NetworkInside string
+
 // Channel is appended to the system prompt when a run replies over a channel.
 //
 //go:embed CHANNEL.md

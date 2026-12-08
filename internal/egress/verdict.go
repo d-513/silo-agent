@@ -7,8 +7,6 @@ import (
 	"net/netip"
 	"strings"
 	"time"
-
-	"silo.agent/internal/netguard"
 )
 
 // Request is one flow the filter is asked about. Payload is the text it reads
@@ -109,7 +107,7 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 			return Verdict{Block: true, Reason: "threat_list", Detail: "on threat list " + id}
 		}
 	}
-	if v, ok := g.checkAddrs(ctx, c, host); ok {
+	if v, ok := g.checkAddrs(ctx, c, host, req.Port); ok {
 		return v
 	}
 	// A web request to a port browsers refuse (mail, ssh, databases) is a way
@@ -200,12 +198,13 @@ func (g *Guard) CheckResponse(c *Client, host string, head []byte, contentType s
 }
 
 // checkAddrs blocks a host that is, or resolves to, an address the box must
-// never reach (inside, loopback, metadata), one a block list covers, or one a
+// not reach (inside, unless the operator opened it; loopback and metadata),
+// one a block list covers, or one a
 // threat list names: the
 // address lists (Spamhaus DROP, compromised IPs) are of servers, and a name is
 // how a box reaches one. The dial checks the address again (Guard.Dial), so a
 // name that answers differently the second time gains nothing.
-func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string) (Verdict, bool) {
+func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string, port int) (Verdict, bool) {
 	var addrs []netip.Addr
 	if a, err := netip.ParseAddr(host); err == nil {
 		addrs = []netip.Addr{a}
@@ -218,8 +217,8 @@ func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string) (Verdict
 	}
 	for _, a := range addrs {
 		a = a.Unmap()
-		if internalAddr(a) {
-			return Verdict{Block: true, Reason: "private", Detail: "resolves to internal address " + a.String()}, true
+		if g.State.inside.refused(netip.AddrPortFrom(a, uint16(port))) {
+			return Verdict{Block: true, Reason: "private", Detail: "resolves to internal address " + a.String() + ", which the operator has not opened"}, true
 		}
 		// A block list's address or CIDR covers a name that resolves there.
 		if why, ok := g.State.blocked(c, a.String()); ok {
@@ -232,15 +231,6 @@ func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string) (Verdict
 		}
 	}
 	return Verdict{}, false
-}
-
-// internalAddr reports whether a is loopback, private, link-local, multicast,
-// unspecified, metadata (169.254.169.254, and 100.100.100.200 in carrier-grade
-// NAT space) or reserved: never a place a Bot's traffic should reach. It is
-// netguard's list, so an IPv4 address carried in IPv6 (mapped, NAT64, 6to4) is
-// judged by the one inside, the same as the dial guard judges it.
-func internalAddr(a netip.Addr) bool {
-	return a.IsValid() && netguard.Internal(a)
 }
 
 // queryOf returns the query string of a path, without the "?".

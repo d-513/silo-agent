@@ -105,7 +105,10 @@ type EgressApply struct {
 	// The resolvers the gateway looks outside names up with, as ip:port, in
 	// order of preference: the operator's egress.dns, else the control plane's
 	// own system resolvers. Empty, the gateway falls back to its resolv.conf.
-	DnsServers    []string `protobuf:"bytes,9,rep,name=dns_servers,json=dnsServers,proto3" json:"dns_servers,omitempty"`
+	DnsServers []string `protobuf:"bytes,9,rep,name=dns_servers,json=dnsServers,proto3" json:"dns_servers,omitempty"`
+	// What of the operator's own network a client may reach (egress.block_private,
+	// egress.allow). Absent, nothing internal is.
+	Internal      *EgressInternal `protobuf:"bytes,10,opt,name=internal,proto3" json:"internal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -203,6 +206,82 @@ func (x *EgressApply) GetDnsServers() []string {
 	return nil
 }
 
+func (x *EgressApply) GetInternal() *EgressInternal {
+	if x != nil {
+		return x.Internal
+	}
+	return nil
+}
+
+// EgressInternal opens internal addresses (private, carrier-grade NAT,
+// link-local, reserved) to the clients. Loopback, the unspecified address and
+// the never ranges stay refused whatever it says.
+type EgressInternal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Every internal address is reachable but link-local and cloud metadata
+	// ones, which only allow opens.
+	Open bool `protobuf:"varint,1,opt,name=open,proto3" json:"open,omitempty"`
+	// Internal addresses reachable even while closed: an IP or CIDR, each
+	// optionally with one port (10.0.4.20, 10.0.5.0/24, 192.168.1.5:8080).
+	Allow []string `protobuf:"bytes,2,rep,name=allow,proto3" json:"allow,omitempty"`
+	// CIDRs no client reaches however open: the pool the clients' own networks
+	// are carved from, so one Bot never reaches another's box.
+	Never         []string `protobuf:"bytes,3,rep,name=never,proto3" json:"never,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EgressInternal) Reset() {
+	*x = EgressInternal{}
+	mi := &file_silo_v1_egress_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EgressInternal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EgressInternal) ProtoMessage() {}
+
+func (x *EgressInternal) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_egress_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EgressInternal.ProtoReflect.Descriptor instead.
+func (*EgressInternal) Descriptor() ([]byte, []int) {
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *EgressInternal) GetOpen() bool {
+	if x != nil {
+		return x.Open
+	}
+	return false
+}
+
+func (x *EgressInternal) GetAllow() []string {
+	if x != nil {
+		return x.Allow
+	}
+	return nil
+}
+
+func (x *EgressInternal) GetNever() []string {
+	if x != nil {
+		return x.Never
+	}
+	return nil
+}
+
 // EgressClient is one container on its own internal network. The gateway
 // knows a client by the network a connection arrives on.
 type EgressClient struct {
@@ -222,7 +301,7 @@ type EgressClient struct {
 
 func (x *EgressClient) Reset() {
 	*x = EgressClient{}
-	mi := &file_silo_v1_egress_proto_msgTypes[2]
+	mi := &file_silo_v1_egress_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -234,7 +313,7 @@ func (x *EgressClient) String() string {
 func (*EgressClient) ProtoMessage() {}
 
 func (x *EgressClient) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[2]
+	mi := &file_silo_v1_egress_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -247,7 +326,7 @@ func (x *EgressClient) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressClient.ProtoReflect.Descriptor instead.
 func (*EgressClient) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{2}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *EgressClient) GetSubnet() string {
@@ -302,7 +381,7 @@ type EgressBot struct {
 
 func (x *EgressBot) Reset() {
 	*x = EgressBot{}
-	mi := &file_silo_v1_egress_proto_msgTypes[3]
+	mi := &file_silo_v1_egress_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +393,7 @@ func (x *EgressBot) String() string {
 func (*EgressBot) ProtoMessage() {}
 
 func (x *EgressBot) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[3]
+	mi := &file_silo_v1_egress_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +406,7 @@ func (x *EgressBot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressBot.ProtoReflect.Descriptor instead.
 func (*EgressBot) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{3}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *EgressBot) GetBotId() string {
@@ -381,7 +460,7 @@ type EgressHostLists struct {
 
 func (x *EgressHostLists) Reset() {
 	*x = EgressHostLists{}
-	mi := &file_silo_v1_egress_proto_msgTypes[4]
+	mi := &file_silo_v1_egress_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -393,7 +472,7 @@ func (x *EgressHostLists) String() string {
 func (*EgressHostLists) ProtoMessage() {}
 
 func (x *EgressHostLists) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[4]
+	mi := &file_silo_v1_egress_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -406,7 +485,7 @@ func (x *EgressHostLists) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressHostLists.ProtoReflect.Descriptor instead.
 func (*EgressHostLists) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{4}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *EgressHostLists) GetBlock() []string {
@@ -448,7 +527,7 @@ type EgressSurrogate struct {
 
 func (x *EgressSurrogate) Reset() {
 	*x = EgressSurrogate{}
-	mi := &file_silo_v1_egress_proto_msgTypes[5]
+	mi := &file_silo_v1_egress_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -460,7 +539,7 @@ func (x *EgressSurrogate) String() string {
 func (*EgressSurrogate) ProtoMessage() {}
 
 func (x *EgressSurrogate) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[5]
+	mi := &file_silo_v1_egress_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -473,7 +552,7 @@ func (x *EgressSurrogate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressSurrogate.ProtoReflect.Descriptor instead.
 func (*EgressSurrogate) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{5}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *EgressSurrogate) GetName() string {
@@ -523,7 +602,7 @@ type EgressLimits struct {
 
 func (x *EgressLimits) Reset() {
 	*x = EgressLimits{}
-	mi := &file_silo_v1_egress_proto_msgTypes[6]
+	mi := &file_silo_v1_egress_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -535,7 +614,7 @@ func (x *EgressLimits) String() string {
 func (*EgressLimits) ProtoMessage() {}
 
 func (x *EgressLimits) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[6]
+	mi := &file_silo_v1_egress_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -548,7 +627,7 @@ func (x *EgressLimits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressLimits.ProtoReflect.Descriptor instead.
 func (*EgressLimits) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{6}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *EgressLimits) GetUploadBudget() int64 {
@@ -579,7 +658,7 @@ type EgressFeed struct {
 
 func (x *EgressFeed) Reset() {
 	*x = EgressFeed{}
-	mi := &file_silo_v1_egress_proto_msgTypes[7]
+	mi := &file_silo_v1_egress_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +670,7 @@ func (x *EgressFeed) String() string {
 func (*EgressFeed) ProtoMessage() {}
 
 func (x *EgressFeed) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[7]
+	mi := &file_silo_v1_egress_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +683,7 @@ func (x *EgressFeed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressFeed.ProtoReflect.Descriptor instead.
 func (*EgressFeed) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{7}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *EgressFeed) GetId() string {
@@ -643,7 +722,7 @@ type EgressUp struct {
 
 func (x *EgressUp) Reset() {
 	*x = EgressUp{}
-	mi := &file_silo_v1_egress_proto_msgTypes[8]
+	mi := &file_silo_v1_egress_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +734,7 @@ func (x *EgressUp) String() string {
 func (*EgressUp) ProtoMessage() {}
 
 func (x *EgressUp) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[8]
+	mi := &file_silo_v1_egress_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +747,7 @@ func (x *EgressUp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressUp.ProtoReflect.Descriptor instead.
 func (*EgressUp) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{8}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *EgressUp) GetBody() isEgressUp_Body {
@@ -753,7 +832,7 @@ type EgressHello struct {
 
 func (x *EgressHello) Reset() {
 	*x = EgressHello{}
-	mi := &file_silo_v1_egress_proto_msgTypes[9]
+	mi := &file_silo_v1_egress_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -765,7 +844,7 @@ func (x *EgressHello) String() string {
 func (*EgressHello) ProtoMessage() {}
 
 func (x *EgressHello) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[9]
+	mi := &file_silo_v1_egress_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -778,7 +857,7 @@ func (x *EgressHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressHello.ProtoReflect.Descriptor instead.
 func (*EgressHello) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{9}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *EgressHello) GetVersion() string {
@@ -818,7 +897,7 @@ type EgressEvent struct {
 
 func (x *EgressEvent) Reset() {
 	*x = EgressEvent{}
-	mi := &file_silo_v1_egress_proto_msgTypes[10]
+	mi := &file_silo_v1_egress_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -830,7 +909,7 @@ func (x *EgressEvent) String() string {
 func (*EgressEvent) ProtoMessage() {}
 
 func (x *EgressEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[10]
+	mi := &file_silo_v1_egress_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -843,7 +922,7 @@ func (x *EgressEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressEvent.ProtoReflect.Descriptor instead.
 func (*EgressEvent) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{10}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EgressEvent) GetBotId() string {
@@ -946,7 +1025,7 @@ type EgressEvents struct {
 
 func (x *EgressEvents) Reset() {
 	*x = EgressEvents{}
-	mi := &file_silo_v1_egress_proto_msgTypes[11]
+	mi := &file_silo_v1_egress_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -958,7 +1037,7 @@ func (x *EgressEvents) String() string {
 func (*EgressEvents) ProtoMessage() {}
 
 func (x *EgressEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[11]
+	mi := &file_silo_v1_egress_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -971,7 +1050,7 @@ func (x *EgressEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressEvents.ProtoReflect.Descriptor instead.
 func (*EgressEvents) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{11}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *EgressEvents) GetEvents() []*EgressEvent {
@@ -1000,7 +1079,7 @@ type EgressTrafficRow struct {
 
 func (x *EgressTrafficRow) Reset() {
 	*x = EgressTrafficRow{}
-	mi := &file_silo_v1_egress_proto_msgTypes[12]
+	mi := &file_silo_v1_egress_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1012,7 +1091,7 @@ func (x *EgressTrafficRow) String() string {
 func (*EgressTrafficRow) ProtoMessage() {}
 
 func (x *EgressTrafficRow) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[12]
+	mi := &file_silo_v1_egress_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1025,7 +1104,7 @@ func (x *EgressTrafficRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressTrafficRow.ProtoReflect.Descriptor instead.
 func (*EgressTrafficRow) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{12}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *EgressTrafficRow) GetBotId() string {
@@ -1100,7 +1179,7 @@ type EgressTraffic struct {
 
 func (x *EgressTraffic) Reset() {
 	*x = EgressTraffic{}
-	mi := &file_silo_v1_egress_proto_msgTypes[13]
+	mi := &file_silo_v1_egress_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1112,7 +1191,7 @@ func (x *EgressTraffic) String() string {
 func (*EgressTraffic) ProtoMessage() {}
 
 func (x *EgressTraffic) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[13]
+	mi := &file_silo_v1_egress_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1125,7 +1204,7 @@ func (x *EgressTraffic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressTraffic.ProtoReflect.Descriptor instead.
 func (*EgressTraffic) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{13}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *EgressTraffic) GetRows() []*EgressTrafficRow {
@@ -1148,7 +1227,7 @@ type EgressFeedState struct {
 
 func (x *EgressFeedState) Reset() {
 	*x = EgressFeedState{}
-	mi := &file_silo_v1_egress_proto_msgTypes[14]
+	mi := &file_silo_v1_egress_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1160,7 +1239,7 @@ func (x *EgressFeedState) String() string {
 func (*EgressFeedState) ProtoMessage() {}
 
 func (x *EgressFeedState) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[14]
+	mi := &file_silo_v1_egress_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1173,7 +1252,7 @@ func (x *EgressFeedState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressFeedState.ProtoReflect.Descriptor instead.
 func (*EgressFeedState) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{14}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *EgressFeedState) GetId() string {
@@ -1215,7 +1294,7 @@ type EgressHealth struct {
 
 func (x *EgressHealth) Reset() {
 	*x = EgressHealth{}
-	mi := &file_silo_v1_egress_proto_msgTypes[15]
+	mi := &file_silo_v1_egress_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1227,7 +1306,7 @@ func (x *EgressHealth) String() string {
 func (*EgressHealth) ProtoMessage() {}
 
 func (x *EgressHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_egress_proto_msgTypes[15]
+	mi := &file_silo_v1_egress_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1240,7 +1319,7 @@ func (x *EgressHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressHealth.ProtoReflect.Descriptor instead.
 func (*EgressHealth) Descriptor() ([]byte, []int) {
-	return file_silo_v1_egress_proto_rawDescGZIP(), []int{15}
+	return file_silo_v1_egress_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *EgressHealth) GetFeeds() []*EgressFeedState {
@@ -1265,7 +1344,7 @@ const file_silo_v1_egress_proto_rawDesc = "" +
 	"\n" +
 	"EgressDown\x12,\n" +
 	"\x05apply\x18\x01 \x01(\v2\x14.silo.v1.EgressApplyH\x00R\x05applyB\x06\n" +
-	"\x04body\"\xe0\x02\n" +
+	"\x04body\"\x95\x03\n" +
 	"\vEgressApply\x12/\n" +
 	"\aclients\x18\x01 \x03(\v2\x15.silo.v1.EgressClientR\aclients\x12&\n" +
 	"\x04bots\x18\x02 \x03(\v2\x12.silo.v1.EgressBotR\x04bots\x124\n" +
@@ -1276,7 +1355,13 @@ const file_silo_v1_egress_proto_rawDesc = "" +
 	"\x06limits\x18\a \x01(\v2\x15.silo.v1.EgressLimitsR\x06limits\x12)\n" +
 	"\x05feeds\x18\b \x03(\v2\x13.silo.v1.EgressFeedR\x05feeds\x12\x1f\n" +
 	"\vdns_servers\x18\t \x03(\tR\n" +
-	"dnsServers\"\x88\x01\n" +
+	"dnsServers\x123\n" +
+	"\binternal\x18\n" +
+	" \x01(\v2\x17.silo.v1.EgressInternalR\binternal\"P\n" +
+	"\x0eEgressInternal\x12\x12\n" +
+	"\x04open\x18\x01 \x01(\bR\x04open\x12\x14\n" +
+	"\x05allow\x18\x02 \x03(\tR\x05allow\x12\x14\n" +
+	"\x05never\x18\x03 \x03(\tR\x05never\"\x88\x01\n" +
 	"\fEgressClient\x12\x16\n" +
 	"\x06subnet\x18\x01 \x01(\tR\x06subnet\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x15\n" +
@@ -1373,48 +1458,50 @@ func file_silo_v1_egress_proto_rawDescGZIP() []byte {
 	return file_silo_v1_egress_proto_rawDescData
 }
 
-var file_silo_v1_egress_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_silo_v1_egress_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_silo_v1_egress_proto_goTypes = []any{
 	(*EgressDown)(nil),       // 0: silo.v1.EgressDown
 	(*EgressApply)(nil),      // 1: silo.v1.EgressApply
-	(*EgressClient)(nil),     // 2: silo.v1.EgressClient
-	(*EgressBot)(nil),        // 3: silo.v1.EgressBot
-	(*EgressHostLists)(nil),  // 4: silo.v1.EgressHostLists
-	(*EgressSurrogate)(nil),  // 5: silo.v1.EgressSurrogate
-	(*EgressLimits)(nil),     // 6: silo.v1.EgressLimits
-	(*EgressFeed)(nil),       // 7: silo.v1.EgressFeed
-	(*EgressUp)(nil),         // 8: silo.v1.EgressUp
-	(*EgressHello)(nil),      // 9: silo.v1.EgressHello
-	(*EgressEvent)(nil),      // 10: silo.v1.EgressEvent
-	(*EgressEvents)(nil),     // 11: silo.v1.EgressEvents
-	(*EgressTrafficRow)(nil), // 12: silo.v1.EgressTrafficRow
-	(*EgressTraffic)(nil),    // 13: silo.v1.EgressTraffic
-	(*EgressFeedState)(nil),  // 14: silo.v1.EgressFeedState
-	(*EgressHealth)(nil),     // 15: silo.v1.EgressHealth
+	(*EgressInternal)(nil),   // 2: silo.v1.EgressInternal
+	(*EgressClient)(nil),     // 3: silo.v1.EgressClient
+	(*EgressBot)(nil),        // 4: silo.v1.EgressBot
+	(*EgressHostLists)(nil),  // 5: silo.v1.EgressHostLists
+	(*EgressSurrogate)(nil),  // 6: silo.v1.EgressSurrogate
+	(*EgressLimits)(nil),     // 7: silo.v1.EgressLimits
+	(*EgressFeed)(nil),       // 8: silo.v1.EgressFeed
+	(*EgressUp)(nil),         // 9: silo.v1.EgressUp
+	(*EgressHello)(nil),      // 10: silo.v1.EgressHello
+	(*EgressEvent)(nil),      // 11: silo.v1.EgressEvent
+	(*EgressEvents)(nil),     // 12: silo.v1.EgressEvents
+	(*EgressTrafficRow)(nil), // 13: silo.v1.EgressTrafficRow
+	(*EgressTraffic)(nil),    // 14: silo.v1.EgressTraffic
+	(*EgressFeedState)(nil),  // 15: silo.v1.EgressFeedState
+	(*EgressHealth)(nil),     // 16: silo.v1.EgressHealth
 }
 var file_silo_v1_egress_proto_depIdxs = []int32{
 	1,  // 0: silo.v1.EgressDown.apply:type_name -> silo.v1.EgressApply
-	2,  // 1: silo.v1.EgressApply.clients:type_name -> silo.v1.EgressClient
-	3,  // 2: silo.v1.EgressApply.bots:type_name -> silo.v1.EgressBot
-	4,  // 3: silo.v1.EgressApply.operator:type_name -> silo.v1.EgressHostLists
-	6,  // 4: silo.v1.EgressApply.limits:type_name -> silo.v1.EgressLimits
-	7,  // 5: silo.v1.EgressApply.feeds:type_name -> silo.v1.EgressFeed
-	4,  // 6: silo.v1.EgressBot.lists:type_name -> silo.v1.EgressHostLists
-	5,  // 7: silo.v1.EgressBot.surrogates:type_name -> silo.v1.EgressSurrogate
-	9,  // 8: silo.v1.EgressUp.hello:type_name -> silo.v1.EgressHello
-	11, // 9: silo.v1.EgressUp.events:type_name -> silo.v1.EgressEvents
-	13, // 10: silo.v1.EgressUp.traffic:type_name -> silo.v1.EgressTraffic
-	15, // 11: silo.v1.EgressUp.health:type_name -> silo.v1.EgressHealth
-	10, // 12: silo.v1.EgressEvents.events:type_name -> silo.v1.EgressEvent
-	12, // 13: silo.v1.EgressTraffic.rows:type_name -> silo.v1.EgressTrafficRow
-	14, // 14: silo.v1.EgressHealth.feeds:type_name -> silo.v1.EgressFeedState
-	8,  // 15: silo.v1.EgressHost.Session:input_type -> silo.v1.EgressUp
-	0,  // 16: silo.v1.EgressHost.Session:output_type -> silo.v1.EgressDown
-	16, // [16:17] is the sub-list for method output_type
-	15, // [15:16] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	3,  // 1: silo.v1.EgressApply.clients:type_name -> silo.v1.EgressClient
+	4,  // 2: silo.v1.EgressApply.bots:type_name -> silo.v1.EgressBot
+	5,  // 3: silo.v1.EgressApply.operator:type_name -> silo.v1.EgressHostLists
+	7,  // 4: silo.v1.EgressApply.limits:type_name -> silo.v1.EgressLimits
+	8,  // 5: silo.v1.EgressApply.feeds:type_name -> silo.v1.EgressFeed
+	2,  // 6: silo.v1.EgressApply.internal:type_name -> silo.v1.EgressInternal
+	5,  // 7: silo.v1.EgressBot.lists:type_name -> silo.v1.EgressHostLists
+	6,  // 8: silo.v1.EgressBot.surrogates:type_name -> silo.v1.EgressSurrogate
+	10, // 9: silo.v1.EgressUp.hello:type_name -> silo.v1.EgressHello
+	12, // 10: silo.v1.EgressUp.events:type_name -> silo.v1.EgressEvents
+	14, // 11: silo.v1.EgressUp.traffic:type_name -> silo.v1.EgressTraffic
+	16, // 12: silo.v1.EgressUp.health:type_name -> silo.v1.EgressHealth
+	11, // 13: silo.v1.EgressEvents.events:type_name -> silo.v1.EgressEvent
+	13, // 14: silo.v1.EgressTraffic.rows:type_name -> silo.v1.EgressTrafficRow
+	15, // 15: silo.v1.EgressHealth.feeds:type_name -> silo.v1.EgressFeedState
+	9,  // 16: silo.v1.EgressHost.Session:input_type -> silo.v1.EgressUp
+	0,  // 17: silo.v1.EgressHost.Session:output_type -> silo.v1.EgressDown
+	17, // [17:18] is the sub-list for method output_type
+	16, // [16:17] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_silo_v1_egress_proto_init() }
@@ -1425,7 +1512,7 @@ func file_silo_v1_egress_proto_init() {
 	file_silo_v1_egress_proto_msgTypes[0].OneofWrappers = []any{
 		(*EgressDown_Apply)(nil),
 	}
-	file_silo_v1_egress_proto_msgTypes[8].OneofWrappers = []any{
+	file_silo_v1_egress_proto_msgTypes[9].OneofWrappers = []any{
 		(*EgressUp_Hello)(nil),
 		(*EgressUp_Events)(nil),
 		(*EgressUp_Traffic)(nil),
@@ -1437,7 +1524,7 @@ func file_silo_v1_egress_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_silo_v1_egress_proto_rawDesc), len(file_silo_v1_egress_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

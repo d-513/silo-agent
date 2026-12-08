@@ -88,6 +88,10 @@ const en: Record<string, string> = {
   "Last of {{count}} errors_other": "Last of {{count}} errors",
   "{{count}} entries_one": "{{count}} entry",
   "{{count}} entries_other": "{{count}} entries",
+  "{{count}} results for “{{search}}”_one": "{{count}} result for “{{search}}”",
+  "{{count}} results for “{{search}}”_other": "{{count}} results for “{{search}}”",
+  "{{count}} settings_one": "{{count}} setting",
+  "{{count}} settings_other": "{{count}} settings",
 };
 
 export default en;

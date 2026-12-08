@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file silo/v1/egress.proto.
  */
 export const file_silo_v1_egress: GenFile = /*@__PURE__*/
-  fileDesc("ChRzaWxvL3YxL2VncmVzcy5wcm90bxIHc2lsby52MSI7CgpFZ3Jlc3NEb3duEiUKBWFwcGx5GAEgASgLMhQuc2lsby52MS5FZ3Jlc3NBcHBseUgAQgYKBGJvZHkilQIKC0VncmVzc0FwcGx5EiYKB2NsaWVudHMYASADKAsyFS5zaWxvLnYxLkVncmVzc0NsaWVudBIgCgRib3RzGAIgAygLMhIuc2lsby52MS5FZ3Jlc3NCb3QSKgoIb3BlcmF0b3IYAyABKAsyGC5zaWxvLnYxLkVncmVzc0hvc3RMaXN0cxIPCgdjYV9jZXJ0GAQgASgMEg4KBmNhX2tleRgFIAEoDBIPCgdjcF9hZGRyGAYgASgJEiUKBmxpbWl0cxgHIAEoCzIVLnNpbG8udjEuRWdyZXNzTGltaXRzEiIKBWZlZWRzGAggAygLMhMuc2lsby52MS5FZ3Jlc3NGZWVkEhMKC2Ruc19zZXJ2ZXJzGAkgAygJImAKDEVncmVzc0NsaWVudBIOCgZzdWJuZXQYASABKAkSDAoEa2luZBgCIAEoCRIOCgZib3RfaWQYAyABKAkSFAoMY29ubmVjdG9yX2lkGAQgASgJEgwKBG5hbWUYBSABKAkiogEKCUVncmVzc0JvdBIOCgZib3RfaWQYASABKAkSJwoFbGlzdHMYAiABKAsyGC5zaWxvLnYxLkVncmVzc0hvc3RMaXN0cxIsCgpzdXJyb2dhdGVzGAMgAygLMhguc2lsby52MS5FZ3Jlc3NTdXJyb2dhdGUSFQoNcGxhaW5fc2VjcmV0cxgEIAMoCRIXCg9vdGhlcl9wcm90b2NvbHMYBSABKAgiPQoPRWdyZXNzSG9zdExpc3RzEg0KBWJsb2NrGAEgAygJEg0KBXRydXN0GAIgAygJEgwKBHBhc3MYAyADKAkiXQoPRWdyZXNzU3Vycm9nYXRlEgwKBG5hbWUYASABKAkSEQoJc3Vycm9nYXRlGAIgASgJEgwKBHJlYWwYAyABKAkSDQoFaG9zdHMYBCADKAkSDAoEYm9keRgFIAEoCCI4CgxFZ3Jlc3NMaW1pdHMSFQoNdXBsb2FkX2J1ZGdldBgBIAEoAxIRCglxdWVyeV9taW4YAiABKAUiNQoKRWdyZXNzRmVlZBIKCgJpZBgBIAEoCRILCgN1cmwYAiABKAkSDgoGZm9ybWF0GAMgASgJIrYBCghFZ3Jlc3NVcBIlCgVoZWxsbxgBIAEoCzIULnNpbG8udjEuRWdyZXNzSGVsbG9IABInCgZldmVudHMYAiABKAsyFS5zaWxvLnYxLkVncmVzc0V2ZW50c0gAEikKB3RyYWZmaWMYAyABKAsyFi5zaWxvLnYxLkVncmVzc1RyYWZmaWNIABInCgZoZWFsdGgYBCABKAsyFS5zaWxvLnYxLkVncmVzc0hlYWx0aEgAQgYKBGJvZHkiHgoLRWdyZXNzSGVsbG8SDwoHdmVyc2lvbhgBIAEoCSLfAQoLRWdyZXNzRXZlbnQSDgoGYm90X2lkGAEgASgJEhQKDGNvbm5lY3Rvcl9pZBgCIAEoCRIKCgJhdBgDIAEoAxIPCgd2ZXJkaWN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCRIOCgZkZXRhaWwYBiABKAkSDAoEaG9zdBgHIAEoCRIMCgRwb3J0GAggASgFEg0KBXByb3RvGAkgASgJEg4KBm1ldGhvZBgKIAEoCRIMCgRwYXRoGAsgASgJEhAKCGJ5dGVzX3VwGAwgASgDEhIKCmJ5dGVzX2Rvd24YDSABKAMiNAoMRWdyZXNzRXZlbnRzEiQKBmV2ZW50cxgBIAMoCzIULnNpbG8udjEuRWdyZXNzRXZlbnQisAEKEEVncmVzc1RyYWZmaWNSb3cSDgoGYm90X2lkGAEgASgJEhQKDGNvbm5lY3Rvcl9pZBgCIAEoCRIMCgRob3N0GAMgASgJEg4KBm1pbnV0ZRgEIAEoAxIQCghyZXF1ZXN0cxgFIAEoBRIPCgdibG9ja2VkGAYgASgFEg8KB2ZsYWdnZWQYByABKAUSEAoIYnl0ZXNfdXAYCCABKAMSEgoKYnl0ZXNfZG93bhgJIAEoAyI4Cg1FZ3Jlc3NUcmFmZmljEicKBHJvd3MYASADKAsyGS5zaWxvLnYxLkVncmVzc1RyYWZmaWNSb3ciUQoPRWdyZXNzRmVlZFN0YXRlEgoKAmlkGAEgASgJEg8KB2VudHJpZXMYAiABKAUSEgoKdXBkYXRlZF9hdBgDIAEoAxINCgVlcnJvchgEIAEoCSJJCgxFZ3Jlc3NIZWFsdGgSJwoFZmVlZHMYASADKAsyGC5zaWxvLnYxLkVncmVzc0ZlZWRTdGF0ZRIQCghuZXR3b3JrcxgCIAEoBTJDCgpFZ3Jlc3NIb3N0EjUKB1Nlc3Npb24SES5zaWxvLnYxLkVncmVzc1VwGhMuc2lsby52MS5FZ3Jlc3NEb3duKAEwAUIfWh1zaWxvLmFnZW50L2dlbi9zaWxvL3YxO3NpbG92MWIGcHJvdG8z");
+  fileDesc("ChRzaWxvL3YxL2VncmVzcy5wcm90bxIHc2lsby52MSI7CgpFZ3Jlc3NEb3duEiUKBWFwcGx5GAEgASgLMhQuc2lsby52MS5FZ3Jlc3NBcHBseUgAQgYKBGJvZHkiwAIKC0VncmVzc0FwcGx5EiYKB2NsaWVudHMYASADKAsyFS5zaWxvLnYxLkVncmVzc0NsaWVudBIgCgRib3RzGAIgAygLMhIuc2lsby52MS5FZ3Jlc3NCb3QSKgoIb3BlcmF0b3IYAyABKAsyGC5zaWxvLnYxLkVncmVzc0hvc3RMaXN0cxIPCgdjYV9jZXJ0GAQgASgMEg4KBmNhX2tleRgFIAEoDBIPCgdjcF9hZGRyGAYgASgJEiUKBmxpbWl0cxgHIAEoCzIVLnNpbG8udjEuRWdyZXNzTGltaXRzEiIKBWZlZWRzGAggAygLMhMuc2lsby52MS5FZ3Jlc3NGZWVkEhMKC2Ruc19zZXJ2ZXJzGAkgAygJEikKCGludGVybmFsGAogASgLMhcuc2lsby52MS5FZ3Jlc3NJbnRlcm5hbCI8Cg5FZ3Jlc3NJbnRlcm5hbBIMCgRvcGVuGAEgASgIEg0KBWFsbG93GAIgAygJEg0KBW5ldmVyGAMgAygJImAKDEVncmVzc0NsaWVudBIOCgZzdWJuZXQYASABKAkSDAoEa2luZBgCIAEoCRIOCgZib3RfaWQYAyABKAkSFAoMY29ubmVjdG9yX2lkGAQgASgJEgwKBG5hbWUYBSABKAkiogEKCUVncmVzc0JvdBIOCgZib3RfaWQYASABKAkSJwoFbGlzdHMYAiABKAsyGC5zaWxvLnYxLkVncmVzc0hvc3RMaXN0cxIsCgpzdXJyb2dhdGVzGAMgAygLMhguc2lsby52MS5FZ3Jlc3NTdXJyb2dhdGUSFQoNcGxhaW5fc2VjcmV0cxgEIAMoCRIXCg9vdGhlcl9wcm90b2NvbHMYBSABKAgiPQoPRWdyZXNzSG9zdExpc3RzEg0KBWJsb2NrGAEgAygJEg0KBXRydXN0GAIgAygJEgwKBHBhc3MYAyADKAkiXQoPRWdyZXNzU3Vycm9nYXRlEgwKBG5hbWUYASABKAkSEQoJc3Vycm9nYXRlGAIgASgJEgwKBHJlYWwYAyABKAkSDQoFaG9zdHMYBCADKAkSDAoEYm9keRgFIAEoCCI4CgxFZ3Jlc3NMaW1pdHMSFQoNdXBsb2FkX2J1ZGdldBgBIAEoAxIRCglxdWVyeV9taW4YAiABKAUiNQoKRWdyZXNzRmVlZBIKCgJpZBgBIAEoCRILCgN1cmwYAiABKAkSDgoGZm9ybWF0GAMgASgJIrYBCghFZ3Jlc3NVcBIlCgVoZWxsbxgBIAEoCzIULnNpbG8udjEuRWdyZXNzSGVsbG9IABInCgZldmVudHMYAiABKAsyFS5zaWxvLnYxLkVncmVzc0V2ZW50c0gAEikKB3RyYWZmaWMYAyABKAsyFi5zaWxvLnYxLkVncmVzc1RyYWZmaWNIABInCgZoZWFsdGgYBCABKAsyFS5zaWxvLnYxLkVncmVzc0hlYWx0aEgAQgYKBGJvZHkiHgoLRWdyZXNzSGVsbG8SDwoHdmVyc2lvbhgBIAEoCSLfAQoLRWdyZXNzRXZlbnQSDgoGYm90X2lkGAEgASgJEhQKDGNvbm5lY3Rvcl9pZBgCIAEoCRIKCgJhdBgDIAEoAxIPCgd2ZXJkaWN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCRIOCgZkZXRhaWwYBiABKAkSDAoEaG9zdBgHIAEoCRIMCgRwb3J0GAggASgFEg0KBXByb3RvGAkgASgJEg4KBm1ldGhvZBgKIAEoCRIMCgRwYXRoGAsgASgJEhAKCGJ5dGVzX3VwGAwgASgDEhIKCmJ5dGVzX2Rvd24YDSABKAMiNAoMRWdyZXNzRXZlbnRzEiQKBmV2ZW50cxgBIAMoCzIULnNpbG8udjEuRWdyZXNzRXZlbnQisAEKEEVncmVzc1RyYWZmaWNSb3cSDgoGYm90X2lkGAEgASgJEhQKDGNvbm5lY3Rvcl9pZBgCIAEoCRIMCgRob3N0GAMgASgJEg4KBm1pbnV0ZRgEIAEoAxIQCghyZXF1ZXN0cxgFIAEoBRIPCgdibG9ja2VkGAYgASgFEg8KB2ZsYWdnZWQYByABKAUSEAoIYnl0ZXNfdXAYCCABKAMSEgoKYnl0ZXNfZG93bhgJIAEoAyI4Cg1FZ3Jlc3NUcmFmZmljEicKBHJvd3MYASADKAsyGS5zaWxvLnYxLkVncmVzc1RyYWZmaWNSb3ciUQoPRWdyZXNzRmVlZFN0YXRlEgoKAmlkGAEgASgJEg8KB2VudHJpZXMYAiABKAUSEgoKdXBkYXRlZF9hdBgDIAEoAxINCgVlcnJvchgEIAEoCSJJCgxFZ3Jlc3NIZWFsdGgSJwoFZmVlZHMYASADKAsyGC5zaWxvLnYxLkVncmVzc0ZlZWRTdGF0ZRIQCghuZXR3b3JrcxgCIAEoBTJDCgpFZ3Jlc3NIb3N0EjUKB1Nlc3Npb24SES5zaWxvLnYxLkVncmVzc1VwGhMuc2lsby52MS5FZ3Jlc3NEb3duKAEwAUIfWh1zaWxvLmFnZW50L2dlbi9zaWxvL3YxO3NpbG92MWIGcHJvdG8z");
 
 /**
  * @generated from message silo.v1.EgressDown
@@ -96,6 +96,14 @@ export type EgressApply = Message<"silo.v1.EgressApply"> & {
    * @generated from field: repeated string dns_servers = 9;
    */
   dnsServers: string[];
+
+  /**
+   * What of the operator's own network a client may reach (egress.block_private,
+   * egress.allow). Absent, nothing internal is.
+   *
+   * @generated from field: silo.v1.EgressInternal internal = 10;
+   */
+  internal?: EgressInternal | undefined;
 };
 
 /**
@@ -104,6 +112,46 @@ export type EgressApply = Message<"silo.v1.EgressApply"> & {
  */
 export const EgressApplySchema: GenMessage<EgressApply> = /*@__PURE__*/
   messageDesc(file_silo_v1_egress, 1);
+
+/**
+ * EgressInternal opens internal addresses (private, carrier-grade NAT,
+ * link-local, reserved) to the clients. Loopback, the unspecified address and
+ * the never ranges stay refused whatever it says.
+ *
+ * @generated from message silo.v1.EgressInternal
+ */
+export type EgressInternal = Message<"silo.v1.EgressInternal"> & {
+  /**
+   * Every internal address is reachable but link-local and cloud metadata
+   * ones, which only allow opens.
+   *
+   * @generated from field: bool open = 1;
+   */
+  open: boolean;
+
+  /**
+   * Internal addresses reachable even while closed: an IP or CIDR, each
+   * optionally with one port (10.0.4.20, 10.0.5.0/24, 192.168.1.5:8080).
+   *
+   * @generated from field: repeated string allow = 2;
+   */
+  allow: string[];
+
+  /**
+   * CIDRs no client reaches however open: the pool the clients' own networks
+   * are carved from, so one Bot never reaches another's box.
+   *
+   * @generated from field: repeated string never = 3;
+   */
+  never: string[];
+};
+
+/**
+ * Describes the message silo.v1.EgressInternal.
+ * Use `create(EgressInternalSchema)` to create a new message.
+ */
+export const EgressInternalSchema: GenMessage<EgressInternal> = /*@__PURE__*/
+  messageDesc(file_silo_v1_egress, 2);
 
 /**
  * EgressClient is one container on its own internal network. The gateway
@@ -151,7 +199,7 @@ export type EgressClient = Message<"silo.v1.EgressClient"> & {
  * Use `create(EgressClientSchema)` to create a new message.
  */
 export const EgressClientSchema: GenMessage<EgressClient> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 2);
+  messageDesc(file_silo_v1_egress, 3);
 
 /**
  * EgressBot is what the gateway needs to know about one Bot, shared by every
@@ -195,7 +243,7 @@ export type EgressBot = Message<"silo.v1.EgressBot"> & {
  * Use `create(EgressBotSchema)` to create a new message.
  */
 export const EgressBotSchema: GenMessage<EgressBot> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 3);
+  messageDesc(file_silo_v1_egress, 4);
 
 /**
  * EgressHostLists are host patterns: "example.com" (that host and below) or
@@ -231,7 +279,7 @@ export type EgressHostLists = Message<"silo.v1.EgressHostLists"> & {
  * Use `create(EgressHostListsSchema)` to create a new message.
  */
 export const EgressHostListsSchema: GenMessage<EgressHostLists> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 4);
+  messageDesc(file_silo_v1_egress, 5);
 
 /**
  * EgressSurrogate is a secret the box only knows by a stand-in. The gateway
@@ -275,7 +323,7 @@ export type EgressSurrogate = Message<"silo.v1.EgressSurrogate"> & {
  * Use `create(EgressSurrogateSchema)` to create a new message.
  */
 export const EgressSurrogateSchema: GenMessage<EgressSurrogate> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 5);
+  messageDesc(file_silo_v1_egress, 6);
 
 /**
  * @generated from message silo.v1.EgressLimits
@@ -301,7 +349,7 @@ export type EgressLimits = Message<"silo.v1.EgressLimits"> & {
  * Use `create(EgressLimitsSchema)` to create a new message.
  */
 export const EgressLimitsSchema: GenMessage<EgressLimits> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 6);
+  messageDesc(file_silo_v1_egress, 7);
 
 /**
  * EgressFeed is a threat list the gateway downloads and refreshes itself.
@@ -333,7 +381,7 @@ export type EgressFeed = Message<"silo.v1.EgressFeed"> & {
  * Use `create(EgressFeedSchema)` to create a new message.
  */
 export const EgressFeedSchema: GenMessage<EgressFeed> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 7);
+  messageDesc(file_silo_v1_egress, 8);
 
 /**
  * @generated from message silo.v1.EgressUp
@@ -374,7 +422,7 @@ export type EgressUp = Message<"silo.v1.EgressUp"> & {
  * Use `create(EgressUpSchema)` to create a new message.
  */
 export const EgressUpSchema: GenMessage<EgressUp> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 8);
+  messageDesc(file_silo_v1_egress, 9);
 
 /**
  * EgressHello is sent first: ConnectRPC holds the stream's headers until the
@@ -394,7 +442,7 @@ export type EgressHello = Message<"silo.v1.EgressHello"> & {
  * Use `create(EgressHelloSchema)` to create a new message.
  */
 export const EgressHelloSchema: GenMessage<EgressHello> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 9);
+  messageDesc(file_silo_v1_egress, 10);
 
 /**
  * EgressEvent is one thing the filter did something about: a block or a flag.
@@ -487,7 +535,7 @@ export type EgressEvent = Message<"silo.v1.EgressEvent"> & {
  * Use `create(EgressEventSchema)` to create a new message.
  */
 export const EgressEventSchema: GenMessage<EgressEvent> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 10);
+  messageDesc(file_silo_v1_egress, 11);
 
 /**
  * @generated from message silo.v1.EgressEvents
@@ -504,7 +552,7 @@ export type EgressEvents = Message<"silo.v1.EgressEvents"> & {
  * Use `create(EgressEventsSchema)` to create a new message.
  */
 export const EgressEventsSchema: GenMessage<EgressEvents> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 11);
+  messageDesc(file_silo_v1_egress, 12);
 
 /**
  * EgressTrafficRow sums one minute of one client's traffic to one host.
@@ -565,7 +613,7 @@ export type EgressTrafficRow = Message<"silo.v1.EgressTrafficRow"> & {
  * Use `create(EgressTrafficRowSchema)` to create a new message.
  */
 export const EgressTrafficRowSchema: GenMessage<EgressTrafficRow> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 12);
+  messageDesc(file_silo_v1_egress, 13);
 
 /**
  * @generated from message silo.v1.EgressTraffic
@@ -582,7 +630,7 @@ export type EgressTraffic = Message<"silo.v1.EgressTraffic"> & {
  * Use `create(EgressTrafficSchema)` to create a new message.
  */
 export const EgressTrafficSchema: GenMessage<EgressTraffic> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 13);
+  messageDesc(file_silo_v1_egress, 14);
 
 /**
  * @generated from message silo.v1.EgressFeedState
@@ -616,7 +664,7 @@ export type EgressFeedState = Message<"silo.v1.EgressFeedState"> & {
  * Use `create(EgressFeedStateSchema)` to create a new message.
  */
 export const EgressFeedStateSchema: GenMessage<EgressFeedState> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 14);
+  messageDesc(file_silo_v1_egress, 15);
 
 /**
  * @generated from message silo.v1.EgressHealth
@@ -640,7 +688,7 @@ export type EgressHealth = Message<"silo.v1.EgressHealth"> & {
  * Use `create(EgressHealthSchema)` to create a new message.
  */
 export const EgressHealthSchema: GenMessage<EgressHealth> = /*@__PURE__*/
-  messageDesc(file_silo_v1_egress, 15);
+  messageDesc(file_silo_v1_egress, 16);
 
 /**
  * EgressHost is the reverse channel of the network filter (silo-egress): one

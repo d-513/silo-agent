@@ -11,6 +11,7 @@ import (
 	"silo.agent/internal/app/knowledge"
 	"silo.agent/internal/app/run"
 	"silo.agent/internal/app/skill"
+	"silo.agent/internal/config"
 	"silo.agent/internal/db"
 	"silo.agent/internal/lang"
 	"silo.agent/internal/llm"
@@ -268,12 +269,32 @@ func basePrompt(subagent bool) string {
 }
 
 // networkSections explains the egress filter, only while the operator has it
-// on and the engine can run it. The same text for every Bot.
+// on and the engine can run it. The same text for every Bot: what of the
+// operator's own network is open comes from operator config alone.
 func (a *App) networkSections(promptContext) []promptSection {
 	if a.Egress == nil || !a.Egress.Enabled() {
 		return nil
 	}
-	return []promptSection{{title: "Network", body: prompts.Network}}
+	body := prompts.Network
+	if what := insideWords(a.cfg()); what != "" {
+		body = strings.TrimRight(body, "\n") + "\n\n" + strings.ReplaceAll(prompts.NetworkInside, "{what}", what)
+	}
+	return []promptSection{{title: "Network", body: body}}
+}
+
+// insideWords names what of the operator's own network the boxes reach, or
+// "" for nothing.
+func insideWords(cfg config.Config) string {
+	open, allow := cfg.EgressInternal()
+	switch {
+	case open && len(allow) > 0:
+		return "its private addresses, except link-local and cloud metadata ones, and also " + strings.Join(allow, ", ") + ","
+	case open:
+		return "its private addresses, except link-local and cloud metadata ones,"
+	case len(allow) > 0:
+		return "these addresses (an address with a port only on that port): " + strings.Join(allow, ", ") + ","
+	}
+	return ""
 }
 
 // buildSystemBlocks loads the session and returns the ordered, cache-aware

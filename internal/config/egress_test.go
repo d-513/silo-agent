@@ -32,3 +32,39 @@ func TestValidateYAMLChecksEgressDNS(t *testing.T) {
 		t.Errorf("EgressDNS = %v", got)
 	}
 }
+
+// The boxes stay off the operator's own network unless the operator says
+// otherwise, and what they say is checked before it is written.
+func TestEgressPrivateSettings(t *testing.T) {
+	for yaml, want := range map[string]string{
+		"egress:\n  block_private: false\n":                                    "",
+		"egress:\n  allow: \"192.168.1.0/24, 10.0.4.20:8080, [fd12::1]:80\"\n": "",
+		"egress:\n  block_private: maybe\n":                                    "egress.block_private",
+		"egress:\n  allow: nas.lan\n":                                          "egress.allow",
+		"egress:\n  allow: [10.0.0.0/8]\n":                                     "egress.allow",
+	} {
+		err := validateYAML([]byte(yaml))
+		switch {
+		case want == "" && err != nil:
+			t.Errorf("%q: %v", yaml, err)
+		case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
+			t.Errorf("%q: error %v, want one naming %q", yaml, err, want)
+		}
+	}
+	for _, key := range []string{"egress.block_private", "egress.allow"} {
+		if !KnownKey(key) {
+			t.Errorf("%s is not a known setting: the admin form could not save it", key)
+		}
+	}
+	st, err := LoadPath(t.TempDir() + "/silo.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if open, _ := st.Config().EgressInternal(); open {
+		t.Error("the boxes reach the operator's network by default")
+	}
+	open, allow := Config{Egress: Egress{Allow: "10.0.4.20, nas.lan"}}.EgressInternal()
+	if !open || strings.Join(allow, ",") != "10.0.4.20" {
+		t.Errorf("EgressInternal = %v %v", open, allow)
+	}
+}

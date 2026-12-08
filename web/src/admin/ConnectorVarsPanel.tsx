@@ -37,6 +37,7 @@ export function ConnectorVarsPanel({
 
   return (
     <Group
+      id="panel-connector-vars"
       title={t("Connector variables")}
       note={t("Use these in a connector URL, headers, OAuth fields, command, arguments, or env values as ${NAME}.")}
       action={
