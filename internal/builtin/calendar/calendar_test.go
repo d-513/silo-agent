@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -391,6 +392,83 @@ func TestUnreadableRuleFallsBack(t *testing.T) {
 
 // TestDiscoveryIsCached: back-to-back tool calls reuse the account's
 // discovery instead of repeating principal → home set → calendars.
+func calendarNames(t *testing.T, cfg builtin.Config) []string {
+	t.Helper()
+	var names []string
+	for _, c := range call(t, "list_calendars", cfg, nil)["calendars"].([]any) {
+		names = append(names, c.(map[string]any)["name"].(string))
+	}
+	return names
+}
+
+func TestCreateAndRenameCalendar(t *testing.T) {
+	srv, cfg := setup(t)
+	// The list is read first, so the new calendar must show despite the
+	// remembered discovery.
+	if got := calendarNames(t, cfg); !slices.Equal(got, []string{"Personal", "Work"}) {
+		t.Fatalf("start: %v", got)
+	}
+	made := call(t, "create_calendar", cfg, map[string]any{"name": " Trips & <plans> "})
+	p, _ := made["path"].(string)
+	if made["name"] != "Trips & <plans>" || !strings.HasPrefix(p, caldavtest.Home) || p == caldavtest.Home {
+		t.Fatalf("create: %v", made)
+	}
+	if got := calendarNames(t, cfg); !slices.Equal(got, []string{"Personal", "Work", "Trips & <plans>"}) {
+		t.Fatalf("after create: %v", got)
+	}
+	// It takes events, and is addressed by its name like any other.
+	ev := call(t, "create_event", cfg, map[string]any{"calendar": "Trips & <plans>", "summary": "Flight", "start": "2026-10-05T09:00"})
+	if !strings.HasPrefix(ev["href"].(string), p) || srv.Object(ev["href"].(string)) == nil {
+		t.Fatalf("event: %v", ev)
+	}
+	// Calendars are told apart by name, so a second of one name is refused.
+	if _, err := try("create_calendar", cfg, map[string]any{"name": "trips & <PLANS>"}); err == nil || !strings.Contains(err.Error(), "already") {
+		t.Fatalf("same name: %v", err)
+	}
+	if _, err := try("create_calendar", cfg, map[string]any{"name": "  "}); err == nil {
+		t.Fatal("a calendar needs a name")
+	}
+
+	out := call(t, "rename_calendar", cfg, map[string]any{"calendar": "Trips & <plans>", "name": "Travel"})
+	if out["name"] != "Travel" || out["was"] != "Trips & <plans>" || out["path"] != p {
+		t.Fatalf("rename: %v", out)
+	}
+	if got := calendarNames(t, cfg); !slices.Equal(got, []string{"Personal", "Work", "Travel"}) {
+		t.Fatalf("after rename: %v", got)
+	}
+	// Its events stay where they were.
+	list := events(t, call(t, "list_events", cfg, map[string]any{"calendar": "Travel", "start": "2026-10-01", "end": "2026-10-31"}))
+	if len(list) != 1 || list[0]["summary"] != "Flight" {
+		t.Fatalf("events after rename: %v", list)
+	}
+	// By path too.
+	call(t, "rename_calendar", cfg, map[string]any{"calendar": caldavtest.Work, "name": "Office"})
+	if got := calendarNames(t, cfg); !slices.Equal(got, []string{"Personal", "Office", "Travel"}) {
+		t.Fatalf("by path: %v", got)
+	}
+
+	for what, args := range map[string]map[string]any{
+		"a name another calendar has": {"calendar": "Travel", "name": "personal"},
+		"no calendar named":           {"name": "X"},
+		"no new name":                 {"calendar": "Travel", "name": " "},
+		"an unknown calendar":         {"calendar": "Nope", "name": "X"},
+		"a task list":                 {"calendar": "Reminders", "name": "X"},
+	} {
+		if _, err := try("rename_calendar", cfg, args); err == nil {
+			t.Fatalf("%s was renamed", what)
+		}
+	}
+	// A calendar that refuses a new name (a shared one) answers 207 with the
+	// refusal inside: that is an error, and nothing changed.
+	srv.Locked(caldavtest.Personal)
+	if _, err := try("rename_calendar", cfg, map[string]any{"calendar": "Personal", "name": "Home"}); err == nil || !strings.Contains(err.Error(), "403") {
+		t.Fatalf("locked: %v", err)
+	}
+	if got := calendarNames(t, cfg); !slices.Equal(got, []string{"Personal", "Office", "Travel"}) {
+		t.Fatalf("after a refusal: %v", got)
+	}
+}
+
 func TestDiscoveryIsCached(t *testing.T) {
 	srv, cfg := setup(t)
 	call(t, "list_events", cfg, map[string]any{"start": "2026-10-01", "end": "2026-10-31"})

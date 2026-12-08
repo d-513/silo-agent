@@ -178,6 +178,9 @@ func (a *App) pySession(runID string) string {
 
 // fileChanged tells Knowledge a workspace file was written or removed.
 func (a *App) fileChanged(c *tool.Call, out hub.Result) tool.Result {
+	if workspace.Outside(c.Str("path")) {
+		return tool.Result{Text: out.Out, Image: out.Image}
+	}
 	a.Knowledge.Dirty(c.Bot.ID, relPath(c))
 	return tool.Result{Text: out.Out, Image: out.Image}
 }
@@ -231,7 +234,17 @@ func (a *App) recallTool(ctx context.Context, c *tool.Call) (string, error) {
 // relPath is the path argument relative to /workspace.
 func relPath(c *tool.Call) string { return workspace.Rel(c.Str("path")) }
 
+// anyPath is the path of a tool that reaches the whole machine: relative to
+// the workspace by default, an absolute path elsewhere as given.
+func anyPath(c *tool.Call) string { return workspace.Anywhere(c.Str("path")) }
+
+// needPath is the check of a tool that works only inside the workspace. An
+// absolute path elsewhere is refused in words: read as a workspace path it
+// would name another file.
 func needPath(c *tool.Call) error {
+	if workspace.Outside(c.Str("path")) {
+		return fmt.Errorf("%s is outside /workspace, and %s works only inside it", strings.TrimSpace(c.Str("path")), c.Def.Name)
+	}
 	if relPath(c) == "" {
 		return errors.New("path required")
 	}

@@ -16,6 +16,11 @@ const (
 	DefaultName = "product-self-knowledge"
 )
 
+// ReadMax is how many bytes of a skill's file the skill tool hands a model
+// (past it the file is cut): more than an ordinary tool result, because a
+// skill's file is instructions or a reference read whole.
+const ReadMax = 40000
+
 type Meta struct {
 	Name          string            `yaml:"name"`
 	Description   string            `yaml:"description"`

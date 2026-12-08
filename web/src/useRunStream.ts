@@ -52,6 +52,9 @@ function toEv(ev: RunEvent): Ev {
   };
 }
 
+// FLUSH_MS is how long streamed events gather before they are drawn: a frame.
+const FLUSH_MS = 16;
+
 // useRunStream is the one reader of a conversation's run log: it replays the
 // persisted events, follows the live bus, reconnects with after_event_id (no
 // duplicates), and resets on a history truncation. Chats and automation logs
@@ -100,9 +103,22 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     setSending(false);
     setEarlier(false);
     setPrepended(0);
+    // Events are committed a frame's worth at a time. A history replays as
+    // hundreds of events in a burst, and one render (and one scroll to the
+    // bottom) for each had a long chat crawl down the page as it opened.
+    let waiting: Ev[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => {
+      timer = undefined;
+      const add = waiting;
+      waiting = [];
+      if (dead || add.length === 0) return;
+      setEvents((xs) => xs.concat(add));
+      setStreamed((n) => n + add.length);
+    };
     const push = (ev: Ev) => {
-      setEvents((xs) => [...xs, ev]);
-      setStreamed((n) => n + 1);
+      waiting.push(ev);
+      timer ??= setTimeout(flush, FLUSH_MS);
     };
     (async () => {
       // Reconnect quickly after a clean end, back off while the CP is down.
@@ -142,6 +158,7 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
               // History was truncated by an edit/delete elsewhere; drop the
               // cached events and replay from scratch.
               gen.current++;
+              waiting = [];
               setEvents([]);
               setSending(false);
               setEarlier(false);
@@ -174,6 +191,7 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     })();
     return () => {
       dead = true;
+      clearTimeout(timer);
       ac.abort();
     };
   }, [botId, chatId, nonce]);

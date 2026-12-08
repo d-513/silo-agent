@@ -578,15 +578,21 @@ private struct OfferCard: View {
         switch offer.kind {
         case "channel": "dot.radiowaves.left.and.right"
         case "drive": "externaldrive"
+        case "secret": "key"
+        case "knowledge_folder": "folder.badge.questionmark"
         default: "puzzlepiece.extension"
         }
     }
 
     private var kindLabel: String {
         switch offer.kind {
+        case "connector": "Connector"
         case "channel": "Channel"
         case "drive": "Drive"
-        default: "Connector"
+        case "custom_connector": "Connector proposed by the Bot"
+        case "secret": "Secret"
+        case "knowledge_folder": "Folder to search"
+        default: "Suggestion"
         }
     }
 
@@ -790,11 +796,22 @@ private struct OfferSetupSheet: View {
         }
     }
 
+    /// The kinds this app has no form for are finished on the web client,
+    /// which is also where a kind newer than this app is opened.
+    private var elsewhereText: String {
+        switch offer.kind {
+        case "channel": "A channel is set up with the web client's form: it signs in and picks its conversation there."
+        case "drive": "A drive is set up with the web client's form: it signs in to the provider there."
+        case "custom_connector": "The Bot proposed a connector that is not in the library. Review its address or command on the web client before adding it."
+        case "secret": "Add this secret on the web client: you type its value there, and the Bot is not shown it."
+        case "knowledge_folder": "Add this folder under Knowledge on the web client."
+        default: "Open this suggestion on the web client."
+        }
+    }
+
     @ViewBuilder
     private var elsewhere: some View {
-        Text(offer.kind == "channel"
-             ? "A channel is set up with the web client's form: it signs in and picks its conversation there."
-             : "A drive is set up with the web client's form: it signs in to the provider there.")
+        Text(elsewhereText)
             .font(.silo(14))
             .foregroundStyle(Theme.ink2)
             .fixedSize(horizontal: false, vertical: true)

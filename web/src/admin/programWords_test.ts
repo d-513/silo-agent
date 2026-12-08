@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { installPercent, programLine } from "./providerProgram.ts";
+import { installPercent, programLine } from "./programWords.ts";
 
 const t = (key: string, vars: Record<string, unknown> = {}) => key.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k]));
 const base = { name: "Claude Code", installed: false, version: "", path: "", managed: false, canInstall: true, installing: false, doneBytes: 0n, totalBytes: 0n };
@@ -14,4 +14,4 @@ assert.equal(installPercent({ installing: true, doneBytes: 5n, totalBytes: 0n })
 assert.equal(installPercent({ installing: true, doneBytes: 93n, totalBytes: 186n }), 50);
 assert.equal(installPercent({ installing: true, doneBytes: 400n, totalBytes: 186n }), 100);
 
-console.log("providerProgram ok");
+console.log("programWords ok");

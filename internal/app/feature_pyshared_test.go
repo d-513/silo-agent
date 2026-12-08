@@ -105,3 +105,27 @@ func TestPythonAutomationAndModelPaths(t *testing.T) {
 		}
 	}
 }
+
+// soul with nothing to write answers the SOUL as it stands: the prompt's copy
+// is a run old once it was edited, and code has no other way to read it.
+func TestSoulWithNoArgumentsReadsIt(t *testing.T) {
+	dummy.Reset()
+	h := apptest.New(t)
+	id := h.CreateBot("Soulful").GetId()
+	if _, err := h.Client.SetRule(h.Ctx(), connect.NewRequest(&v1.SetRuleRequest{BotId: id, Connector: "bot", Action: "soul", Decision: "allow"})); err != nil {
+		t.Fatal(err)
+	}
+	if res := pyCall(t, h, id, "", "bot", "soul", `{"content":"Be brief.\nNever guess."}`); res.GetError() != "" {
+		t.Fatalf("write: %+v", res)
+	}
+	res := pyCall(t, h, id, "", "bot", "soul", `{"content":null,"old_text":null,"new_text":null}`)
+	var got struct{ Soul string }
+	if res.GetError() != "" || json.Unmarshal([]byte(res.GetResultJson()), &got) != nil || got.Soul != "Be brief.\nNever guess." {
+		t.Fatalf("read: %+v", res)
+	}
+	var b db.Bot
+	h.DB.Select("soul").First(&b, "id = ?", id)
+	if b.Soul != "Be brief.\nNever guess." {
+		t.Fatalf("a read changed it: %q", b.Soul)
+	}
+}

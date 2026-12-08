@@ -33,6 +33,11 @@ func (w *worker) resolve(p string) (string, error) {
 		p = strings.TrimPrefix(p, "/workspace/")
 	case strings.HasPrefix(p, "workspace/"):
 		p = strings.TrimPrefix(p, "workspace/")
+	case strings.HasPrefix(p, "/"):
+		// Any other absolute path is somewhere else on the machine. Joined to
+		// the workspace it would be a different file, or none, under a name
+		// the caller never asked for.
+		return "", fmt.Errorf("%s is outside /workspace, and this works only inside it", p)
 	}
 	if p == "" {
 		p = "."
@@ -43,6 +48,18 @@ func (w *worker) resolve(p string) (string, error) {
 		return "", errors.New("path escapes workspace")
 	}
 	return full, nil
+}
+
+// anywhere is resolve for the tools that reach the whole machine (read,
+// write, patch): a path is relative to the workspace unless it is absolute,
+// and an absolute one elsewhere is that file.
+func (w *worker) anywhere(p string) (string, error) {
+	abs := strings.TrimSpace(filepath.ToSlash(p))
+	ws := filepath.ToSlash(filepath.Clean(w.workspace))
+	if strings.HasPrefix(abs, "/") && abs != ws && !strings.HasPrefix(abs, ws+"/") && abs != "/workspace" && !strings.HasPrefix(abs, "/workspace/") {
+		return filepath.Clean(abs), nil
+	}
+	return w.resolve(p)
 }
 
 const (
@@ -86,7 +103,7 @@ func scanLinesKeepCR(data []byte, atEOF bool) (advance int, token []byte, err er
 // missing/zero limit defaults to readDefaultLimit lines. The slice is capped at
 // readMaxBytes so a minified or binary file cannot exhaust memory.
 func (w *worker) readFileSlice(p string, offset, limit int) (string, error) {
-	full, err := w.resolve(p)
+	full, err := w.anywhere(p)
 	if err != nil {
 		return "", err
 	}

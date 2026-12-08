@@ -3,6 +3,12 @@ import type { Block, Ev } from "../fold";
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+// A chat's opening history is over once nothing came for SETTLE_MS, and is
+// taken for over SETTLE_MAX_MS after it opened (a reply streaming as the chat
+// opens never rests).
+const SETTLE_MS = 500;
+const SETTLE_MAX_MS = 6000;
+
 // useStickyScroll keeps a thread glued to its newest item while the reader is at
 // the bottom, lets go the moment they scroll up, and says which items arrived
 // after the chat opened (those rise in; replayed history does not).
@@ -29,16 +35,25 @@ export function useStickyScroll({
   const arrived = useRef(new Map<string, boolean>());
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
+  // settled says the history a chat opens with is all drawn: it came to rest
+  // (nothing new for SETTLE_MS), or the chat has been open SETTLE_MAX_MS.
+  const settled = useRef(false);
+  const lastArrival = useRef(Date.now());
   if (conversation.current !== chatId) {
     openedAt.current = Date.now();
+    lastArrival.current = Date.now();
+    settled.current = false;
     arrived.current = new Map();
   }
-  // History replays in a burst when a chat opens; only items that show up
-  // after that rise in. Each key decides once.
+  // History replays in a burst when a chat opens, a long one over seconds;
+  // only items that show up after it rise in. Each key decides once.
   const rises = (key: string) => {
     let v = arrived.current.get(key);
     if (v === undefined) {
-      v = Date.now() - openedAt.current > 900;
+      const now = Date.now();
+      // Not before anything was drawn: a slow first page is still history.
+      if (!settled.current && arrived.current.size > 0 && (now - lastArrival.current > SETTLE_MS || now - openedAt.current > SETTLE_MAX_MS)) settled.current = true;
+      v = settled.current;
       arrived.current.set(key, v);
     }
     return v ? "rise" : "";
@@ -52,6 +67,7 @@ export function useStickyScroll({
   };
 
   useEffect(() => {
+    lastArrival.current = Date.now();
     const switched = chatId !== conversation.current;
     const last = blocks[blocks.length - 1];
     const sent = last?.type === "user" && last.key !== lastKey.current && !!last.id && !!fresh?.has(last.id);

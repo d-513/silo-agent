@@ -263,7 +263,7 @@ func (w *worker) exec(ctx context.Context, cmd *v1.Cmd, chunk func(string)) (str
 	case *v1.Cmd_FileRead:
 		return w.readFileSlice(b.FileRead.GetPath(), int(b.FileRead.GetOffset()), int(b.FileRead.GetLimit()))
 	case *v1.Cmd_FileWrite:
-		p, err := w.resolve(b.FileWrite.GetPath())
+		p, err := w.anywhere(b.FileWrite.GetPath())
 		if err != nil {
 			return "", err
 		}
@@ -272,7 +272,7 @@ func (w *worker) exec(ctx context.Context, cmd *v1.Cmd, chunk func(string)) (str
 		}
 		return "ok", os.WriteFile(p, []byte(b.FileWrite.GetContent()), 0o644)
 	case *v1.Cmd_FilePatch:
-		p, err := w.resolve(b.FilePatch.GetPath())
+		p, err := w.anywhere(b.FilePatch.GetPath())
 		if err != nil {
 			return "", err
 		}

@@ -20,7 +20,13 @@
   },
   {
    "name": "product-self-knowledge",
-   "description": "Explains how this Silo Bot works — tools, desktop, files, connectors, skills, workspace layout, and Control Plane vs machine. Use when the user asks how Silo or this Bot works, what tools exist, how connectors or skills load, how the desktop loop works, or where files belong.",
+   "description": "How Silo works as a product, for answering the human - what a Bot is, where things are in the console (Dashboard, Feed, Automations, Memories, Knowledge, Channels, Rules, Settings, the Workspace, Admin), who may change what, and how rules, approvals and the network filter behave. Use when the human asks how Silo or this Bot works, where a setting or page is, why something was asked or blocked, or what Silo can and cannot do.",
+   "kind": "library",
+   "seeded": true
+  },
+  {
+   "name": "silo-docs",
+   "description": "Silo's own documentation for whoever runs the server - installing (SiloOS, Podman, Docker, from source), first setup, ports, DNS and reverse proxies, and every silo.yaml setting (models and providers, search, rules, the network filter, sign-in, mail, voice, connectors, containers). Use when asked how to install, configure, update or troubleshoot a Silo installation, what a setting or environment variable does, or how a part of Silo is built and kept safe.",
    "kind": "library",
    "seeded": true
   },

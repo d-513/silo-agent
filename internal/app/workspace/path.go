@@ -25,6 +25,23 @@ func Rel(p string) string {
 	return strings.TrimPrefix(p, "/")
 }
 
+// Outside says p is an absolute path to somewhere on the machine other than
+// the workspace (/opt/silo/skills/pdf/SKILL.md, /etc/hosts).
+func Outside(p string) bool {
+	p = strings.TrimSpace(filepath.ToSlash(p))
+	return strings.HasPrefix(p, "/") && p != "/workspace" && !strings.HasPrefix(p, "/workspace/")
+}
+
+// Anywhere is the path a file tool that reaches the whole machine hands the
+// worker: a path inside the workspace relative to it (Rel), an absolute one
+// elsewhere as it is.
+func Anywhere(p string) string {
+	if Outside(p) {
+		return filepath.ToSlash(filepath.Clean(strings.TrimSpace(filepath.ToSlash(p))))
+	}
+	return Rel(p)
+}
+
 // IsScratch is /workspace/bot — the Bot's scratch. Not a user-facing present.
 func IsScratch(p string) bool {
 	p = Rel(p)

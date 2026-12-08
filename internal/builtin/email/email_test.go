@@ -1,10 +1,15 @@
 package email
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -31,9 +36,9 @@ func (e *memEnv) WriteFile(_ context.Context, rel string, data []byte) error {
 	return nil
 }
 
-func setup(t *testing.T) (*emailtest.Server, builtin.Config, *memEnv) {
+func setup(t *testing.T, opts ...emailtest.Option) (*emailtest.Server, builtin.Config, *memEnv) {
 	t.Helper()
-	srv := emailtest.Start(t)
+	srv := emailtest.Start(t, opts...)
 	d := connector{}.Descriptor()
 	return srv, builtin.Resolve(d, srv.Config()), &memEnv{files: map[string][]byte{}}
 }
@@ -212,6 +217,157 @@ func TestFlagsMoveDelete(t *testing.T) {
 	}
 	if strings.Join(names, ",") == "" || !strings.Contains(strings.Join(names, ","), "Archive") {
 		t.Fatalf("folders: %v", names)
+	}
+}
+
+// A server with no LIST-EXTENDED (iCloud) answers the extended LIST with
+// "BAD Parse Error": the folders are still listed, and Trash and Sent are
+// still found, so a delete is not for good and a sent message is kept.
+func TestFoldersWithoutExtendedList(t *testing.T) {
+	srv, cfg, env := setup(t, emailtest.Plain())
+	uid := srv.Deliver(t, "INBOX", plainMsg)
+
+	out := call(t, "list_folders", env, cfg, nil)
+	got := map[string]map[string]any{}
+	for _, f := range out["folders"].([]any) {
+		f := f.(map[string]any)
+		got[f["name"].(string)] = f
+	}
+	for _, name := range []string{"INBOX", "Sent", "Trash", "Archive"} {
+		if got[name] == nil {
+			t.Fatalf("no %s in %v", name, out)
+		}
+	}
+	if got["INBOX"]["total"].(float64) != 1 || got["INBOX"]["role"] != "inbox" {
+		t.Fatalf("inbox: %v", got["INBOX"])
+	}
+	// Roles the server does not mark are told by the folders' usual names.
+	if got["Trash"]["role"] != "trash" || got["Sent"]["role"] != "sent" || got["Archive"]["role"] != "archive" {
+		t.Fatalf("roles: %v", out)
+	}
+
+	del := call(t, "delete", env, cfg, map[string]any{"uids": []uint32{uid}})
+	if del["moved_to"] != "Trash" || del["permanent"] == true {
+		t.Fatalf("delete went past Trash: %v", del)
+	}
+	if out := call(t, "search", env, cfg, map[string]any{"folder": "Trash"}); out["total"].(float64) != 1 {
+		t.Fatalf("trash: %v", out)
+	}
+
+	call(t, "send", env, cfg, map[string]any{"to": []string{"dave@example.org"}, "subject": "Hello", "body": "Hi"})
+	if out := call(t, "search", env, cfg, map[string]any{"folder": "Sent"}); out["total"].(float64) != 1 {
+		t.Fatalf("sent copy: %v", out)
+	}
+}
+
+// Subjects and names arrive MIME-encoded, in whatever charset the sender's
+// program used, and a server hands them on as they are (the in-memory one
+// decodes them itself, so this one is scripted); search shows them as text,
+// as read does.
+func TestSearchDecodesHeaders(t *testing.T) {
+	envelope := func(date, subject, name string) string {
+		return `ENVELOPE ("` + date + `" "` + subject + `" (("` + name + `" NIL "jozef" "example.org")) NIL NIL ((NIL NIL "me" "example.com")) NIL NIL NIL "<m@example.org>")`
+	}
+	port := scriptedIMAP(t, func(cmd string) []string {
+		switch {
+		case strings.HasPrefix(cmd, "EXAMINE"), strings.HasPrefix(cmd, "SELECT"):
+			return []string{`* 2 EXISTS`, `* FLAGS (\Seen)`, `* OK [UIDVALIDITY 1] ok`}
+		case strings.HasPrefix(cmd, "SEARCH"):
+			return []string{`* SEARCH 1 2`}
+		case strings.Contains(cmd, "ENVELOPE"):
+			return []string{
+				`* 1 FETCH (UID 11 FLAGS () RFC822.SIZE 120 ` + envelope("Mon, 02 Mar 2026 10:00:00 +0000", "=?iso-8859-2?Q?Testowa_wiadomo=B6=E6?=", "=?iso-8859-2?Q?J=F3zef_=A3=B1cki?=") + `)`,
+				`* 2 FETCH (UID 12 FLAGS () RFC822.SIZE 120 ` + envelope("Tue, 03 Mar 2026 10:00:00 +0000", "=?UTF-8?B?xbvDs8WCdw==?= =?windows-1252?Q?caf=E9?=", "=?windows-1250?B?U3p5bW9uIFO5ZA==?=") + `)`,
+			}
+		}
+		return nil
+	})
+	cfg := builtin.Resolve(connector{}.Descriptor(), map[string]string{
+		"provider": "custom", "address": emailtest.Address, "password": emailtest.Password,
+		"imap_host": "127.0.0.1", "imap_port": strconv.Itoa(port), "imap_security": "none",
+		"smtp_host": "127.0.0.1", "smtp_port": "1", "smtp_security": "none",
+	})
+	out := call(t, "search", &memEnv{}, cfg, nil)
+	msgs, _ := out["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("messages: %v", out)
+	}
+	newer, older := msgs[0].(map[string]any), msgs[1].(map[string]any)
+	if older["subject"] != "Testowa wiadomość" || older["from"] != "Józef Łącki <jozef@example.org>" {
+		t.Fatalf("iso-8859-2: %v", older)
+	}
+	if newer["subject"] != "Żółwcafé" || newer["from"] != "Szymon Sąd <jozef@example.org>" {
+		t.Fatalf("mixed charsets: %v", newer)
+	}
+}
+
+// scriptedIMAP is an IMAP server that says exactly what answer gives for each
+// command (the untagged lines; the tagged OK is added), for what a real
+// server sends and the in-memory one does not. It returns its port.
+func scriptedIMAP(t *testing.T, answer func(cmd string) []string) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				fmt.Fprint(conn, "* OK [CAPABILITY IMAP4rev1] ready\r\n")
+				sc := bufio.NewScanner(conn)
+				for sc.Scan() {
+					tag, cmd, _ := strings.Cut(sc.Text(), " ")
+					for _, l := range answer(cmd) {
+						fmt.Fprint(conn, l+"\r\n")
+					}
+					switch {
+					case strings.HasPrefix(cmd, "LOGIN"):
+						fmt.Fprint(conn, tag+" OK [CAPABILITY IMAP4rev1] in\r\n")
+					case strings.HasPrefix(cmd, "LOGOUT"):
+						fmt.Fprint(conn, "* BYE\r\n"+tag+" OK out\r\n")
+						return
+					default:
+						fmt.Fprint(conn, tag+" OK done\r\n")
+					}
+				}
+			}()
+		}
+	}()
+	return ln.Addr().(*net.TCPAddr).Port
+}
+
+func TestCreateFolder(t *testing.T) {
+	for _, opts := range [][]emailtest.Option{nil, {emailtest.Plain()}} {
+		srv, cfg, env := setup(t, opts...)
+		uid := srv.Deliver(t, "INBOX", plainMsg)
+		out := call(t, "create_folder", env, cfg, map[string]any{"name": " Projects/Silo "})
+		if out["created"] != "Projects/Silo" {
+			t.Fatalf("create: %v", out)
+		}
+		call(t, "move", env, cfg, map[string]any{"uids": []uint32{uid}, "to_folder": "Projects/Silo"})
+		if out := call(t, "search", env, cfg, map[string]any{"folder": "Projects/Silo"}); out["total"].(float64) != 1 {
+			t.Fatalf("moved: %v", out)
+		}
+		names := []string{}
+		for _, f := range call(t, "list_folders", env, cfg, nil)["folders"].([]any) {
+			names = append(names, f.(map[string]any)["name"].(string))
+		}
+		if !slices.Contains(names, "Projects/Silo") {
+			t.Fatalf("not listed: %v", names)
+		}
+		// One that is there already is said so, in words.
+		if _, err := try("create_folder", env, cfg, map[string]any{"name": "Projects/Silo"}); err == nil || !strings.Contains(err.Error(), "already") {
+			t.Fatalf("again: %v", err)
+		}
+		if _, err := try("create_folder", env, cfg, map[string]any{"name": "  "}); err == nil {
+			t.Fatal("a folder needs a name")
+		}
 	}
 }
 

@@ -1,33 +1,28 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ui } from "../api";
 import { Btn } from "../Btn";
 import { ChannelForm } from "../channels/ChannelForm";
 import { ChannelSetup } from "../channels/ChannelSetup";
-import { ConnectorFields, draftFrom, specOf, type ConnectorDraft } from "../connectors/form";
+import { ConnectorFields, draftFrom, emptyDraft, specOf, type ConnectorDraft } from "../connectors/form";
 import { nextCopyName } from "../connectors/model";
 import { DriveForm } from "../drives/DriveForm";
 import { fail } from "../errors";
 import { Spinner } from "../Feedback";
-import { ErrorWell } from "../Field";
+import { ErrorWell, Field, inputClass } from "../Field";
 import { UI, type BotConnector, type Channel, type Connector, type SetupOffer } from "../gen/silo/v1/ui_pb";
 import { startConnectorAuth } from "../connectorAuth";
 import { Modal } from "../Modal";
 import { reload } from "../query";
 import { t } from "../i18n.ts";
-import { splitPrefill } from "./prefill";
+import { commandLine, customProposal, splitPrefill, type CustomProposal } from "./prefill.ts";
 import { needsSignIn } from "../statusLook";
 
-// SetupModal is a Bot's setup offer opened: Silo's own add form for that
-// connector, channel or drive, with the values the Bot filled in, over the
-// whole page (Modal portals it: never inside the card that opened it). The
-// owner submits it; onDone says it was added.
-export function SetupModal({ botId, offer, onClose, onDone }: { botId: string; offer: SetupOffer; onClose: () => void; onDone: () => void }) {
-  const props = { botId, offer, onClose, onDone };
-  return offer.kind === "connector" ? <ConnectorSetup {...props} /> : offer.kind === "channel" ? <ChannelSetupFlow {...props} /> : <DriveSetup {...props} />;
-}
-
-type Props = { botId: string; offer: SetupOffer; onClose: () => void; onDone: () => void };
+// The forms a Bot's setup offer opens: Silo's own add form for that thing,
+// with the values the Bot filled in, over the whole page (Modal portals it:
+// never inside the card that opened it). The owner submits it; onDone says it
+// was added. Which form a kind opens is in kinds.tsx.
+export type Props = { botId: string; offer: SetupOffer; onClose: () => void; onDone: () => void };
 
 function Missing({ onClose, what }: { onClose: () => void; what: string }) {
   return (
@@ -37,14 +32,44 @@ function Missing({ onClose, what }: { onClose: () => void; what: string }) {
   );
 }
 
-function ConnectorSetup(props: Props) {
+export function ConnectorSetup(props: Props) {
   const { botId, offer, onClose } = props;
   const catalogQ = useQuery(UI.method.listConnectors, {});
   const attachedQ = useQuery(UI.method.listBotConnectors, { botId });
   const preset = catalogQ.data?.connectors.find((c) => c.identifier === offer.target);
   if (catalogQ.isFetched && !preset) return <Missing onClose={onClose} what={offer.label} />;
   if (!preset || !attachedQ.data) return null;
-  return <ConnectorSetupForm {...props} preset={preset} taken={attachedQ.data.connectors.map((x) => x.connector?.name ?? "")} />;
+  const taken = attachedQ.data.connectors.map((x) => x.connector?.name ?? "");
+  return <ConnectorSetupForm {...props} seed={() => seedDraft(preset, offer.options, taken)} sourceId={preset.id} catalogGuide={preset.catalogGuide} />;
+}
+
+// CustomConnectorSetup is a connector the Bot proposed itself: the ordinary
+// custom-connector form, opened with the address or the command it gave and
+// an empty row for every credential it named. Above it, what will be run or
+// reached, as one line, so nothing in the form has to be found to be read.
+export function CustomConnectorSetup(props: Props) {
+  const { botId, offer } = props;
+  const attachedQ = useQuery(UI.method.listBotConnectors, { botId });
+  if (!attachedQ.data) return null;
+  const taken = attachedQ.data.connectors.map((x) => x.connector?.name ?? "");
+  const p = customProposal(offer.options);
+  return (
+    <ConnectorSetupForm
+      {...props}
+      seed={() => customDraft(offer.label, p, taken)}
+      lead={
+        <div className="mb-5 rounded-control bg-well px-3 py-2.5">
+          <p className="text-meta leading-[18px] text-ink-2">
+            {p.transport === "http"
+              ? t("The Bot proposed this connector. It is not from the library. Adding it lets the Bot call a server at this address:")
+              : t("The Bot proposed this connector. It is not from the library. Adding it runs this package in a container of its own:")}
+          </p>
+          <p className="mt-1.5 font-mono text-meta leading-[18px] break-all text-ink">{commandLine(p)}</p>
+          {p.needs.length ? <p className="mt-1.5 text-meta leading-[18px] text-ink-3">{t("It asks for: {{names}}. Type their values below; the Bot never sees them.", { names: p.needs.join(", ") })}</p> : null}
+        </div>
+      }
+    />
+  );
 }
 
 // The form starts from the offer once, when the catalog and the Bot's
@@ -64,11 +89,37 @@ function seedDraft(preset: Connector, options: Record<string, string>, taken: st
   };
 }
 
-function ConnectorSetupForm({ botId, offer, onClose, onDone, preset, taken }: Props & { preset: Connector; taken: string[] }) {
+function customDraft(name: string, p: CustomProposal, taken: string[]): ConnectorDraft {
+  const d = emptyDraft();
+  const named = p.needs.map((n) => ({ name: n, value: "" }));
+  return {
+    ...d,
+    name: nextCopyName(name, taken),
+    description: p.description,
+    transport: p.transport,
+    httpUrl: p.url,
+    stdioCommand: p.command,
+    stdioArgs: p.args.length ? p.args : d.stdioArgs,
+    headers: p.transport === "http" && named.length ? named : d.headers,
+    env: p.transport === "stdio" && named.length ? named.map((e) => ({ ...e, secret: "" })) : d.env,
+    defaultMode: p.defaultMode || d.defaultMode,
+    exposeCompletion: p.exposeCompletion,
+  };
+}
+
+function ConnectorSetupForm({
+  botId,
+  onClose,
+  onDone,
+  seed,
+  sourceId,
+  catalogGuide,
+  lead,
+}: Props & { seed: () => ConnectorDraft; sourceId?: string; catalogGuide?: string; lead?: ReactNode }) {
   // An OAuth connector still needs its sign-in once added: a press of its
   // own, so the browser lets the sign-in window open.
   const [signIn, setSignIn] = useState<BotConnector | null>(null);
-  const [draft, setDraft] = useState<ConnectorDraft>(() => seedDraft(preset, offer.options, taken));
+  const [draft, setDraft] = useState<ConnectorDraft>(seed);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -79,7 +130,7 @@ function ConnectorSetupForm({ botId, offer, onClose, onDone, preset, taken }: Pr
     setBusy(true);
     setErr("");
     try {
-      const row = await ui.createBotConnector({ botId, ...specOf(draft), sourceId: preset.id });
+      const row = await ui.createBotConnector({ botId, ...specOf(draft), ...(sourceId ? { sourceId } : {}) });
       if (needsSignIn(row.authStatus) && row.connector?.auth === "oauth") setSignIn(row);
       else onDone();
     } catch (ex) {
@@ -116,7 +167,8 @@ function ConnectorSetupForm({ botId, offer, onClose, onDone, preset, taken }: Pr
   return (
     <Modal rise onClose={onClose}>
       <form onSubmit={(e) => void submit(e)}>
-        <ConnectorFields value={draft} onChange={setDraft} fromCatalog catalogGuide={preset.catalogGuide} />
+        {lead}
+        <ConnectorFields value={draft} onChange={setDraft} fromCatalog={!!sourceId} catalogGuide={catalogGuide} />
         {err ? <ErrorWell className="mt-4">{err}</ErrorWell> : null}
         <div className="mt-6 flex items-center gap-2">
           <Btn kind="primary" type="submit" disabled={busy} icon={busy ? <Spinner size={12} tone="on-ink" /> : undefined}>
@@ -131,7 +183,86 @@ function ConnectorSetupForm({ botId, offer, onClose, onDone, preset, taken }: Pr
   );
 }
 
-function ChannelSetupFlow({ botId, offer, onClose, onDone }: Props) {
+// SecretSetup is a secret the Bot asked for by name: the owner types its
+// value here, which goes to Silo and never through the chat or the Bot.
+export function SecretSetup({ botId, offer, onClose, onDone }: Props) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !value) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await ui.addSecret({ botId, name: offer.target, value });
+      void reload(UI.method.listSecrets, { botId });
+      onDone();
+    } catch (ex) {
+      setErr(fail(ex));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal rise onClose={onClose}>
+      <form onSubmit={(e) => void submit(e)}>
+        <h3 className="mb-1 text-body leading-6 font-semibold text-ink">{t("Add the secret {{name}}", { name: offer.target })}</h3>
+        <p className="mb-5 text-small text-ink-2">{t("The Bot asked for this secret. It is kept by Silo, and each use of it follows its rule. How it is kept can be changed in Settings → Secrets.")}</p>
+        <Field label={t("Value")}>
+          <input type="password" autoFocus className={`${inputClass} font-mono`} placeholder="••••••••" value={value} onChange={(e) => setValue(e.target.value)} />
+        </Field>
+        {err ? <ErrorWell className="mt-4">{err}</ErrorWell> : null}
+        <div className="mt-6 flex items-center gap-2">
+          <Btn kind="primary" type="submit" disabled={busy || !value} icon={busy ? <Spinner size={12} tone="on-ink" /> : undefined}>
+            {t("Add secret")}
+          </Btn>
+          <Btn kind="ghost" type="button" onClick={onClose}>
+            {t("Cancel")}
+          </Btn>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// KnowledgeSetup is a workspace folder the Bot asked to have indexed.
+export function KnowledgeSetup({ botId, offer, onClose, onDone }: Props) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function add() {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await ui.addKnowledgeFolder({ botId, path: offer.target });
+      void reload(UI.method.listKnowledge, { botId });
+      onDone();
+    } catch (ex) {
+      setErr(fail(ex));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal rise onClose={onClose}>
+      <h3 className="mb-1 text-body leading-6 font-semibold text-ink">{t("Make this folder searchable")}</h3>
+      <p className="mb-3 text-small text-ink-2">{t("The Bot will be able to search the documents in this folder of its workspace. Their text is indexed on this server.")}</p>
+      <p className="mb-5 rounded-control bg-well px-3 py-2 font-mono text-meta break-all text-ink">{offer.label}</p>
+      {err ? <ErrorWell className="mb-4">{err}</ErrorWell> : null}
+      <div className="flex items-center gap-2">
+        <Btn kind="primary" disabled={busy} icon={busy ? <Spinner size={12} tone="on-ink" /> : undefined} onClick={() => void add()}>
+          {t("Add folder")}
+        </Btn>
+        <Btn kind="ghost" onClick={onClose}>
+          {t("Cancel")}
+        </Btn>
+      </div>
+    </Modal>
+  );
+}
+
+export function ChannelSetupFlow({ botId, offer, onClose, onDone }: Props) {
   const adaptersQ = useQuery(UI.method.listChannelAdapters, {});
   const [made, setMade] = useState<Channel | null>(null);
   // Poll only once a channel was made: its setup (a QR, a target) moves on its own.
@@ -171,7 +302,7 @@ function ChannelSetupFlow({ botId, offer, onClose, onDone }: Props) {
   );
 }
 
-function DriveSetup({ botId, offer, onClose, onDone }: Props) {
+export function DriveSetup({ botId, offer, onClose, onDone }: Props) {
   const templatesQ = useQuery(UI.method.listDriveTemplates, {});
   const drivesQ = useQuery(UI.method.listDrives, { botId, draftId: "" });
   const tpl = templatesQ.data?.templates.find((x) => x.key === offer.target);

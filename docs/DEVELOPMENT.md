@@ -142,6 +142,7 @@ Mail sent this way is always *not verified* (no DKIM, and loopback has no SPF), 
 | Go (CP only)                 | `make watch-control` (or `make build-cp` and restart)                                 |
 | `internal/prompts/SYSTEM.md` | same — it is `go:embed`’d                                                              |
 | `internal/catalog/*`         | same — presets/skills are `go:embed`’d; restart to seed new keys                      |
+| A docs page (`site/src/content/docs/docs`) | `make docs-skill` (the `silo-docs` library skill is made from them; `TestDocsSkillIsCurrent` fails otherwise) |
 | Go (worker)                  | `make bot-image`, then Stop/Start the Bot                                           |
 | `images/bot/*`                 | same                                                                                  |
 | `internal/toolsgen/*`        | same — the worker writes `/opt/silo/tools` with it                                    |

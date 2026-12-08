@@ -1,6 +1,7 @@
 // Package caldavtest runs an in-memory CalDAV server on localhost for
 // Calendar connector tests. It serves go-webdav's own caldav.Handler behind
-// basic auth, with two event calendars and one task list.
+// basic auth, with two event calendars and one task list, and answers
+// MKCALENDAR and PROPPATCH itself (go-webdav's server has neither).
 package caldavtest
 
 import (
@@ -8,6 +9,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -42,6 +44,7 @@ type Server struct {
 	mu       sync.Mutex
 	requests int
 	cals     []caldav.Calendar
+	locked   []string
 	objects  map[string]caldav.CalendarObject
 }
 
@@ -69,9 +72,16 @@ func Start(t testing.TB) *Server {
 		s.mu.Unlock()
 		// go-webdav's client drops the endpoint's trailing slash and its
 		// server matches collections exactly; real servers accept both.
-		switch r.URL.Path + "/" {
-		case Principal, Home, Personal, Work, Tasks:
-			r.URL.Path += "/"
+		if p := r.URL.Path + "/"; p == Principal || p == Home || s.isCalendar(p) {
+			r.URL.Path = p
+		}
+		switch r.Method {
+		case "MKCALENDAR":
+			s.mkcalendar(w, r)
+			return
+		case "PROPPATCH":
+			s.proppatch(w, r)
+			return
 		}
 		h.ServeHTTP(w, r)
 	}))
@@ -183,16 +193,99 @@ func (s *Server) CreateCalendar(context.Context, *caldav.Calendar) error {
 }
 
 func (s *Server) ListCalendars(context.Context) ([]caldav.Calendar, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return append([]caldav.Calendar(nil), s.cals...), nil
 }
 
 func (s *Server) GetCalendar(_ context.Context, p string) (*caldav.Calendar, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, c := range s.cals {
 		if strings.TrimSuffix(c.Path, "/") == strings.TrimSuffix(p, "/") {
 			return &c, nil
 		}
 	}
 	return nil, notFound("calendar")
+}
+
+func (s *Server) isCalendar(p string) bool {
+	_, err := s.GetCalendar(context.Background(), p)
+	return err == nil
+}
+
+// Locked makes a calendar refuse a new name, as a shared or subscribed
+// calendar does: PROPPATCH answers 207 with a 403 for the property.
+func (s *Server) Locked(p string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.locked = append(s.locked, strings.TrimSuffix(p, "/"))
+}
+
+// props is what a MKCALENDAR or PROPPATCH body sets, as far as this server
+// keeps it.
+type props struct {
+	Name  *string `xml:"set>prop>displayname"`
+	Comps []struct {
+		Name string `xml:"name,attr"`
+	} `xml:"set>prop>supported-calendar-component-set>comp"`
+}
+
+// mkcalendar makes a calendar directly under the home (RFC 4791 §5.3.1).
+func (s *Server) mkcalendar(w http.ResponseWriter, r *http.Request) {
+	p := strings.TrimSuffix(r.URL.Path, "/") + "/"
+	var body props
+	if path.Dir(strings.TrimSuffix(p, "/"))+"/" != Home || xml.NewDecoder(r.Body).Decode(&body) != nil {
+		http.Error(w, "calendars are made in the home, with a body", http.StatusForbidden)
+		return
+	}
+	if s.isCalendar(p) {
+		http.Error(w, "exists", http.StatusMethodNotAllowed)
+		return
+	}
+	c := caldav.Calendar{Path: p}
+	if body.Name != nil {
+		c.Name = *body.Name
+	}
+	for _, comp := range body.Comps {
+		c.SupportedComponentSet = append(c.SupportedComponentSet, comp.Name)
+	}
+	s.mu.Lock()
+	s.cals = append(s.cals, c)
+	s.mu.Unlock()
+	w.WriteHeader(http.StatusCreated)
+}
+
+// proppatch sets a calendar's displayname and answers per property, as
+// WebDAV does: a refusal is a 207 too.
+func (s *Server) proppatch(w http.ResponseWriter, r *http.Request) {
+	var body props
+	if err := xml.NewDecoder(r.Body).Decode(&body); err != nil || body.Name == nil {
+		http.Error(w, "only displayname can be set", http.StatusBadRequest)
+		return
+	}
+	p := strings.TrimSuffix(r.URL.Path, "/")
+	status := "HTTP/1.1 404 Not Found"
+	s.mu.Lock()
+	for i, c := range s.cals {
+		if strings.TrimSuffix(c.Path, "/") != p {
+			continue
+		}
+		status = "HTTP/1.1 200 OK"
+		for _, l := range s.locked {
+			if l == p {
+				status = "HTTP/1.1 403 Forbidden"
+			}
+		}
+		if status == "HTTP/1.1 200 OK" {
+			s.cals[i].Name = *body.Name
+		}
+	}
+	s.mu.Unlock()
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.WriteHeader(http.StatusMultiStatus)
+	fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?><multistatus xmlns="DAV:"><response><href>%s/</href>`+
+		`<propstat><prop><displayname/></prop><status>%s</status></propstat></response></multistatus>`, p, status)
 }
 
 func (s *Server) GetCalendarObject(_ context.Context, p string, _ *caldav.CalendarCompRequest) (*caldav.CalendarObject, error) {

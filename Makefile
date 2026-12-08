@@ -139,6 +139,9 @@ site-demo: web-install ## Build the console demo (the real console over a script
 demo-data: ## Write what the demo's Admin shows (web/src/demo/answers) from a control plane run with web/src/demo/config.yaml; needs `make db-up`
 	SILO_DEMO_WRITE=1 $(GO) test ./internal/app -run 'TestDemoData$$' -count=1
 
+docs-skill: ## Write the silo-docs library skill (internal/catalog/skills/silo-docs) from the website's docs pages; TestDocsSkillIsCurrent fails when it is out of date
+	SILO_DOCS_WRITE=1 $(GO) test ./internal/catalog -run 'TestDocsSkillIsCurrent$$' -count=1
+
 site-build: site-demo ## Build the website (site/: landing and docs, Astro) into site/dist, for Cloudflare Pages
 	$(PNPM) --dir site install --frozen-lockfile
 	$(PNPM) --dir site build

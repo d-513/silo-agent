@@ -251,7 +251,7 @@ func saveSent(ctx context.Context, s settings, m *mailbox, msg []byte) (string, 
 		}
 		defer m.close()
 	}
-	sent := m.findRole(imap.MailboxAttrSent, "Sent", "Sent Items", "Sent Messages")
+	sent := m.findRole(roleSent)
 	if sent == "" {
 		return "", nil
 	}

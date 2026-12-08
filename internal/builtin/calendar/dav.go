@@ -18,6 +18,7 @@ import (
 
 	"github.com/emersion/go-ical"
 	"github.com/emersion/go-webdav/caldav"
+	"github.com/google/uuid"
 )
 
 const (
@@ -56,6 +57,8 @@ type session struct {
 	http authClient
 	base *url.URL
 	dav  *caldav.Client
+	// home is the collection the account's calendars are in.
+	home string
 	cals []caldav.Calendar
 }
 
@@ -114,6 +117,7 @@ func open(ctx context.Context, s settings) (*session, error) {
 	if home == "" {
 		home = principal
 	}
+	sess.home = home
 	all, err := sess.dav.FindCalendars(ctx, home)
 	if err != nil {
 		return nil, friendly("list calendars", err)
@@ -124,7 +128,7 @@ func open(ctx context.Context, s settings) (*session, error) {
 		}
 	}
 	discovery.Lock()
-	discovery.m[accountKey(s)] = found{base: sess.base, cals: sess.cals, at: time.Now()}
+	discovery.m[accountKey(s)] = found{base: sess.base, home: sess.home, cals: sess.cals, at: time.Now()}
 	discovery.Unlock()
 	return sess, nil
 }
@@ -179,9 +183,9 @@ type multistatus struct {
 	} `xml:"response"`
 }
 
-// xmlRequest sends a PROPFIND/REPORT to a path on the current host and
-// decodes the 207.
-func (sess *session) xmlRequest(ctx context.Context, method, p, depth, body string) (*multistatus, error) {
+// send makes one WebDAV request with an XML body to a path on the current
+// host.
+func (sess *session) send(ctx context.Context, method, p, depth, body string) (*http.Response, error) {
 	u := *sess.base
 	u.Path, u.RawQuery = p, ""
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), strings.NewReader(body))
@@ -189,8 +193,16 @@ func (sess *session) xmlRequest(ctx context.Context, method, p, depth, body stri
 		return nil, err
 	}
 	req.Header.Set("Content-Type", `application/xml; charset="utf-8"`)
-	req.Header.Set("Depth", depth)
-	resp, err := sess.http.Do(req)
+	if depth != "" {
+		req.Header.Set("Depth", depth)
+	}
+	return sess.http.Do(req)
+}
+
+// xmlRequest sends a PROPFIND/REPORT to a path on the current host and
+// decodes the 207.
+func (sess *session) xmlRequest(ctx context.Context, method, p, depth, body string) (*multistatus, error) {
+	resp, err := sess.send(ctx, method, p, depth, body)
 	if err != nil {
 		return nil, err
 	}
@@ -205,6 +217,91 @@ func (sess *session) xmlRequest(ctx context.Context, method, p, depth, body stri
 	return &ms, nil
 }
 
+// xmlText is s as the text of an XML element.
+func xmlText(s string) string {
+	var b strings.Builder
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
+}
+
+// said is the short plain text of a refusal's body, "" when it is a page or
+// a document.
+func said(resp *http.Response) string {
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+	msg := strings.TrimSpace(string(body))
+	if len(msg) > 200 || strings.HasPrefix(msg, "<") {
+		return ""
+	}
+	return msg
+}
+
+// named finds the event calendar of that name, whatever its case.
+func (sess *session) named(name string) (caldav.Calendar, bool) {
+	for _, c := range sess.cals {
+		if strings.EqualFold(c.Name, name) {
+			return c, true
+		}
+	}
+	return caldav.Calendar{}, false
+}
+
+// makeCalendar makes an event calendar in the account's home (MKCALENDAR,
+// RFC 4791 §5.3.1) under a path of its own and returns that path. The name is
+// only its display name: a server keeps a calendar at whatever path it was
+// made, so a name with a slash or in another script costs nothing.
+func (sess *session) makeCalendar(ctx context.Context, name string) (string, error) {
+	if sess.home == "" {
+		return "", errors.New("could not tell where this account keeps its calendars")
+	}
+	p := strings.TrimSuffix(sess.home, "/") + "/" + uuid.NewString() + "/"
+	body := `<?xml version="1.0" encoding="utf-8"?><C:mkcalendar xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">` +
+		`<D:set><D:prop><D:displayname>` + xmlText(name) + `</D:displayname>` +
+		`<C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set>` +
+		`</D:prop></D:set></C:mkcalendar>`
+	resp, err := sess.send(ctx, "MKCALENDAR", p, "", body)
+	if err != nil {
+		return "", friendly("make the calendar", err)
+	}
+	defer resp.Body.Close()
+	sess.forget()
+	if resp.StatusCode/100 != 2 {
+		return "", fmt.Errorf("the server did not make the calendar: %s %s", resp.Status, said(resp))
+	}
+	return p, nil
+}
+
+// renameCalendar sets a calendar's display name (PROPPATCH). Its path, and so
+// every event's href, stays. A server answers 207 whether or not it took the
+// name, with the verdict per property inside.
+func (sess *session) renameCalendar(ctx context.Context, cal caldav.Calendar, name string) error {
+	body := `<?xml version="1.0" encoding="utf-8"?><D:propertyupdate xmlns:D="DAV:">` +
+		`<D:set><D:prop><D:displayname>` + xmlText(name) + `</D:displayname></D:prop></D:set></D:propertyupdate>`
+	resp, err := sess.send(ctx, "PROPPATCH", cal.Path, "", body)
+	if err != nil {
+		return friendly("rename the calendar", err)
+	}
+	defer resp.Body.Close()
+	sess.forget()
+	if resp.StatusCode/100 != 2 {
+		return fmt.Errorf("the server did not rename the calendar: %s %s", resp.Status, said(resp))
+	}
+	if resp.StatusCode != http.StatusMultiStatus {
+		return nil
+	}
+	var ms multistatus
+	if err := xml.NewDecoder(io.LimitReader(resp.Body, maxReport)).Decode(&ms); err != nil {
+		return fmt.Errorf("rename the calendar: unreadable reply: %w", err)
+	}
+	for _, r := range ms.Responses {
+		for _, ps := range r.Propstat {
+			if st := strings.TrimSpace(ps.Status); st != "" && !strings.Contains(st, " 2") {
+				return fmt.Errorf("the server did not rename the calendar: %s", strings.TrimPrefix(st, "HTTP/1.1 "))
+			}
+		}
+	}
+	return nil
+}
+
 // discovery caches what open found (host after redirects, event calendars)
 // per account, so a run of tool calls does not repeat three PROPFINDs each.
 var discovery = struct {
@@ -214,6 +311,7 @@ var discovery = struct {
 
 type found struct {
 	base *url.URL
+	home string
 	cals []caldav.Calendar
 	at   time.Time
 }
@@ -239,7 +337,7 @@ func cached(ctx context.Context, s settings) (*session, error) {
 		if err := sess.rebase(f.base); err != nil {
 			return nil, err
 		}
-		sess.cals = f.cals
+		sess.home, sess.cals = f.home, f.cals
 		return sess, nil
 	}
 	return open(ctx, s)

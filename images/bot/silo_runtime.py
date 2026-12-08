@@ -459,13 +459,22 @@ def set_proactivity(level: str) -> dict:
 
 
 def offer_setup(kind: str, target: str, why: str | None = None, options: dict | None = None) -> dict:
-    """Offer the owner a connector, channel or drive from Silo's catalog, as a card.
+    """Offer the owner something only they can add, as a card in the chat.
 
-    `kind` is "connector" (target = library identifier), "channel" (adapter)
-    or "drive" (provider). `options` fills in the add form: name, a
-    connector's default_mode/expose_completion, a channel's inbound/prompt, a
-    drive's read_only, and plain fields such as an email address; never a
-    secret or an address. You are told when the owner sets it up or skips it.
+    They open Silo's own form with what you filled in; you are told when they
+    add it or skip it. `kind` and its `target`:
+      "connector"         a library identifier; `options`: name, default_mode,
+                          expose_completion and plain fields (an email address)
+      "channel"           an adapter; `options`: name, inbound, enabled, prompt
+      "drive"             a provider; `options`: name, read_only
+      "custom_connector"  a name for an MCP server the library lacks;
+                          `options`: url, or command ("npx"/"uvx") and args (a
+                          list), needs (names of the credentials it wants),
+                          description, default_mode, expose_completion. The
+                          owner sees the address or command as you gave it.
+      "secret"            the name of a secret you need; they type the value
+      "knowledge_folder"  a workspace folder to make searchable
+    A catalog entry never takes a secret or an address from you.
     """
     args: dict = {"kind": kind, "target": target}
     if why is not None:
@@ -759,7 +768,8 @@ def soul(content: str | None = None, old_text: str | None = None, new_text: str 
 
     It is already in the system prompt, so there is nothing to read first.
     Pass content to replace it whole, or old_text/new_text to change one
-    unique snippet. The next conversation reads the new SOUL.
+    unique snippet. The next conversation reads the new SOUL. With no
+    arguments nothing changes and the answer is {"soul": <its text now>}.
     """
     return call("bot", "soul", {"content": content, "old_text": old_text, "new_text": new_text})
 

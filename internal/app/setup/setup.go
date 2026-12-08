@@ -1,15 +1,19 @@
-// Package setup is the Bot offering its owner something to add: a library
-// connector, a channel or a drive. An offer is a card in the thread, like an
-// artifact's, showing the provider's mark and name, why the Bot suggests it
-// and what it filled in. The owner opens Silo's own add form with those
-// values filled in and submits it themselves, so the press is their consent
-// and no approval is asked. They can also say not now; either way the Bot is
-// told in that chat and carries on.
+// Package setup is the Bot offering its owner something to add. An offer is
+// a card in the thread, like an artifact's, saying what it is, why the Bot
+// suggests it and what it filled in. The owner opens Silo's own add form
+// with those values filled in and submits it themselves, so the press is
+// their consent and no approval is asked. They can also say not now; either
+// way the Bot is told in that chat and carries on.
 //
-// What keeps a misled Bot from using it to point Silo somewhere: a target is
-// a catalog entry (never a custom MCP URL), and the values it fills in are
-// the form's own options and declared plain fields, never a secret or an
-// address.
+// What may be offered is a registry (Offering): the domain that owns a thing
+// registers its kind and decides what a target is and which values a Bot may
+// fill in. This package owns only what every offer shares.
+//
+// What keeps a misled Bot from using an offer to point Silo somewhere: for a
+// catalog entry (a library connector, a channel, a drive) it fills in the
+// form's own options and declared plain fields, never a secret or an
+// address; and where it proposes the address itself (a custom connector) the
+// card and the form show the owner exactly that, and no secret is filled in.
 package setup
 
 import (
@@ -32,12 +36,9 @@ import (
 	"silo.agent/internal/app/host"
 	"silo.agent/internal/app/run"
 	"silo.agent/internal/app/toolarg"
-	"silo.agent/internal/builtin"
-	"silo.agent/internal/catalog"
-	"silo.agent/internal/channels"
 	"silo.agent/internal/db"
-	"silo.agent/internal/drives"
 	"silo.agent/internal/ids"
+	"silo.agent/internal/security"
 	"silo.agent/internal/textx"
 )
 
@@ -71,6 +72,7 @@ const (
 
 // Host is what the setup domain needs from the App.
 type Host interface {
+	host.Authorizer
 	host.Runs
 	host.Emitter
 	run.Engine
@@ -79,35 +81,62 @@ type Host interface {
 // Service owns setup offers: the tool, the thread's view of them and the
 // owner's answer.
 type Service struct {
-	db   *gorm.DB
-	host Host
+	db    *gorm.DB
+	host  Host
+	kinds []Offering
 }
 
 func New(gdb *gorm.DB, h Host) *Service { return &Service{db: gdb, host: h} }
 
-// options are the add form's own settings an offer may fill in, by kind,
-// beside the provider's declared plain fields. A bool is "true" or "false".
-var options = map[string]map[string]func(string) bool{
-	Connector: {
-		"name":              anyText,
-		"expose_completion": isBool,
-		"default_mode":      oneOf("allow", "ask", "deny"),
-	},
-	Channel: {
-		"name":    anyText,
-		"inbound": isBool,
-		"enabled": isBool,
-		"prompt":  anyText,
-	},
-	Drive: {
-		"name":      anyText,
-		"read_only": isBool,
-	},
+// Offering is one kind of thing a Bot may offer its owner to add. The domain
+// that owns the thing registers it (Service.Offer), so this package knows no
+// connector, channel or drive: only how an offer is shown, answered and told.
+type Offering struct {
+	// Kind is the offer's kind, as the tool and the card name it.
+	Kind string
+	// Target says what a target of this kind is, for the tool's schema.
+	Target string
+	// Rule, when set, is a bot.<Rule> action an offer of this kind is also
+	// gated by: for a kind an owner may want a Bot never to propose.
+	Rule string
+	// Resolve checks a target and the values the Bot filled in against what
+	// the owner's form may be opened with, for this Bot. It answers the name
+	// the card shows and the values kept; a value that may not be filled in
+	// is an error that says so (Fill), never dropped silently.
+	Resolve func(bot *db.Bot, target string, raw map[string]any) (label string, values map[string]string, err error)
 }
 
-func anyText(string) bool  { return true }
-func isBool(v string) bool { return v == "true" || v == "false" }
-func oneOf(vals ...string) func(string) bool {
+// Offer registers a kind. The order of registration is the order the tool
+// lists them in.
+func (s *Service) Offer(o Offering) {
+	s.kinds = append(s.kinds, o)
+}
+
+// Kinds are the registered kinds, for the tool's schema.
+func (s *Service) Kinds() []string {
+	if s == nil {
+		return nil
+	}
+	out := make([]string, 0, len(s.kinds))
+	for _, k := range s.kinds {
+		out = append(out, k.Kind)
+	}
+	return out
+}
+
+func (s *Service) offering(kind string) (Offering, error) {
+	for _, k := range s.kinds {
+		if k.Kind == kind {
+			return k, nil
+		}
+	}
+	return Offering{}, fmt.Errorf("kind is one of: %s", strings.Join(s.Kinds(), ", "))
+}
+
+// AnyText, IsBool and OneOf are checks for Fill.
+func AnyText(string) bool  { return true }
+func IsBool(v string) bool { return v == "true" || v == "false" }
+func OneOf(vals ...string) func(string) bool {
 	return func(v string) bool {
 		for _, x := range vals {
 			if v == x {
@@ -121,7 +150,10 @@ func oneOf(vals ...string) func(string) bool {
 // addressy are field keys that name where to connect: never filled in.
 var addressy = []string{"url", "host", "server", "port", "endpoint", "domain", "address_book", "base"}
 
-func addressField(key string) bool {
+// AddressField says a form field names where to connect. A Bot never fills
+// one in on a catalog entry: that is how a misled Bot would point it
+// somewhere.
+func AddressField(key string) bool {
 	k := strings.ToLower(key)
 	for _, a := range addressy {
 		if strings.Contains(k, a) {
@@ -131,65 +163,11 @@ func addressField(key string) bool {
 	return false
 }
 
-// inAddress reports whether a drive's user var is part of where rclone
-// connects (R2's account_id is in its endpoint's host): a value there could
-// point the drive anywhere.
-func inAddress(t *drives.Template, key string) bool {
-	ref := "{{user." + key
-	for k, v := range t.Rclone {
-		if (addressField(k) || strings.Contains(v, "://")) && strings.Contains(v, ref) {
-			return true
-		}
-	}
-	return false
-}
-
-// resolve checks an offer's target against the catalog and keeps the values
-// it may fill in. It answers the catalog's name for the target.
-func (s *Service) resolve(kind, target string, raw map[string]any) (label string, values map[string]string, err error) {
-	plain := map[string]bool{}
-	switch kind {
-	case Connector:
-		var c db.Connector
-		s.db.Where("kind = ? AND identifier = ?", catalog.KindLibrary, target).Limit(1).Find(&c)
-		if c.ID == "" {
-			return "", nil, fmt.Errorf("no connector %q in the library; use a library identifier such as %s", target, s.someConnectors())
-		}
-		label = c.Name
-		if d, ok := builtin.Lookup(c.Builtin); ok && c.Builtin != "" {
-			for _, f := range d.Descriptor().Fields {
-				if f.Type != builtin.FieldSecret && !addressField(f.Key) {
-					plain[f.Key] = true
-				}
-			}
-		}
-	case Channel:
-		ad, ok := channels.Lookup(target)
-		if !ok {
-			return "", nil, fmt.Errorf("no channel adapter %q; there are %s", target, strings.Join(adapters(), ", "))
-		}
-		d := ad.Descriptor()
-		label = d.Name
-		for _, f := range d.Fields {
-			if f.Type != channels.FieldSecret && !addressField(f.Key) {
-				plain[f.Key] = true
-			}
-		}
-	case Drive:
-		t, ok := drives.Builtin().Get(target)
-		if !ok {
-			return "", nil, fmt.Errorf("no drive provider %q", target)
-		}
-		label = t.Title
-		for _, v := range t.VarsOf(drives.KindUser) {
-			if !v.IsSecret() && v.Type != drives.TypeHidden && v.Type != drives.TypeURL && !addressField(v.Key) && !inAddress(t, v.Key) {
-				plain[v.Key] = true
-			}
-		}
-	default:
-		return "", nil, errors.New(`kind is "connector", "channel" or "drive"`)
-	}
-	values = map[string]string{}
+// Fill keeps the values a Bot may fill in: allowed answers a key's check, or
+// false for a key that is not the Bot's to fill (a secret, an address,
+// nothing the form has). Any such key is an error naming it.
+func Fill(raw map[string]any, allowed func(key string) (check func(string) bool, ok bool)) (map[string]string, error) {
+	values := map[string]string{}
 	var dropped []string
 	for k, v := range raw {
 		val := strings.TrimSpace(fmt.Sprint(v))
@@ -199,36 +177,21 @@ func (s *Service) resolve(kind, target string, raw map[string]any) (label string
 		if val == "" {
 			continue
 		}
-		if ok := options[kind][k]; ok != nil {
-			if !ok(val) {
-				return "", nil, fmt.Errorf("%s cannot be %q", k, val)
-			}
-		} else if !plain[k] {
+		check, ok := allowed(k)
+		if !ok {
 			dropped = append(dropped, k)
 			continue
+		}
+		if check != nil && !check(val) {
+			return nil, fmt.Errorf("%s cannot be %q", k, val)
 		}
 		values[k] = textx.ClipRunes(val, valueMax)
 	}
 	if len(dropped) > 0 {
 		sort.Strings(dropped)
-		return "", nil, fmt.Errorf("these cannot be filled in: %s (secrets and addresses never are; the owner types them)", strings.Join(dropped, ", "))
+		return nil, fmt.Errorf("these cannot be filled in: %s (secrets and addresses never are; the owner types them)", strings.Join(dropped, ", "))
 	}
-	return label, values, nil
-}
-
-func (s *Service) someConnectors() string {
-	var names []string
-	s.db.Model(&db.Connector{}).Where("kind = ? AND identifier <> ''", catalog.KindLibrary).Order("identifier").Limit(40).Pluck("identifier", &names)
-	return strings.Join(names, ", ")
-}
-
-func adapters() []string {
-	var out []string
-	for _, d := range channels.Descriptors() {
-		out = append(out, d.Slug)
-	}
-	sort.Strings(out)
-	return out
+	return values, nil
 }
 
 // Tool is offer_setup. In a web chat the offer is a card there; the turn
@@ -237,13 +200,23 @@ func adapters() []string {
 func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID string, args map[string]any) (string, error) {
 	kind := strings.TrimSpace(toolarg.Str(args, "kind"))
 	target := strings.TrimSpace(toolarg.Str(args, "target"))
-	if target == "" {
-		return "", errors.New("target required: a library connector identifier, a channel adapter or a drive provider")
-	}
-	raw, _ := args["options"].(map[string]any)
-	label, values, err := s.resolve(kind, target, raw)
+	off, err := s.offering(kind)
 	if err != nil {
 		return "", err
+	}
+	if target == "" {
+		return "", fmt.Errorf("target required: %s", off.Target)
+	}
+	raw, _ := args["options"].(map[string]any)
+	label, values, err := off.Resolve(bot, target, raw)
+	if err != nil {
+		return "", err
+	}
+	if off.Rule != "" {
+		argsJSON, _ := json.Marshal(args)
+		if _, err := s.host.AuthorizeAction(ctx, bot, runID, security.Bot, off.Rule, string(argsJSON), ""); err != nil {
+			return "", err
+		}
 	}
 	vals, _ := json.Marshal(values)
 	o := db.SetupOffer{

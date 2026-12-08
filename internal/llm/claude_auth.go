@@ -27,6 +27,10 @@ const (
 	claudeMethodToken = "token"
 	// claudeSignInWait is how long a begun sign-in waits for its code.
 	claudeSignInWait = 10 * time.Minute
+	// claudeEchoWait is how long setup-token has to draw a typed code before
+	// Enter follows anyway; claudeEnterPause the gap left after it drew.
+	claudeEchoWait   = 3 * time.Second
+	claudeEnterPause = 150 * time.Millisecond
 )
 
 var (
@@ -251,16 +255,27 @@ func (c *claudeClient) FinishSignIn(ctx context.Context, code string) (map[strin
 		return nil, errors.New("the sign-in ran out; start it again")
 	}
 	defer s.end()
-	enter := "\n"
-	if s.method == claudeMethodToken {
-		enter = "\r"
-	}
-	if _, err := io.WriteString(s.in, code+enter); err != nil {
-		return nil, errors.New("the sign-in ran out; start it again")
-	}
+	gone := errors.New("the sign-in ran out; start it again")
 	if s.method == claudeMethodToken {
 		// What was shown before the code is not the answer to it.
 		before := len(s.text())
+		// The terminal interface takes a code that arrives with its Enter as
+		// pasted text and submits nothing. So the code goes first, and Enter
+		// on its own once the binary has drawn the code (or shown nothing
+		// for a while: it is then tried anyway).
+		if _, err := io.WriteString(s.in, code); err != nil {
+			return nil, gone
+		}
+		s.await(ctx, claudeEchoWait, func(text string) string {
+			if len(text) > before {
+				return "drawn"
+			}
+			return ""
+		})
+		time.Sleep(claudeEnterPause)
+		if _, err := io.WriteString(s.in, "\r"); err != nil {
+			return nil, gone
+		}
 		got, _ := s.await(ctx, 90*time.Second, func(text string) string {
 			if token := claudeToken.FindString(text); token != "" {
 				return token
@@ -276,6 +291,9 @@ func (c *claudeClient) FinishSignIn(ctx context.Context, code string) (map[strin
 		}
 		c.forgetModels()
 		return map[string]string{"oauth_token": token}, nil
+	}
+	if _, err := io.WriteString(s.in, code+"\n"); err != nil {
+		return nil, gone
 	}
 	select {
 	case <-s.done:

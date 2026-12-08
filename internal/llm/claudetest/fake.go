@@ -126,13 +126,34 @@ func auth(cmd string) int {
 }
 
 // setupToken draws the way the real one does: only on a terminal, with
-// control sequences between the words.
+// control sequences between the words. It reads the code the way the real one
+// does too: the terminal is raw, and Enter submits only when it arrives on its
+// own. Text that arrives with its Enter in one piece is taken as pasted, the
+// Enter dropped with the rest of its line breaks, and nothing is submitted.
 func setupToken() int {
 	if fi, err := os.Stdout.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
 		return 0
 	}
-	fmt.Printf("\x1b[2J\x1b[1mWelcome\x1b[0m\x1b[3Cto setup\r\n\x1b[36m%s\x1b[0m\r\nPaste code here if prompted > ", page)
-	code, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err := rawTerminal(int(os.Stdin.Fd())); err != nil {
+		fmt.Printf("no terminal: %v\r\n", err)
+		return 1
+	}
+	const prompt = "Paste code here if prompted > "
+	fmt.Printf("\x1b[2J\x1b[1mWelcome\x1b[0m\x1b[3Cto setup\r\n\x1b[36m%s\x1b[0m\r\n%s", page, prompt)
+	var code string
+	buf := make([]byte, 4096)
+	for {
+		n, err := os.Stdin.Read(buf)
+		if err != nil {
+			return 1
+		}
+		if got := string(buf[:n]); got != "\r" && got != "\n" {
+			code += strings.NewReplacer("\r", "", "\n", "").Replace(got)
+			fmt.Printf("\r\x1b[2K%s%s", prompt, strings.Repeat("*", len(code)))
+			continue
+		}
+		break
+	}
 	if strings.TrimSpace(code) != GoodCode {
 		fmt.Print("\r\n\x1b[31mOAuth error: Invalid code\x1b[0m\r\n")
 		return 1

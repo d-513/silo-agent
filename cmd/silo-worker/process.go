@@ -111,7 +111,9 @@ func (w *worker) python(ctx context.Context, runID, session, code string, chunk 
 		}
 	}
 	if session != "" {
-		if k := w.kernels.get(w, session); k != nil {
+		// A session named after its run is that run's alone (an automation's
+		// firing): nothing comes back to it.
+		if k := w.kernels.getFor(w, session, session == runID); k != nil {
 			defer w.kernels.release(k)
 			return k.run(ctx, &w.kernels, session, runID, code, chunk), nil
 		}

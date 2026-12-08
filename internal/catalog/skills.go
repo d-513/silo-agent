@@ -1,7 +1,11 @@
 package catalog
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -36,7 +40,14 @@ func SeededName(name string) bool {
 	return err == nil && st.IsDir()
 }
 
-// SeedSkills copies missing catalog skill dirs into data/skills/library.
+// seedLog is the file in the library that says what each catalog skill was
+// when it was last copied in: its tree's hash, by name.
+const seedLog = ".seeds.json"
+
+// SeedSkills keeps data/skills/library in step with the catalog: a skill that
+// is missing is copied in, and one that is there as Silo put it (its files
+// are what was copied, or what an older release shipped) is replaced when
+// this release's differs. A skill an admin edited is never touched.
 func SeedSkills(dataDir string) error {
 	if strings.TrimSpace(dataDir) == "" {
 		return nil
@@ -49,21 +60,76 @@ func SeedSkills(dataDir string) error {
 	if err != nil {
 		return err
 	}
+	logPath := filepath.Join(dstRoot, seedLog)
+	seeded := map[string]string{}
+	if raw, err := os.ReadFile(logPath); err == nil {
+		_ = json.Unmarshal(raw, &seeded)
+	}
+	changed := false
 	for _, e := range ents {
 		if !e.IsDir() {
 			continue
 		}
 		name := e.Name()
-		if skills.Exists(dstRoot, name) {
-			continue
-		}
 		src := filepath.Join("skills", name)
 		dst := filepath.Join(dstRoot, name)
+		want, err := treeHash(skillFiles, filepath.ToSlash(src))
+		if err != nil {
+			return err
+		}
+		if skills.Exists(dstRoot, name) {
+			have, err := treeHash(os.DirFS(dst), ".")
+			if err != nil {
+				return err
+			}
+			switch {
+			case have == want:
+				// Up to date; note it, for an install from before the log.
+				if seeded[name] != want {
+					seeded[name], changed = want, true
+				}
+				continue
+			case have == seeded[name] || shipped[have]:
+				// As Silo left it: this release's takes its place.
+				if err := os.RemoveAll(dst); err != nil {
+					return err
+				}
+			default:
+				continue // edited here
+			}
+		}
 		if err := copyFS(skillFiles, src, dst); err != nil {
 			return err
 		}
+		seeded[name], changed = want, true
 	}
-	return nil
+	if !changed {
+		return nil
+	}
+	raw, err := json.MarshalIndent(seeded, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(logPath, raw, 0o600)
+}
+
+// treeHash is the hash of every file under root, by path and bytes.
+func treeHash(fsys fs.FS, root string) (string, error) {
+	h := sha256.New()
+	err := fs.WalkDir(fsys, root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(fsys, p)
+		if err != nil {
+			return err
+		}
+		rel := strings.TrimPrefix(strings.TrimPrefix(p, root), "/")
+		fmt.Fprintf(h, "%s\x00%d\x00", rel, len(b))
+		h.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil)), err
 }
 
 func copyFS(fsys fs.FS, src, dst string) error {

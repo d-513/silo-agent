@@ -51,6 +51,73 @@ func listCalendars(ctx context.Context, _ builtin.Env, cfg builtin.Config, _ jso
 	return map[string]any{"calendars": out, "timezone": sess.s.loc.String()}, nil
 }
 
+type calendarArgs struct {
+	Calendar string `json:"calendar"`
+	Name     string `json:"name"`
+}
+
+func createCalendar(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.RawMessage) (any, error) {
+	var a calendarArgs
+	if err := decode(raw, &a); err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(a.Name)
+	if name == "" {
+		return nil, errors.New("name is required")
+	}
+	// The remembered list may be minutes old, and calendars are told apart
+	// by name: look before making a second of one name.
+	s, err := resolve(cfg)
+	if err != nil {
+		return nil, err
+	}
+	sess, err := open(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	if c, ok := sess.named(name); ok {
+		return nil, fmt.Errorf("a calendar named %q already exists (%s)", c.Name, c.Path)
+	}
+	p, err := sess.makeCalendar(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"name": name, "path": p}, nil
+}
+
+func renameCalendar(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.RawMessage) (any, error) {
+	var a calendarArgs
+	if err := decode(raw, &a); err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(a.Name)
+	if strings.TrimSpace(a.Calendar) == "" {
+		return nil, errors.New("calendar is required: the name or path of the one to rename")
+	}
+	if name == "" {
+		return nil, errors.New("name is required")
+	}
+	s, err := resolve(cfg)
+	if err != nil {
+		return nil, err
+	}
+	sess, err := open(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	cal, err := sess.calendar(a.Calendar)
+	if err != nil {
+		return nil, err
+	}
+	if c, ok := sess.named(name); ok && trimSlash(c.Path) != trimSlash(cal.Path) {
+		return nil, fmt.Errorf("another calendar is named %q already (%s)", c.Name, c.Path)
+	}
+	if err := sess.renameCalendar(ctx, cal, name); err != nil {
+		return nil, err
+	}
+	return map[string]any{"name": name, "was": or(cal.Name, cal.Path), "path": cal.Path}, nil
+}
+
 type eventRow struct {
 	Calendar     string `json:"calendar"`
 	Href         string `json:"href"`

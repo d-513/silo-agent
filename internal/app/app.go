@@ -374,6 +374,7 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 	a.Spaces.Lend("connector", a.Connectors)
 	a.Spaces.Lend("drive", a.Drives)
 	a.Setup = setup.New(a.DB, a)
+	a.registerOffers()
 	a.Dashboard = dashboard.New(a.DB, a, a.Memory, a.Automations, a.Feed)
 	a.Tunnels = tunnels.New(a.DB, a.Hub, a.cfg, a)
 	a.Mail = mailbox.New(a.DB, a.cfg, a, a, a.Workspace)

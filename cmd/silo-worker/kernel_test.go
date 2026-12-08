@@ -223,6 +223,31 @@ func TestKernelsAreReapedAndCapped(t *testing.T) {
 	}
 }
 
+// A conversation's session outlives the sessions of single runs: room is made
+// by closing a finished run's first, however long the conversation has sat
+// (a lead waiting on its subagents, a chat beside automations), and such a
+// session is closed soon after its run.
+func TestConversationSessionOutlivesRunSessions(t *testing.T) {
+	w := kernelWorker(t)
+	w.kernels.max = 2
+	cell(t, w, "chat", "v = 'kept'")
+	for _, run := range []string{"run1", "run2", "run3"} {
+		if out, err := w.python(context.Background(), run, run, "print('ok')", nil); err != nil || out != freshSession+"\nok\n" {
+			t.Fatalf("%s: %q %v", run, out, err)
+		}
+	}
+	if got := cell(t, w, "chat", "print(v)"); got != "kept\n" {
+		t.Fatalf("the conversation lost its session: %q", got)
+	}
+	w.kernels.reap(time.Now().Add(kernelRunIdle + time.Minute))
+	if n := w.kernels.count(); n != 1 {
+		t.Fatalf("%d sessions after a run's idle time, want the conversation's", n)
+	}
+	if got := cell(t, w, "chat", "print(v)"); got != "kept\n" {
+		t.Fatalf("the conversation's session was reaped early: %q", got)
+	}
+}
+
 func TestSplitAtMarker(t *testing.T) {
 	end := []byte("\x00SILO-CELL-END n1 ")
 	for _, tc := range []struct{ in, out, rest string }{

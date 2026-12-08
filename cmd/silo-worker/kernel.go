@@ -34,9 +34,15 @@ const (
 	freshSession = "[fresh Python session]"
 	// kernelIdle is how long an unused session is kept.
 	kernelIdle = 30 * time.Minute
-	// kernelMax is how many sessions are kept at once; the least recently
-	// used idle one makes room for a new one.
-	kernelMax = 4
+	// kernelRunIdle is how long the session of one run (an automation's
+	// firing, which no later run comes back to) is kept after its last cell.
+	kernelRunIdle = 5 * time.Minute
+	// kernelMax is how many sessions are kept at once. Room for a new one is
+	// made by closing an idle one: a finished run's before a conversation's,
+	// the least recently used first. It is above what one conversation can
+	// have at work (a lead and its 8 subagents), so a lead waiting on its
+	// subagents does not come back to an empty interpreter.
+	kernelMax = 12
 	// kernelGrace is how long an interrupted cell has to stop before the
 	// interpreter is killed.
 	kernelGrace = 3 * time.Second
@@ -63,6 +69,8 @@ type kernel struct {
 	// or reaped, even before its cell has started.
 	used time.Time
 	held int
+	// oneRun marks the session of a single run, which nothing returns to.
+	oneRun bool
 }
 
 // kernels is the worker's set of sessions. The zero value is ready.
@@ -90,6 +98,11 @@ func (ks *kernels) limits() (int, time.Duration) {
 // session is in use) or Python would not start; the caller runs the code
 // one-shot.
 func (ks *kernels) get(w *worker, session string) *kernel {
+	return ks.getFor(w, session, false)
+}
+
+// getFor is get; oneRun says the session is a single run's own.
+func (ks *kernels) getFor(w *worker, session string, oneRun bool) *kernel {
 	ks.reaper.Do(func() {
 		go func() {
 			for range time.Tick(time.Minute) {
@@ -119,7 +132,7 @@ func (ks *kernels) get(w *worker, session string) *kernel {
 			if k.busy.Load() || k.held > 0 {
 				continue
 			}
-			if oldest == "" || k.used.Before(ks.m[oldest].used) {
+			if o := ks.m[oldest]; oldest == "" || (k.oneRun && !o.oneRun) || (k.oneRun == o.oneRun && k.used.Before(o.used)) {
 				oldest = name
 			}
 		}
@@ -135,6 +148,7 @@ func (ks *kernels) get(w *worker, session string) *kernel {
 	}
 	k.used = time.Now()
 	k.held++
+	k.oneRun = oneRun
 	ks.m[session] = k
 	return k
 }
@@ -157,12 +171,17 @@ func (ks *kernels) drop(session string, k *kernel) {
 	k.close()
 }
 
-// reap closes the sessions nobody used for kernelIdle.
+// reap closes the sessions nobody used for kernelIdle (kernelRunIdle for a
+// single run's).
 func (ks *kernels) reap(now time.Time) {
 	ks.mu.Lock()
 	defer ks.mu.Unlock()
 	for name, k := range ks.m {
-		if !k.busy.Load() && k.held == 0 && now.Sub(k.used) > kernelIdle {
+		idle := kernelIdle
+		if k.oneRun {
+			idle = kernelRunIdle
+		}
+		if !k.busy.Load() && k.held == 0 && now.Sub(k.used) > idle {
 			k.close()
 			delete(ks.m, name)
 		}

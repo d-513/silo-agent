@@ -106,6 +106,9 @@ func (connector) Descriptor() builtin.Descriptor {
 			{Name: "list_folders", Mode: security.Allow,
 				Description: "List mailbox folders with their role (sent, trash, …) and unseen/total counts.",
 				Params:      builtin.Object(nil), Run: listFolders},
+			{Name: "create_folder", Mode: security.Allow,
+				Description: "Create a folder, e.g. to move messages into. For one inside another, join the names with the separator this account's folder names use (see list_folders), as in Projects/Invoices.",
+				Params:      builtin.Object(map[string]any{"name": builtin.Prop("string", "The new folder's name.")}, "name"), Run: createFolder},
 			{Name: "search", Mode: security.Allow,
 				Description: "Find messages in a folder, newest first. Returns uid, date, from, to, subject, flags, has_attachments.",
 				Params: builtin.Object(map[string]any{

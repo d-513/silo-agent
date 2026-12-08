@@ -1,8 +1,12 @@
 package catalog
 
 import (
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -278,6 +282,142 @@ func TestSeedSkills(t *testing.T) {
 	got, _ := os.ReadFile(filepath.Join(other, "SKILL.md"))
 	if !strings.Contains(string(got), "Edited locally") {
 		t.Fatal(string(got))
+	}
+}
+
+// A library skill that is as Silo put it follows the release: one the seed log
+// vouches for, and one an older release shipped before there was a log. One
+// that was edited stays (TestSeedSkills).
+func TestSeedSkillsUpgradesUntouchedOnes(t *testing.T) {
+	dir := t.TempDir()
+	if err := SeedSkills(dir); err != nil {
+		t.Fatal(err)
+	}
+	lib := filepath.Join(dir, "skills", "library")
+	file := filepath.Join(lib, DefaultSkill, "SKILL.md")
+	current, _ := os.ReadFile(file)
+	old := []byte("---\nname: product-self-knowledge\ndescription: An older release's text. Use when testing.\n---\nold\n")
+	stale := func() string {
+		t.Helper()
+		// An older release: one file, and none of today's references.
+		if err := os.RemoveAll(filepath.Join(lib, DefaultSkill)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(lib, DefaultSkill), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, old, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		h, err := treeHash(os.DirFS(filepath.Join(lib, DefaultSkill)), ".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	upgraded := func(why string) {
+		t.Helper()
+		if err := SeedSkills(dir); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := os.ReadFile(file); string(got) != string(current) {
+			t.Fatalf("%s: not upgraded: %s", why, got)
+		}
+		if _, err := os.Stat(filepath.Join(lib, DefaultSkill, "reference", "console.md")); err != nil {
+			t.Fatalf("%s: the new files did not come: %v", why, err)
+		}
+	}
+
+	// The log says this is what was copied in.
+	h := stale()
+	if err := os.WriteFile(filepath.Join(lib, seedLog), []byte(`{"`+DefaultSkill+`":"`+h+`"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	upgraded("logged")
+
+	// No log (an install from before it), but a tree an older release shipped.
+	h = stale()
+	if err := os.Remove(filepath.Join(lib, seedLog)); err != nil {
+		t.Fatal(err)
+	}
+	shipped[h] = true
+	defer delete(shipped, h)
+	upgraded("shipped")
+
+	// No log and not a tree Silo ever shipped: someone's own, kept.
+	stale()
+	delete(shipped, h)
+	_ = os.Remove(filepath.Join(lib, seedLog))
+	if err := SeedSkills(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(file); string(got) != string(old) {
+		t.Fatalf("an unknown tree was replaced: %s", got)
+	}
+}
+
+// The silo-docs skill is generated from the website's docs pages. This fails
+// when a page changed and the skill was not made again (`make docs-skill`,
+// which runs this test with SILO_DOCS_WRITE=1), and when a page has something
+// the conversion leaves in that a Bot cannot read.
+func TestDocsSkillIsCurrent(t *testing.T) {
+	want, err := BuildDocsSkill(os.DirFS(filepath.Join("..", "..", "site", "src", "content", "docs", "docs")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join("skills", DocsSkill)
+	if os.Getenv("SILO_DOCS_WRITE") == "1" {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatal(err)
+		}
+		for name, body := range want {
+			p := filepath.Join(dir, filepath.FromSlash(name))
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	have := map[string]string{}
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			b, _ := os.ReadFile(p)
+			rel, _ := filepath.Rel(dir, p)
+			have[filepath.ToSlash(rel)] = string(b)
+		}
+		return nil
+	})
+	for name, body := range want {
+		if have[name] != body {
+			t.Fatalf("%s/%s is not what the docs make today: run `make docs-skill` and commit it", dir, name)
+		}
+		// The skill tool hands over a file whole, up to its cap.
+		if len(body) > skills.ReadMax {
+			t.Fatalf("%s is %d bytes, past what the skill tool reads (%d): split the page", name, len(body), skills.ReadMax)
+		}
+		// What is left of the site's own markup would be noise to a reader.
+		for _, left := range []string{"<Tabs", "<TabItem", "<Steps", "<Demo", "<LinkCard", "\nimport ", "\n:::"} {
+			if strings.Contains(body, left) {
+				t.Fatalf("%s still has %q: teach docsMarkdown about it", name, left)
+			}
+		}
+		// A link to another page leads to a file of the skill.
+		for _, m := range regexp.MustCompile(`\]\(((?:\.\./)*pages/[^)#]*)`).FindAllStringSubmatch(body, -1) {
+			if _, ok := want[path.Clean(path.Join(path.Dir(name), m[1]))]; !ok {
+				t.Fatalf("%s links to %s, which is no page", name, m[1])
+			}
+		}
+	}
+	for name := range have {
+		if _, ok := want[name]; !ok {
+			t.Fatalf("%s/%s is no longer made from the docs: run `make docs-skill`", dir, name)
+		}
+	}
+	// It is in the library, and nobody gets it unasked.
+	if !SeededName(DocsSkill) || slices.Contains(DefaultSkills, DocsSkill) {
+		t.Fatal("silo-docs is a library skill that is off by default")
 	}
 }
 

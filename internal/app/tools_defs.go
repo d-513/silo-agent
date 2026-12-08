@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"silo.agent/internal/skills"
 
 	v1 "silo.agent/gen/silo/v1"
 	"silo.agent/internal/app/memory"
@@ -58,6 +60,19 @@ func (a *App) toolDefs() []tool.Def {
 		return a.agentTool(ctx, c.Bot, c.ChatID, c.RunID, c.Def.Name, c.Args)
 	})
 	doc := text(func(_ context.Context, c *tool.Call) (string, error) {
+		// Nothing to write is a read: the prompt's copy is a run old once the
+		// SOUL was edited, and code has no other way to its exact text.
+		if c.Str("content") == "" && c.Str("old_text") == "" && c.Str("new_text") == "" {
+			var b db.Bot
+			if err := a.DB.Select("soul").First(&b, "id = ?", c.Bot.ID).Error; err != nil {
+				return "", err
+			}
+			if c.Structured() {
+				raw, err := json.Marshal(map[string]string{"soul": b.Soul})
+				return string(raw), err
+			}
+			return b.Soul, nil
+		}
 		return a.execDoc(c.Bot.ID, c.Def.Name, c.Args)
 	})
 	tunnelsOn := func(string) bool { return a.Tunnels.Usable() }
@@ -99,7 +114,7 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "read",
-			Description: "Read a workspace file. Returns numbered lines as `N|content`. N is the file's absolute line number, so offset=2 starts the output at `2|` (the first line shown is line 2 of the file, not line 1). offset is 1-based. Use offset and limit to read a slice — do not dump large files. A truncated read ends with a `read offset=N for more` hint.",
+			Description: "Read a file: a path is relative to /workspace, an absolute one is anywhere on the machine. Returns numbered lines as `N|content`. N is the file's absolute line number, so offset=2 starts the output at `2|` (the first line shown is line 2 of the file, not line 1). offset is 1-based. Use offset and limit to read a slice — do not dump large files. A truncated read ends with a `read offset=N for more` hint.",
 			Params: tool.Object(map[string]any{
 				"path":   map[string]any{"type": "string"},
 				"offset": map[string]any{"type": "integer", "description": "1-based start line"},
@@ -108,14 +123,14 @@ func (a *App) toolDefs() []tool.Def {
 			Connector: security.Files, Action: "read",
 			ExposeCompletion: true, RepeatGuard: true,
 			Run: a.onWorker(func(c *tool.Call) *v1.Cmd {
-				return &v1.Cmd{Body: &v1.Cmd_FileRead{FileRead: &v1.FileReadCmd{Path: relPath(c), Offset: int32(c.Int("offset")), Limit: int32(c.Int("limit"))}}}
+				return &v1.Cmd{Body: &v1.Cmd_FileRead{FileRead: &v1.FileReadCmd{Path: anyPath(c), Offset: int32(c.Int("offset")), Limit: int32(c.Int("limit"))}}}
 			}, func(c *tool.Call, out hub.Result) tool.Result {
 				return tool.Result{Text: formatRead(out.Out, c.Int("offset"))}
 			}),
 		},
 		{
 			Name:        "write",
-			Description: "Write a small file you compose yourself, relative to /workspace. Prefer patch for existing files. Do not copy Python or connector output here — save that from exec_python, then present.",
+			Description: "Write a small file you compose yourself, relative to /workspace (an absolute path is anywhere on the machine). Prefer patch for existing files. Do not copy Python or connector output here — save that from exec_python, then present.",
 			Params: tool.Object(map[string]any{
 				"path":    map[string]any{"type": "string"},
 				"content": map[string]any{"type": "string"},
@@ -123,7 +138,7 @@ func (a *App) toolDefs() []tool.Def {
 			Connector: security.Files, Action: "write",
 			ExposeCompletion: true, Writes: true,
 			Run: a.onWorker(func(c *tool.Call) *v1.Cmd {
-				return &v1.Cmd{Body: &v1.Cmd_FileWrite{FileWrite: &v1.FileWriteCmd{Path: relPath(c), Content: c.Str("content")}}}
+				return &v1.Cmd{Body: &v1.Cmd_FileWrite{FileWrite: &v1.FileWriteCmd{Path: anyPath(c), Content: c.Str("content")}}}
 			}, a.fileChanged),
 		},
 		{
@@ -137,7 +152,7 @@ func (a *App) toolDefs() []tool.Def {
 			Connector: security.Files, Action: "patch",
 			ExposeCompletion: true, Writes: true,
 			Run: a.onWorker(func(c *tool.Call) *v1.Cmd {
-				return &v1.Cmd{Body: &v1.Cmd_FilePatch{FilePatch: &v1.FilePatchCmd{Path: relPath(c), OldText: c.Str("old_text"), NewText: c.Str("new_text")}}}
+				return &v1.Cmd{Body: &v1.Cmd_FilePatch{FilePatch: &v1.FilePatchCmd{Path: anyPath(c), OldText: c.Str("old_text"), NewText: c.Str("new_text")}}}
 			}, a.fileChanged),
 		},
 		{
@@ -155,7 +170,7 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "grep",
-			Description: "Search workspace files. Prefer include (e.g. *.py) over a full-tree scan. Results are capped.",
+			Description: "Search files under path: relative to /workspace (the default is all of it), or an absolute path anywhere on the machine. Prefer include (e.g. *.py) over a full-tree scan. Results are capped.",
 			Params: tool.Object(map[string]any{
 				"pattern":  map[string]any{"type": "string"},
 				"path":     map[string]any{"type": "string"},
@@ -165,14 +180,14 @@ func (a *App) toolDefs() []tool.Def {
 			Connector: security.Files, Action: "grep",
 			ExposeCompletion: true, RepeatGuard: true,
 			Run: a.onWorker(func(c *tool.Call) *v1.Cmd {
-				return &v1.Cmd{Body: &v1.Cmd_Grep{Grep: &v1.GrepCmd{Pattern: c.Str("pattern"), Path: relPath(c), Include: c.Str("include"), MaxHits: int32(grepHits(c))}}}
+				return &v1.Cmd{Body: &v1.Cmd_Grep{Grep: &v1.GrepCmd{Pattern: c.Str("pattern"), Path: anyPath(c), Include: c.Str("include"), MaxHits: int32(grepHits(c))}}}
 			}, func(c *tool.Call, out hub.Result) tool.Result {
 				return tool.Result{Text: capHits(out.Out, grepHits(c))}
 			}),
 		},
 		{
 			Name:        "soul",
-			Description: "Update this Bot's SOUL (identity, tone, hard rules). Already in the system prompt — do not read a file. Pass content to replace, or old_text/new_text to patch one unique snippet.",
+			Description: "Update this Bot's SOUL (identity, tone, hard rules). Already in the system prompt — do not read a file. Pass content to replace, or old_text/new_text to patch one unique snippet; with no arguments it answers the SOUL as it stands now.",
 			Params: tool.Object(map[string]any{
 				"content":  map[string]any{"type": "string"},
 				"old_text": map[string]any{"type": "string"},
@@ -477,13 +492,14 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "skill",
-			Description: "Load an enabled skill. Pass name (from the Skills list in the system prompt). Optional path is a file inside the skill (default SKILL.md). Scripts live at /opt/silo/skills/<name>/.",
+			Description: "Load an enabled skill. Pass name (from the Skills list in the system prompt). Optional path is a file inside the skill (default SKILL.md): A skill's files are at /opt/silo/skills/<name>/, where its scripts are run from; read and grep take that absolute path.",
 			Params: tool.Object(map[string]any{
 				"name": map[string]any{"type": "string"},
 				"path": map[string]any{"type": "string", "description": "relative file inside the skill, default SKILL.md"},
 			}, "name"),
 			Connector: security.Skills, Action: "load",
 			ExposeCompletion: true,
+			ResultMax:        skills.ReadMax,
 			Check:            tool.Need("name"),
 			Run: text(func(_ context.Context, c *tool.Call) (string, error) {
 				return a.Skills.Read(c.Bot.ID, c.Str("name"), c.Str("path"))
@@ -571,12 +587,12 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "offer_setup",
-			Description: "Offer the owner something to add from Silo's catalog, as a card in this chat with its logo: a library connector (target = its identifier: email, calendar, gmail, github, …), a channel (telegram, whatsapp, discord, slack, teams, signal, matrix, mattermost, or email as a conversation by mail) or a drive (gdrive, onedrive, dropbox, …). They open Silo's own form with the options you fill in and submit it; you are told when they set it up or skip it. Give only the target for the form's defaults. Offer several at once when they fit (they show side by side), and say in your message what they are for; then let the owner answer on the cards.",
+			Description: "Offer the owner something to add, as a card in this chat. They open Silo's own form with what you filled in and submit it themselves; you are told what they did, and your turn goes on. Kinds: connector (target = a library identifier: email, calendar, github, …), channel (telegram, whatsapp, discord, slack, teams, matrix, mattermost, or email as a conversation by mail), drive (gdrive, onedrive, dropbox, …), custom_connector (an MCP server that is not in the library: target = its name, options.url for one reached over HTTP, or options.command \"npx\"/\"uvx\" with options.args for one run as a package, options.needs = the names of the credentials it wants; the owner sees the address or command exactly as you gave it), secret (target = the name of a secret you need; the owner types the value) and knowledge_folder (target = a workspace folder to make searchable). Offer rather than ask for a password or token in chat.",
 			Params: tool.Object(map[string]any{
-				"kind":    map[string]any{"type": "string", "enum": []string{"connector", "channel", "drive"}},
-				"target":  map[string]any{"type": "string", "description": "library identifier, channel adapter or drive provider"},
+				"kind":    map[string]any{"type": "string", "enum": a.Setup.Kinds()},
+				"target":  map[string]any{"type": "string", "description": "what to add: see the kinds"},
 				"why":     map[string]any{"type": "string", "description": "one line on what it lets you do for them"},
-				"options": map[string]any{"type": "object", "description": "form values to fill in (strings; booleans as true/false): name; a connector's default_mode (allow/ask/deny) and expose_completion; a channel's inbound, enabled and prompt; a drive's read_only; and the provider's own plain fields such as an email address. Never a secret or an address"},
+				"options": map[string]any{"type": "object", "description": "values to fill in (strings; booleans as true/false). A connector, channel or drive: name, and the form's settings (a connector's default_mode allow/ask/deny and expose_completion; a channel's inbound, enabled, prompt; a drive's read_only) and the provider's own plain fields such as an email address, never a secret or an address. A custom_connector: url, or command and args (a list), needs (a list of names), description, default_mode, expose_completion"},
 			}, "kind", "target"),
 			Connector: security.Bot, Action: "offer_setup",
 			ExposeCompletion: true, ExposePython: true, LeadOnly: true,

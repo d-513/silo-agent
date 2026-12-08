@@ -39,6 +39,39 @@ func TestResolveStripsWorkspacePrefix(t *testing.T) {
 	}
 }
 
+// An absolute path outside the workspace is never read as a path inside it
+// (/opt/silo/skills/x is not /workspace/opt/silo/skills/x): read, write and
+// patch take it as the file it names, and what works only in the workspace
+// refuses it in words.
+func TestAbsolutePathsOutsideTheWorkspace(t *testing.T) {
+	ws := t.TempDir()
+	w := &worker{workspace: ws}
+	for _, p := range []string{"/opt/silo/skills/pdf/SKILL.md", "/etc/passwd", "/workspacex/a", "/"} {
+		if got, err := w.resolve(p); err == nil || !strings.Contains(err.Error(), "outside /workspace") {
+			t.Fatalf("resolve %s -> %q, %v", p, got, err)
+		}
+		if got, err := w.anywhere(p); err != nil || got != p {
+			t.Fatalf("anywhere %s -> %q, %v", p, got, err)
+		}
+	}
+	for _, p := range []string{"notes.md", "/workspace/notes.md", ws + "/notes.md"} {
+		if got, err := w.anywhere(p); err != nil || got != filepath.Join(ws, "notes.md") {
+			t.Fatalf("anywhere %s -> %q, %v", p, got, err)
+		}
+	}
+	if _, err := w.anywhere("../up"); err == nil {
+		t.Fatal("a relative path still stays in the workspace")
+	}
+	// The whole way: a file elsewhere is read by its absolute path.
+	other := filepath.Join(t.TempDir(), "SKILL.md")
+	if err := os.WriteFile(other, []byte("hello skill\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := w.readFileSlice(other, 0, 0); err != nil || !strings.Contains(out, "hello skill") {
+		t.Fatalf("read: %q %v", out, err)
+	}
+}
+
 func TestReconnectWaitUnauth(t *testing.T) {
 	if reconnectWait(nil) != 200*time.Millisecond {
 		t.Fatal("ok")

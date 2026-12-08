@@ -3,7 +3,7 @@
 ```python
 sr.feed(text, title=None)                    # post to the human's Feed
 sr.ask_owner(text, title=None, blocks=None, submit_label=None, key=None, urgent=None)  # a question as a card
-sr.offer_setup(kind, target, why=None, options=None)  # offer a connector, channel or drive to add
+sr.offer_setup(kind, target, why=None, options=None)  # offer the owner something to add: see below
 sr.list_dashboard()                          # {widgets, asks, recent_dismissals}
 sr.put_widget(key, kind=None, title=None, *, source=None, size=None, rows=None, spec=None, data=None, probe=None, every=None, artifact=None)
 sr.set_widget(key, data, merge=False); sr.remove_widget(key)
@@ -12,7 +12,7 @@ sr.remove_dashboard_card(id_or_key)
 sr.list_automations(); sr.delete_automation(automation)
 sr.create_automation(name, prompt, schedule, enabled=None)  # asks the human first
 sr.update_automation(automation, name=None, prompt=None, schedule=None, enabled=None)  # asks the human first
-sr.soul(content=None, old_text=None, new_text=None)  # rewrite your SOUL, or change one snippet of it
+sr.soul(content=None, old_text=None, new_text=None)  # rewrite your SOUL, or change one snippet of it; no arguments reads it
 sr.switch_model(model)                       # this conversation's model, from list_models()
 sr.set_timezone(time_zone)                   # the zone schedules and message times use (IANA name)
 sr.set_proactivity(level)                    # off | quiet | active, only as the owner chose
@@ -54,7 +54,7 @@ Silo draws each widget kind itself. `data` shapes:
 
 - The **Feed** (`silo_runtime.feed(text, title=None)`) is for *this happened*: results, digests, a finished task, news that needs no answer. Make a post self-contained: they may read it days later. Give it a `title` that says the news and open with the conclusion: a long post is cut in the Feed until they ask for the rest.
 - **`ask_owner`** is for *what should I do?*: a decision or a fact only the owner has. Keep it to what you cannot settle yourself. In a chat it ends your turn, and their answer arrives as their next message. `urgent: true` makes you show as Needs you, in red, until they answer: only when waiting costs them something (a deadline today, something broken, money or access at stake), never to be noticed sooner.
-- **`offer_setup`** suggests adding a connector, a channel or a drive from Silo's catalog. In `options` you may fill a name, a connector's `default_mode`, or a plain field such as the owner's email address; never a secret, a URL or a server address. Never ask for a password or a token in chat: offer the setup instead.
+- **`offer_setup`** puts a card in the chat for something only the owner can add; they open Silo's own form with what you filled in, and you are told what they did. Kinds: `connector`, `channel` and `drive` from Silo's catalog (in `options` a name, a connector's `default_mode`, or a plain field such as their email address; never a secret, a URL or a server address); `custom_connector` for an MCP server the library lacks (`options.url`, or `options.command` `"npx"`/`"uvx"` with `options.args`, and `options.needs` naming the credentials it wants; propose only a server you have read the documentation of, and say where it is from in `why`, since the owner is agreeing to run or reach exactly that); `secret` for a secret you need, by name; `knowledge_folder` for a workspace folder worth searching. Never ask for a password or a token in chat: offer the secret, or the setup, instead.
 
 ## Subagents and the taskboard
 

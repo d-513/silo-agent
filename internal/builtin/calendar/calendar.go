@@ -97,6 +97,14 @@ func (connector) Descriptor() builtin.Descriptor {
 			{Name: "list_calendars", Mode: security.Allow,
 				Description: "List event calendars (name, path, description) and the time zone times are shown in.",
 				Params:      builtin.Object(nil), Run: listCalendars},
+			{Name: "create_calendar", Mode: security.Ask,
+				Description: "Make a new, empty event calendar in this account. Returns its name and path.",
+				Params:      builtin.Object(map[string]any{"name": builtin.Prop("string", "The new calendar's name.")}, "name"), Run: createCalendar},
+			{Name: "rename_calendar", Mode: security.Ask,
+				Description: "Give a calendar a new name. Its events and their hrefs stay as they are.",
+				Params: builtin.Object(map[string]any{
+					"calendar": cal, "name": builtin.Prop("string", "The new name."),
+				}, "calendar", "name"), Run: renameCalendar},
 			{Name: "list_events", Mode: security.Allow,
 				Description: "Events overlapping a window, recurring ones expanded, sorted by start. Returns href, uid, summary, start, end, all_day, location, calendar.",
 				Params: builtin.Object(map[string]any{

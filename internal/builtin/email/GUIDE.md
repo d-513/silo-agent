@@ -7,4 +7,4 @@ Email signs in to your mailbox with an **app password**, not your normal passwor
 - **Yahoo:** Account Security → Generate app password.
 - **Other:** pick Other and fill in the IMAP and SMTP servers from your host's docs.
 
-Reading, searching, flagging, and saving attachments are allowed by default. Sending, replying, moving, and deleting ask you first. Change these on the Rules tab.
+Reading, searching, flagging, creating folders, and saving attachments are allowed by default. Sending, replying, moving, and deleting ask you first. Change these on the Rules tab.

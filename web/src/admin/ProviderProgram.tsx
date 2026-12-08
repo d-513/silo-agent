@@ -10,7 +10,7 @@ import { UI, type Provider, type ProviderProgram as Program } from "../gen/silo/
 import { t } from "../i18n.ts";
 import { put, reload } from "../query";
 import { ProviderAccount } from "./ProviderAccount";
-import { installPercent, programLine } from "./providerProgram.ts";
+import { installPercent, programLine } from "./programWords.ts";
 
 // ProviderAccess is how a provider without a key is made usable: the program
 // it runs on this server, when Silo does not ship it, and then the sign-in.

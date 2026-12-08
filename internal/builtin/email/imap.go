@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime"
 	"path"
 	"sort"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/emersion/go-message/charset"
 
 	"silo.agent/internal/builtin"
 )
@@ -50,7 +52,10 @@ func dialIMAP(ctx context.Context, s settings) (*mailbox, error) {
 		cancel()
 		return nil, fmt.Errorf("IMAP connect: %w", err)
 	}
-	opts := &imapclient.Options{}
+	// Subjects and names in a message list arrive MIME-encoded in the
+	// sender's charset; Go's own decoder reads only UTF-8 and Latin-1 and
+	// hands anything else (iso-8859-2, windows-1250) back as it came.
+	opts := &imapclient.Options{WordDecoder: &mime.WordDecoder{CharsetReader: charset.Reader}}
 	var c *imapclient.Client
 	switch s.imapSec {
 	case secTLS:
@@ -145,16 +150,17 @@ func listFolders(ctx context.Context, _ builtin.Env, cfg builtin.Config, _ json.
 		return nil, err
 	}
 	defer m.close()
-	list, err := m.List("", "*", &imap.ListOptions{ReturnSpecialUse: true}).Collect()
+	list, err := m.folders()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list folders: %w", m.wrap(err))
 	}
+	role := rolesOf(list)
 	out := []folderInfo{}
 	for _, l := range list {
 		if hasAttr(l.Attrs, imap.MailboxAttrNoSelect) || hasAttr(l.Attrs, imap.MailboxAttrNonExistent) {
 			continue
 		}
-		f := folderInfo{Name: l.Mailbox, Role: roleOf(l)}
+		f := folderInfo{Name: l.Mailbox, Role: role[l.Mailbox]}
 		if st, err := m.Status(l.Mailbox, &imap.StatusOptions{NumMessages: true, NumUnseen: true}).Wait(); err == nil {
 			if st.NumMessages != nil {
 				f.Total = *st.NumMessages
@@ -168,22 +174,85 @@ func listFolders(ctx context.Context, _ builtin.Env, cfg builtin.Config, _ json.
 	return map[string]any{"folders": out}, nil
 }
 
+// folders lists every mailbox. The special-use attributes (which folder is
+// Sent, Trash, …) are asked for only of a server that takes the extended LIST
+// (LIST-EXTENDED, or IMAP4rev2): any other answers it "BAD Parse Error"
+// (iCloud), and one that has SPECIAL-USE alone puts the attributes in a plain
+// LIST's answer unasked. A server that refuses the extended form after
+// offering it is asked the plain way too.
+func (m *mailbox) folders() ([]*imap.ListData, error) {
+	if m.Caps().Has(imap.CapListExtended) {
+		if list, err := m.List("", "*", &imap.ListOptions{ReturnSpecialUse: true}).Collect(); err == nil {
+			return list, nil
+		}
+	}
+	return m.List("", "*", nil).Collect()
+}
+
+const (
+	roleInbox   = "inbox"
+	roleSent    = "sent"
+	roleTrash   = "trash"
+	roleDrafts  = "drafts"
+	roleJunk    = "junk"
+	roleArchive = "archive"
+)
+
 var roles = map[imap.MailboxAttr]string{
-	imap.MailboxAttrSent: "sent", imap.MailboxAttrTrash: "trash", imap.MailboxAttrDrafts: "drafts",
-	imap.MailboxAttrJunk: "junk", imap.MailboxAttrArchive: "archive", imap.MailboxAttrAll: "all",
+	imap.MailboxAttrSent: roleSent, imap.MailboxAttrTrash: roleTrash, imap.MailboxAttrDrafts: roleDrafts,
+	imap.MailboxAttrJunk: roleJunk, imap.MailboxAttrArchive: roleArchive, imap.MailboxAttrAll: "all",
 	imap.MailboxAttrFlagged: "flagged",
 }
 
-func roleOf(l *imap.ListData) string {
-	if strings.EqualFold(l.Mailbox, "INBOX") {
-		return "inbox"
-	}
-	for _, a := range l.Attrs {
-		if r, ok := roles[a]; ok {
-			return r
+// usual are the names a role's folder goes by on a server that marks none
+// (iCloud has Sent Messages and Deleted Messages), in the order tried.
+var usual = []struct {
+	role  string
+	names []string
+}{
+	{roleSent, []string{"Sent", "Sent Items", "Sent Messages", "Sent Mail"}},
+	{roleTrash, []string{"Trash", "Deleted Items", "Deleted Messages", "Bin"}},
+	{roleDrafts, []string{"Drafts"}},
+	{roleJunk, []string{"Junk", "Spam", "Junk E-mail", "Bulk Mail"}},
+	{roleArchive, []string{"Archive"}},
+}
+
+// rolesOf says which folder has which role, by folder name: what the server
+// marks, and for a role it marks nowhere, the folder with a usual name for
+// it, at the top or directly under INBOX.
+func rolesOf(list []*imap.ListData) map[string]string {
+	out := map[string]string{}
+	marked := map[string]bool{}
+	for _, l := range list {
+		if strings.EqualFold(l.Mailbox, "INBOX") {
+			out[l.Mailbox] = roleInbox
+			continue
+		}
+		for _, a := range l.Attrs {
+			for attr, r := range roles {
+				if strings.EqualFold(string(a), string(attr)) && out[l.Mailbox] == "" {
+					out[l.Mailbox], marked[r] = r, true
+				}
+			}
 		}
 	}
-	return ""
+	for _, u := range usual {
+		if marked[u.role] {
+			continue
+		}
+		func() {
+			for _, name := range u.names {
+				for _, l := range list {
+					under := "INBOX" + string(l.Delim) + name
+					if out[l.Mailbox] == "" && (strings.EqualFold(l.Mailbox, name) || (l.Delim != 0 && strings.EqualFold(l.Mailbox, under))) {
+						out[l.Mailbox] = u.role
+						return
+					}
+				}
+			}
+		}()
+	}
+	return out
 }
 
 func hasAttr(attrs []imap.MailboxAttr, want imap.MailboxAttr) bool {
@@ -195,26 +264,66 @@ func hasAttr(attrs []imap.MailboxAttr, want imap.MailboxAttr) bool {
 	return false
 }
 
-// findRole returns the folder with a special-use attribute, falling back to a
-// folder with a conventional name.
-func (m *mailbox) findRole(attr imap.MailboxAttr, names ...string) string {
-	list, err := m.List("", "*", &imap.ListOptions{ReturnSpecialUse: true}).Collect()
+// findRole returns the folder with a role (rolesOf), "" when there is none
+// or the folders could not be listed.
+func (m *mailbox) findRole(role string) string {
+	list, err := m.folders()
 	if err != nil {
 		return ""
 	}
+	found := rolesOf(list)
 	for _, l := range list {
-		if hasAttr(l.Attrs, attr) {
+		if found[l.Mailbox] == role {
 			return l.Mailbox
 		}
 	}
-	for _, n := range names {
-		for _, l := range list {
-			if strings.EqualFold(l.Mailbox, n) {
-				return l.Mailbox
-			}
+	return ""
+}
+
+// --- create_folder ---
+
+type folderArgs struct {
+	Name string `json:"name"`
+}
+
+func createFolder(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.RawMessage) (any, error) {
+	var a folderArgs
+	if err := decode(raw, &a); err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(a.Name)
+	if name == "" {
+		return nil, errors.New("name required")
+	}
+	m, _, err := open(ctx, cfg, "", false)
+	if err != nil {
+		return nil, err
+	}
+	defer m.close()
+	if err := m.Create(name, nil).Wait(); err != nil {
+		// Not every server says ALREADYEXISTS, and each words it its own way.
+		if m.has(name) {
+			return nil, fmt.Errorf("folder %q already exists", name)
+		}
+		return nil, fmt.Errorf("create folder %q: %w", name, m.wrap(err))
+	}
+	// Mail programs that show only subscribed folders would hide it.
+	_ = m.Subscribe(name).Wait()
+	return map[string]any{"created": name}, nil
+}
+
+// has says whether a folder of that name is there.
+func (m *mailbox) has(name string) bool {
+	list, err := m.folders()
+	if err != nil {
+		return false
+	}
+	for _, l := range list {
+		if l.Mailbox == name || (strings.EqualFold(l.Mailbox, "INBOX") && strings.EqualFold(name, "INBOX")) {
+			return !hasAttr(l.Attrs, imap.MailboxAttrNonExistent)
 		}
 	}
-	return ""
+	return false
 }
 
 // --- search ---
@@ -609,7 +718,7 @@ func remove(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.Raw
 		return nil, err
 	}
 	defer m.close()
-	trash := m.findRole(imap.MailboxAttrTrash, "Trash", "Deleted Items", "Deleted Messages")
+	trash := m.findRole(roleTrash)
 	if trash != "" && !strings.EqualFold(trash, folder) {
 		if _, err := m.Move(set, trash).Wait(); err != nil {
 			return nil, fmt.Errorf("move to %s: %w", trash, err)
