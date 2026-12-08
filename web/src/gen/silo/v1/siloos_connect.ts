@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ApplyConnectionRequest, ConfirmNetworkRequest, GetNetworkRequest, GetSystemRequest, GetUpdatesRequest, ListUpdateChannelsRequest, Network, PowerRequest, PowerResponse, ReadLogsRequest, ReadLogsResponse, RetireFirstPasswordRequest, RetireFirstPasswordResponse, RollBackNetworkRequest, RunUpdateRequest, SetHostnameRequest, SetTimeRequest, SetUpdateChannelRequest, SetUpdatePolicyRequest, SystemInfo, UpdateChannels, Updates } from "./siloos_pb.js";
+import { ApplyConnectionRequest, ConfirmNetworkRequest, GetNetworkRequest, GetSystemRequest, GetUpdatesRequest, ListServicesRequest, ListUpdateChannelsRequest, Network, PowerRequest, PowerResponse, ReadLogsRequest, ReadLogsResponse, RetireFirstPasswordRequest, RetireFirstPasswordResponse, RollBackNetworkRequest, RunUpdateRequest, Services, SetHostnameRequest, SetServiceRequest, SetTimeRequest, SetUpdateChannelRequest, SetUpdatePolicyRequest, SystemInfo, UpdateChannels, Updates } from "./siloos_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -185,6 +185,31 @@ export const SiloOSD = {
       name: "RetireFirstPassword",
       I: RetireFirstPasswordRequest,
       O: RetireFirstPasswordResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * ListServices lists the optional services: what SiloOS runs beside Silo
+     * that Silo works without (the Silo Embedder). The list is siloosd's own
+     * (internal/siloosd/services.go); a caller never names a unit.
+     *
+     * @generated from rpc silo.v1.SiloOSD.ListServices
+     */
+    listServices: {
+      name: "ListServices",
+      I: ListServicesRequest,
+      O: Services,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * SetService switches one of them on (started now and at every boot) or
+     * off (stopped, and kept from starting), by its id in that list.
+     *
+     * @generated from rpc silo.v1.SiloOSD.SetService
+     */
+    setService: {
+      name: "SetService",
+      I: SetServiceRequest,
+      O: Services,
       kind: MethodKind.Unary,
     },
   }

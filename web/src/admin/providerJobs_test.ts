@@ -63,6 +63,9 @@ test("ready means a key, or a local server's address", () => {
   assert.equal(isReady("deepgram", fields, { "providers.deepgram.api_key": "k" }, 2), true);
   assert.equal(isReady("groq", fields, {}, 2), true, "a key from the environment");
   assert.equal(isReady("local", fields, {}, 2), true);
+  // Silo's own embedder is a server too: its address sets it up (on SiloOS, the machine's default).
+  assert.equal(isReady("siloembed", fields, {}, 2), false);
+  assert.equal(isReady("siloembed", [...fields, { key: "providers.siloembed.base_url", value: "http://siloembed:8080/v1", source: 4 }], {}, 2), true);
   // A provider the operator signs in to is ready by its account, key or no key.
   const accounts = accountsOf([{ id: "claude", signIn: true, signedIn: false }, { id: "groq", signIn: false, signedIn: false }]);
   assert.deepEqual(accounts, { claude: false });

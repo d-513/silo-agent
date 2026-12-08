@@ -105,6 +105,8 @@ providers:
     base_url: http://localhost:8000/v1
     api_key: ""
     realtime: ""                  # openai | speaches for live transcription
+  siloembed:                      # Silo's own embedder (the silo-embed image); SiloOS sets it itself
+    base_url: http://siloembed:8080/v1
   typesafe:
     api_key: ts-…
   groq:
@@ -362,6 +364,7 @@ SILO_PROVIDERS__CLAUDE__DIR=/var/lib/silo/data/claude
 SILO_PROVIDERS__LOCAL__BASE_URL=http://localhost:8000/v1
 # SILO_PROVIDERS__LOCAL__API_KEY=
 # SILO_PROVIDERS__LOCAL__REALTIME=
+# SILO_PROVIDERS__SILOEMBED__BASE_URL=http://siloembed:8080/v1
 SILO_PROVIDERS__TYPESAFE__API_KEY=ts-…
 SILO_PROVIDERS__GROQ__API_KEY=gsk_…
 SILO_PROVIDERS__CEREBRAS__API_KEY=csk-…

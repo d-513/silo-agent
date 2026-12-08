@@ -397,6 +397,7 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 		go tickLoop(a.stopAutomations, collectTick, func(now time.Time) { a.SweepMemories(now) })
 		go tickLoop(a.stopAutomations, collectTick, func(now time.Time) { a.Memory.SweepDigests(context.Background(), now) })
 		go tickLoop(a.stopAutomations, collectTick, func(now time.Time) { a.Memory.Tend(context.Background(), now) })
+		go tickLoop(a.stopAutomations, memory.ReembedTick, func(now time.Time) { a.Memory.Reembed(context.Background(), now) })
 		a.Knowledge.Recover()
 		go tickLoop(a.stopAutomations, knowledge.Tick, func(now time.Time) { a.Knowledge.Sweep(now) })
 		go tickLoop(a.stopAutomations, dashboard.Tick, func(now time.Time) { a.Dashboard.Sweep(now) })

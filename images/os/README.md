@@ -17,6 +17,7 @@ Quadlets in `rootfs/etc/containers/systemd/users/1000/`:
 | `silodb` | Postgres 17 + pgvector | `silofront` as `silodb:5432`, no port on the host; volume `silodb-data` |
 | `silo` | The control plane with the console (`ghcr.io/d-513/silo`) | `silofront` and `siloback` as `silo:8080` (HTTP, never published); published: 25 (mail), 3479 UDP/TCP (calls) |
 | `silocaddy` | `silo-caddy` (`images/caddy/`): Caddy with 17 DNS providers, configured by the control plane (`caddy.*`, `internal/caddy`) | `silofront` at the fixed `10.212.0.3`; published: 80, 443 (TCP and UDP); admin API only on a socket in `/run/user/1000/silocaddy` |
+| `siloembed` | `silo-embed` (`images/embed/`): the Silo Embedder, llama.cpp's server with one small embedding model, CPU only, started offline | `silofront` as `siloembed:8080`, no port on the host; read-only, no capabilities |
 | `silo-…` | The Bots' boxes and sidecars, made by the control plane through `silo`'s Podman socket | their own networks |
 
 On the host, as root, runs **siloosd** (`cmd/siloosd`, `internal/siloosd`,
@@ -35,7 +36,7 @@ own:
 
 | Network | On it | For |
 | --- | --- | --- |
-| `silofront` (`10.212.0.0/24`) | `silocaddy`, `silo`, `silodb` | Caddy reaches the control plane as `silo:8080`, the control plane its database as `silodb:5432` |
+| `silofront` (`10.212.0.0/24`) | `silocaddy`, `silo`, `silodb`, `siloembed` | Caddy reaches the control plane as `silo:8080`, the control plane its database as `silodb:5432` and the embedder as `siloembed:8080` |
 | `siloback` (`10.212.1.0/24`) | `silo`, and what it puts there itself (`cp_network`): `silo-egress`, the drive sidecars | They dial the control plane as `silo:8080` (`cp_url`); it is also their way out |
 | `silo-egress-…` (internal, from `10.213.0.0/16`) | one box or STDIO sidecar, and `silo-egress` | The box's only link: the gateway filters what leaves and forwards its worker to the control plane |
 
@@ -43,7 +44,7 @@ So the control plane's HTTP port is on no interface of the machine: people
 come through Caddy, the Bots' machines through the gateway, which forwards
 them to the workers' own port (`silo:8081`, `worker_addr`), where only the
 worker and sidecar APIs answer and the console does not. A box cannot
-reach `silo`, `silodb` or `silocaddy` at all, and the gateway is not on the
+reach `silo`, `silodb`, `silocaddy` or `siloembed` at all, and the gateway is not on the
 network Caddy and the database are on.
 
 - **Who is believed.** The control plane takes `X-Forwarded-For`, and the
@@ -76,7 +77,7 @@ network Caddy and the database are on.
   `siloos-hosts.service` (`rootfs/usr/libexec/siloos/hosts`) writes from
   `/etc/hosts` at boot and whenever it changes (`siloos-hosts.path`), less
   every loopback line (inside a container that address is the container) and
-  Silo's own names (`silo`, `silodb`, `silocaddy`, `silo-…`). A name the
+  Silo's own names (`silo`, `silodb`, `silocaddy`, `siloembed`, `silo-…`). A name the
   operator gave a LAN address there still reaches every container, at its
   next start.
 - **DNS.** `/run/systemd/resolve` is bound into the control plane read-only,
@@ -338,6 +339,53 @@ configuration, the credential included, in its own volume (readable by
 Admin → Settings → HTTPS (**Root certificate**). Installed on a device, Silo's
 own certificates are trusted there and the browser stops warning.
 
+## Embedder
+
+Memories and Knowledge need an embedding model, and a new machine has no key
+for one. So SiloOS runs its own: `siloembed` (`siloembed.container`, the
+`silo-embed` image of the same tag, `images/embed/`), llama.cpp's server with
+IBM's `granite-embedding-97m-multilingual-r2` inside, on the CPU. About
+250 MB of memory; it listens on `silofront` only and is started offline.
+
+The control plane is not *set* to it. `silo.container` gives two **machine
+defaults** (`SILO_DEFAULT_*`, which sit under `silo.yaml`; see the
+Configuration Reference):
+
+```
+SILO_DEFAULT_PROVIDERS__SILOEMBED__BASE_URL=http://siloembed:8080/v1
+SILO_DEFAULT_EMBEDDING_MODEL=siloembed/granite-embedding-97m-multilingual-r2
+```
+
+so Admin → Settings → Models shows the embedder as the Embeddings job,
+marked as the machine's default, and another model, or None, replaces it
+(memories and Knowledge are then embedded again with the new one). The model
+name there is the alias the image serves: `TestSiloOSNamesTheEmbeddersModel`
+holds the two together.
+
+It is an **optional service**: a machine that embeds elsewhere switches it
+off under **Admin → SiloOS → Optional services**, and it then stays stopped
+across restarts and updates until switched on again. The page asks twice
+while the embedding model is still the embedder's, since memories and
+Knowledge would stop being searched by meaning.
+
+### Optional services
+
+An optional service is something the machine runs beside Silo that Silo
+works without. The list is siloosd's own (`internal/siloosd/services.go`: an
+id, the user unit, its log source); the console names a service by that id
+and a direction and nothing else. A Quadlet's unit is generated, so it
+cannot be disabled: off is `systemctl --user mask --now`, on is `unmask` and
+`start`, as `silo` through `runuser`, the way `siloctl` reaches it. The mask
+is a link in `silo`'s home, so it outlives an image update. Adding a service
+is its Quadlet (required by no other unit), a line in that list and in
+`logSources`, its words in `web/src/admin/siloos/services.ts`, and, when
+Silo's settings can say whether it is used, an entry in `inUse`
+(`internal/app/siloos/services.go`).
+
+`LLAMA_ARG_THREADS` (a drop-in's `Environment=`) bounds the cores it uses;
+by default it takes what is free, at a lower priority than the rest
+(`Nice=10`).
+
 ## siloosd
 
 siloosd is root on the host, and the control plane, which faces the internet
@@ -375,7 +423,7 @@ on purpose, and must stay that way:
 ## Operate
 
 ```sh
-siloctl status           # silo, silodb, silocaddy (Silo's user units; sudo by itself)
+siloctl status           # silo, silodb, silocaddy, siloembed (Silo's user units; sudo by itself)
 siloctl logs [silo]      # their journal, followed
 siloctl restart silo     # after editing /etc/silo/silo.env
 siloctl ps               # every container, the Bots' boxes and sidecars too

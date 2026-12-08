@@ -106,25 +106,28 @@ RUN chmod 0755 /usr/libexec/siloos/init /usr/libexec/siloos/hosts \
 # release`/`nightly`, .github/workflows/images.yml): the OS runs the control
 # plane and the Caddy of the same tag, and its channels are tags of
 # <registry>/silo-os. A dev build (no registry) runs the nightly's and may be
-# moved to a channel of the published repository. SILO_IMAGE, CADDY_IMAGE and
-# OS_REPOSITORY override one each.
+# moved to a channel of the published repository. SILO_IMAGE, CADDY_IMAGE,
+# EMBED_IMAGE and OS_REPOSITORY override one each.
 ARG REGISTRY=
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG SILO_IMAGE=
 ARG CADDY_IMAGE=
+ARG EMBED_IMAGE=
 ARG OS_REPOSITORY=
 RUN set -e; \
     reg="${REGISTRY:-ghcr.io/d-513}"; \
     tag="$VERSION"; [ "$tag" = dev ] && tag=master; \
     silo="${SILO_IMAGE:-$reg/silo:$tag}"; \
     caddy="${CADDY_IMAGE:-$reg/silo-caddy:$tag}"; \
+    embed="${EMBED_IMAGE:-$reg/silo-embed:$tag}"; \
     repo="${OS_REPOSITORY:-$reg/silo-os}"; \
     sed -i "s|@SILO_IMAGE@|$silo|" /etc/containers/systemd/users/1000/silo.container; \
     sed -i "s|@CADDY_IMAGE@|$caddy|" /etc/containers/systemd/users/1000/silocaddy.container; \
+    sed -i "s|@EMBED_IMAGE@|$embed|" /etc/containers/systemd/users/1000/siloembed.container; \
     install -d /usr/lib/siloos; \
-    printf 'SILOOS_VERSION=%s\nSILOOS_REVISION=%s\nSILOOS_REPOSITORY=%s\nSILOOS_SILO_IMAGE=%s\nSILOOS_CADDY_IMAGE=%s\n' \
-      "$VERSION" "$REVISION" "$repo" "$silo" "$caddy" > /usr/lib/siloos/release; \
+    printf 'SILOOS_VERSION=%s\nSILOOS_REVISION=%s\nSILOOS_REPOSITORY=%s\nSILOOS_SILO_IMAGE=%s\nSILOOS_CADDY_IMAGE=%s\nSILOOS_EMBED_IMAGE=%s\n' \
+      "$VERSION" "$REVISION" "$repo" "$silo" "$caddy" "$embed" > /usr/lib/siloos/release; \
     cat /usr/lib/siloos/release
 
 # The host daemon changes with every commit: late, so it rebuilds little.

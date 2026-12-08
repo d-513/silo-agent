@@ -35,6 +35,9 @@ var commands = map[string]string{
 	// must change (RetireFirstPassword), and the getty that draws it.
 	"siloos-init": "/usr/libexec/siloos/init",
 	"agetty":      "/usr/sbin/agetty",
+	// How silo's own systemd is reached for the optional services
+	// (services.go), which are user units of silo.
+	"runuser": "/usr/sbin/runuser",
 }
 
 func (Exec) Run(ctx context.Context, name string, args ...string) ([]byte, error) {

@@ -3,7 +3,8 @@ Description=SiloOS host daemon (siloosd)
 Documentation=https://github.com/d-513/silo-agent/blob/master/os/README.md
 # The control plane reaches it at /run/siloosd/siloosd.sock (tmpfiles.d/
 # siloos.conf makes the folder root:silo 0750). It changes the network, the
-# host name, the clock, updates and power, and nothing else.
+# host name, the clock, updates, power and silo's optional services, and
+# nothing else.
 After=NetworkManager.service systemd-tmpfiles-setup.service
 Wants=NetworkManager.service
 
@@ -15,7 +16,11 @@ Restart=always
 RestartSec=2
 # Root for bootc, NetworkManager, hostnamed and timedated; the rest of the
 # machine it has no business with.
-ProtectHome=yes
+# Homes are read-only, not hidden: "yes" would also hide /run/user, and the
+# optional services are switched through silo's own systemd there
+# (/run/user/1000, internal/siloosd/services.go). The mask itself is written
+# by that systemd, not by siloosd.
+ProtectHome=read-only
 PrivateTmp=yes
 UMask=0077
 

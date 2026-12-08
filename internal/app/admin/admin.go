@@ -412,6 +412,8 @@ func sourceProto(s config.Source) v1.ConfigSource {
 		return v1.ConfigSource_CONFIG_SOURCE_YAML
 	case config.SourceEnv:
 		return v1.ConfigSource_CONFIG_SOURCE_ENV
+	case config.SourceMachine:
+		return v1.ConfigSource_CONFIG_SOURCE_MACHINE
 	default:
 		return v1.ConfigSource_CONFIG_SOURCE_DEFAULT
 	}

@@ -76,7 +76,7 @@ func newOpenAICompat(defaultBase string, defaultHeaders map[string]string, sendC
 				opts = append(opts, option.WithHeader(k, v))
 			}
 		}
-		c := &openAICompatClient{client: openai.NewClient(opts...), base: base, key: key, sendCacheKey: sendCacheKey, openAI: defaultBase == openAIBase}
+		c := &openAICompatClient{client: openai.NewClient(opts...), base: base, key: key, sendCacheKey: sendCacheKey, openAI: defaultBase == openAIBase, selfHosted: defaultBase == ""}
 		switch {
 		case c.openAI && s.Get("base_url") == "":
 			c.realtime = realtimeOpenAI
@@ -121,6 +121,8 @@ type openAICompatClient struct {
 	// openAI marks OpenAI's own API, whose reasoning models are known by
 	// name (its model list reports no capabilities).
 	openAI bool
+	// selfHosted is a server the operator runs (local, the Silo Embedder).
+	selfHosted bool
 }
 
 // openRouterThinking is the reasoning.effort ladder OpenRouter normalizes
@@ -492,14 +494,20 @@ func dataURL(img Image) string {
 	return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(img.Data)
 }
 
-// Embed asks the /embeddings endpoint for EmbedDims-wide vectors, one per
-// text, in input order.
+// Embed asks the /embeddings endpoint for one vector per text, in input
+// order, each EmbedDims wide. A hosted API is asked for that width; a
+// self-hosted server for the model's own, since llama.cpp ignores
+// `dimensions` and others refuse a width the model cannot give. A narrower
+// model's vectors are padded (padEmbedding).
 func (c *openAICompatClient) Embed(ctx context.Context, model string, texts []string) ([][]float32, error) {
-	resp, err := c.client.Embeddings.New(ctx, openai.EmbeddingNewParams{
-		Model:      model,
-		Input:      openai.EmbeddingNewParamsInputUnion{OfArrayOfStrings: texts},
-		Dimensions: openai.Int(EmbedDims),
-	})
+	params := openai.EmbeddingNewParams{
+		Model: model,
+		Input: openai.EmbeddingNewParamsInputUnion{OfArrayOfStrings: texts},
+	}
+	if !c.selfHosted {
+		params.Dimensions = openai.Int(EmbedDims)
+	}
+	resp, err := c.client.Embeddings.New(ctx, params)
 	if err != nil {
 		return nil, err
 	}
@@ -508,12 +516,9 @@ func (c *openAICompatClient) Embed(ctx context.Context, model string, texts []st
 		if d.Index < 0 || int(d.Index) >= len(texts) {
 			return nil, fmt.Errorf("embedding index %d out of range", d.Index)
 		}
-		if len(d.Embedding) != EmbedDims {
-			return nil, fmt.Errorf("%s returned %d dimensions, need %d", model, len(d.Embedding), EmbedDims)
-		}
-		v := make([]float32, len(d.Embedding))
-		for i, f := range d.Embedding {
-			v[i] = float32(f)
+		v, err := padEmbedding(model, d.Embedding)
+		if err != nil {
+			return nil, err
 		}
 		out[d.Index] = v
 	}
@@ -523,6 +528,25 @@ func (c *openAICompatClient) Embed(ctx context.Context, model string, texts []st
 		}
 	}
 	return out, nil
+}
+
+// padEmbedding fits a model's vector to the stored width: zeros after its
+// own values. Two vectors of one model padded alike keep their dot product
+// and their lengths, so cosine and L2 distance are what they were; vectors
+// of different models never meet (a changed embedding_model embeds again).
+// One wider than the column cannot be kept.
+func padEmbedding(model string, raw []float64) ([]float32, error) {
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("%s returned an empty embedding", model)
+	}
+	if len(raw) > EmbedDims {
+		return nil, fmt.Errorf("%s returned %d dimensions, more than the %d Silo stores: pick a model of at most that width", model, len(raw), EmbedDims)
+	}
+	v := make([]float32, EmbedDims)
+	for i, f := range raw {
+		v[i] = float32(f)
+	}
+	return v, nil
 }
 
 // Transcribe posts one recording to /audio/transcriptions (multipart, JSON
@@ -621,6 +645,55 @@ type textTranscribeClient struct{ textClient }
 
 func (t textTranscribeClient) Transcribe(ctx context.Context, model string, a Audio) (Transcript, error) {
 	return t.c.Transcribe(ctx, model, a)
+}
+
+// embedClient is an OpenAI-compatible server that serves embeddings alone
+// (the Silo Embedder: llama.cpp with one embedding model).
+type embedClient struct{ c *openAICompatClient }
+
+func (e embedClient) Stream(context.Context, Request) (Stream, error) {
+	return nil, fmt.Errorf("the Silo Embedder has no text models; pick it for embeddings")
+}
+
+func (e embedClient) Complete(context.Context, Request) (Response, error) {
+	return Response{}, fmt.Errorf("the Silo Embedder has no text models; pick it for embeddings")
+}
+
+// embedMaxRunes is how much of one text the Silo Embedder is sent. Its
+// server refuses an input longer than its context (8192 tokens, set in
+// images/embed/Containerfile) instead of cutting it, and a token is at least
+// about a character in every script, so this always fits. Knowledge's chunks
+// and a memory are far shorter; only a long excerpt is cut, at its end.
+const embedMaxRunes = 7000
+
+func (e embedClient) Embed(ctx context.Context, model string, texts []string) ([][]float32, error) {
+	cut := make([]string, len(texts))
+	for i, t := range texts {
+		if r := []rune(t); len(r) > embedMaxRunes {
+			t = string(r[:embedMaxRunes])
+		}
+		cut[i] = t
+	}
+	return e.c.Embed(ctx, model, cut)
+}
+
+// ListModels is what the server has loaded, all of it embedding models
+// whatever their names.
+func (e embedClient) ListModels(ctx context.Context) ([]ModelInfo, error) {
+	list, err := e.c.ListModels(ctx)
+	for i := range list {
+		list[i].Kind = KindEmbedding
+	}
+	return list, err
+}
+
+// newEmbedOnly builds the client of a self-hosted embedding server.
+func newEmbedOnly(s Settings) (Client, error) {
+	c, err := newOpenAICompat("", nil, false, false)(s)
+	if err != nil {
+		return nil, err
+	}
+	return embedClient{c.(*openAICompatClient)}, nil
 }
 
 // narrowed builds an OpenAI-compatible client that shows only the kinds a

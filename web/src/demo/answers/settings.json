@@ -764,6 +764,11 @@
    "envName": "SILO_PROVIDERS__LOCAL__REALTIME"
   },
   {
+   "key": "providers.siloembed.base_url",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_PROVIDERS__SILOEMBED__BASE_URL"
+  },
+  {
    "key": "providers.typesafe.api_key",
    "source": "CONFIG_SOURCE_DEFAULT",
    "envName": "SILO_PROVIDERS__TYPESAFE__API_KEY",
@@ -1393,6 +1398,21 @@
    ],
    "liveKinds": [
     "transcription"
+   ]
+  },
+  {
+   "id": "siloembed",
+   "name": "Silo Embedder",
+   "description": "Silo's own embedding server (the silo-embed image): a small multilingual model on llama.cpp that runs on the CPU, so memories and Knowledge search need no outside service. SiloOS runs it and names it as the default; anywhere else, run the image and give its address.",
+   "fields": [
+    {
+     "key": "base_url",
+     "label": "Base URL",
+     "description": "The embedder's OpenAI-compatible root, e.g. http://siloembed:8080/v1."
+    }
+   ],
+   "kinds": [
+    "embedding"
    ]
   },
   {

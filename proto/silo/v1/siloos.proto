@@ -56,6 +56,14 @@ service SiloOSD {
   // it by itself once that password no longer signs anyone in; nobody asks
   // for it, and it takes nothing: there is nothing to choose.
   rpc RetireFirstPassword(RetireFirstPasswordRequest) returns (RetireFirstPasswordResponse);
+
+  // ListServices lists the optional services: what SiloOS runs beside Silo
+  // that Silo works without (the Silo Embedder). The list is siloosd's own
+  // (internal/siloosd/services.go); a caller never names a unit.
+  rpc ListServices(ListServicesRequest) returns (Services);
+  // SetService switches one of them on (started now and at every boot) or
+  // off (stopped, and kept from starting), by its id in that list.
+  rpc SetService(SetServiceRequest) returns (Services);
 }
 
 message GetSystemRequest {}
@@ -266,7 +274,7 @@ message PowerResponse {
 }
 
 message ReadLogsRequest {
-  // silo, silodb, silocaddy, siloosd, updates or system.
+  // silo, silodb, silocaddy, siloembed, siloosd, updates or system.
   string source = 1;
   // At most this many of the newest lines (default 200, at most 2000).
   int32 lines = 2;
@@ -282,6 +290,32 @@ message LogLine {
   // syslog priority: 0 emerg … 7 debug.
   int32 priority = 3;
   string message = 4;
+}
+
+message ListServicesRequest {}
+
+message Services {
+  repeated OptionalService services = 1;
+}
+
+message OptionalService {
+  // siloosd's name for it: embedder.
+  string id = 1;
+  // On: it starts with the machine. Off: stopped and kept from starting.
+  bool enabled = 2;
+  // running, starting, stopped or failed.
+  string state = 3;
+  // Its ReadLogs source.
+  string log_source = 4;
+  // Filled by the control plane, never siloosd: Silo is set to use it now
+  // (the embedder: the embedding model is the Silo Embedder's), so switching
+  // it off takes something away.
+  bool in_use = 5;
+}
+
+message SetServiceRequest {
+  string id = 1;
+  bool enabled = 2;
 }
 
 // --- the control plane's view, for the UI service ---------------------------

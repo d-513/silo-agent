@@ -22,19 +22,38 @@ import (
 	"silo.agent/internal/siloosd"
 )
 
+// asSilo is how siloosd reaches silo's own systemd (the optional services).
+const asSilo = "runuser -u silo -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user "
+
 // osRun stands in for the machine under a real siloosd: it answers the few
 // commands these tests make and records them.
 type osRun struct {
-	mu    sync.Mutex
-	calls []string
+	// masked is whether the embedder's unit is switched off.
+	masked bool
+	mu     sync.Mutex
+	calls  []string
 }
 
 func (r *osRun) Run(_ context.Context, name string, args ...string) ([]byte, error) {
 	line := strings.Join(append([]string{name}, args...), " ")
 	r.mu.Lock()
 	r.calls = append(r.calls, line)
+	switch line {
+	case asSilo + "mask --now siloembed.service":
+		r.masked = true
+	case asSilo + "unmask siloembed.service":
+		r.masked = false
+	}
+	masked := r.masked
 	r.mu.Unlock()
 	switch {
+	case strings.HasPrefix(line, asSilo+"show siloembed.service "):
+		if masked {
+			return []byte("LoadState=masked\nActiveState=inactive\n"), nil
+		}
+		return []byte("LoadState=loaded\nActiveState=active\n"), nil
+	case strings.HasPrefix(line, asSilo):
+		return nil, nil
 	case line == "hostnamectl hostname":
 		return []byte("silo-box\n"), nil
 	case strings.HasPrefix(line, "hostnamectl set-hostname "), strings.HasPrefix(line, "systemctl "):
@@ -323,5 +342,58 @@ func TestFirstPasswordIsNobodysElsewhere(t *testing.T) {
 	h2.App.SiloOS.CheckFirstPassword(h2.Ctx())
 	if run.ran("siloos-init") {
 		t.Fatal("a machine whose admin the operator named was told to drop a password it never showed")
+	}
+}
+
+// The optional services are siloosd's list, switched by an admin; the
+// control plane adds whether Silo is set to use each.
+func TestSiloOSOptionalServices(t *testing.T) {
+	run := &osRun{}
+	sock := siloOSD(t, run)
+	h := apptest.New(t, apptest.WithYAML("siloos:\n  socket: "+sock+"\nproviders:\n  siloembed:\n    base_url: http://siloembed:8080/v1\nembedding_model: siloembed/granite\n"))
+
+	list, err := h.Client.ListSiloOSServices(h.Ctx(), connect.NewRequest(&v1.ListServicesRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := list.Msg.Services; len(l) != 1 || l[0].Id != "embedder" || !l[0].Enabled || l[0].State != "running" || !l[0].InUse {
+		t.Fatalf("services = %v", l)
+	}
+
+	user, _, _ := h.Person("someone@test.local")
+	if _, err := user.ListSiloOSServices(h.Ctx(), connect.NewRequest(&v1.ListServicesRequest{})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Errorf("a user listed the services: %v", err)
+	}
+	if _, err := user.SetSiloOSService(h.Ctx(), connect.NewRequest(&v1.SetServiceRequest{Id: "embedder"})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Errorf("a user switched a service: %v", err)
+	}
+	if run.ran(asSilo + "mask --now siloembed.service") {
+		t.Fatal("a service stopped for a user")
+	}
+	if _, err := h.Client.SetSiloOSService(h.Ctx(), connect.NewRequest(&v1.SetServiceRequest{Id: "silo"})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Errorf("a service siloosd does not list: %v", err)
+	}
+
+	off, err := h.Client.SetSiloOSService(h.Ctx(), connect.NewRequest(&v1.SetServiceRequest{Id: "embedder"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := off.Msg.Services[0]; l.Enabled || l.State != "stopped" || !l.InUse {
+		t.Fatalf("off = %v", l)
+	}
+	on, err := h.Client.SetSiloOSService(h.Ctx(), connect.NewRequest(&v1.SetServiceRequest{Id: "embedder", Enabled: true}))
+	if err != nil || !on.Msg.Services[0].Enabled || !run.ran(asSilo+"start --no-block siloembed.service") {
+		t.Fatalf("on = %v, %v", on, err)
+	}
+}
+
+// A service is in use only while Silo's settings name it.
+func TestSiloOSServiceNotInUse(t *testing.T) {
+	run := &osRun{}
+	sock := siloOSD(t, run)
+	h := apptest.New(t, apptest.WithYAML("siloos:\n  socket: "+sock+"\n"))
+	list, err := h.Client.ListSiloOSServices(h.Ctx(), connect.NewRequest(&v1.ListServicesRequest{}))
+	if err != nil || len(list.Msg.Services) != 1 || list.Msg.Services[0].InUse {
+		t.Fatalf("services = %v, %v", list, err)
 	}
 }

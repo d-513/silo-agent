@@ -34,7 +34,10 @@ EGRESS_IMAGE ?= $(IMAGE_REPO)/silo-egress:$(VERSION)
 CP_IMAGE     ?= $(IMAGE_REPO)/silo:$(VERSION)
 # Caddy with the DNS providers Silo configures (images/caddy/): SiloOS runs it.
 CADDY_IMAGE  ?= $(IMAGE_REPO)/silo-caddy:$(VERSION)
-# SiloOS (images/os/): a bootable image of the control plane and Caddy of the same
+# The Silo Embedder (images/embed/): llama.cpp's server with a small embedding
+# model, CPU only. SiloOS runs it; provider `siloembed` reaches it.
+EMBED_IMAGE  ?= $(IMAGE_REPO)/silo-embed:$(VERSION)
+# SiloOS (images/os/): a bootable image of the control plane, Caddy and embedder of the same
 # VERSION (a dev build runs the nightly's). images/os/README.md § Channels.
 OS_IMAGE      ?= $(IMAGE_REPO)/silo-os:$(VERSION)
 OS_REPOSITORY := $(PROD_REGISTRY)/silo-os
@@ -93,7 +96,7 @@ WATCH_OPTS  := \
 
 .PHONY: help claude-bin install deps web-install brand build build-cp build-worker \
 	build-bridge build-drive build-egress build-siloosd build-all images bot-image stdio-image drive-image egress-image run run-control \
-	run-frontend watch-control dev attach release nightly publish cp-image caddy-image os-image os-disk os-iso os-incus os-incus-meta os-incus-image os-seed web-build site-demo site-build build-cp-ui test-unit test-web test test-fast test-containers \
+	run-frontend watch-control dev attach release nightly publish cp-image caddy-image embed-image os-image os-disk os-iso os-incus os-incus-meta os-incus-image os-seed web-build site-demo site-build build-cp-ui test-unit test-web test test-fast test-containers \
 	test-integration e2e fmt vet tidy proto rebuild \
 	clean clean-images cleanup reset-data db-up db-down db-psql db-reset \
 	db-check
@@ -178,9 +181,9 @@ nightly: ## Publish a nightly: images tagged master-<sha> (and :master) on ghcr.
 # publish builds every image and the control plane for VERSION/REGISTRY,
 # pushes the images under that tag (never moved afterwards), then under
 # MOVING, a tag for people to follow. Binaries never name MOVING.
-publish: images cp-image caddy-image os-image build-cp-ui
+publish: images cp-image caddy-image embed-image os-image build-cp-ui
 	@test -n "$(REGISTRY)" || { echo "publish needs REGISTRY: use make release or make nightly"; exit 1; }
-	@for img in $(BOT_IMAGE) $(STDIO_IMAGE) $(DRIVE_IMAGE) $(EGRESS_IMAGE) $(CADDY_IMAGE) $(CP_IMAGE) $(OS_IMAGE); do \
+	@for img in $(BOT_IMAGE) $(STDIO_IMAGE) $(DRIVE_IMAGE) $(EGRESS_IMAGE) $(CADDY_IMAGE) $(EMBED_IMAGE) $(CP_IMAGE) $(OS_IMAGE); do \
 		$(PODMAN) push $$img || exit 1; \
 		if [ -n "$(MOVING)" ]; then \
 			moving=$${img%:*}:$(MOVING); \
@@ -211,6 +214,12 @@ egress-image: build-egress ## Build the local network filter gateway image
 # Caddy is compiled inside the image (xcaddy, every DNS provider pinned).
 caddy-image: ## Build silo-caddy: Caddy with the DNS providers Silo can use (images/caddy/)
 	$(PODMAN) build --pull=newer $(IMAGE_ARGS) -t $(CADDY_IMAGE) -f images/caddy/Containerfile .
+
+# The model is converted inside the image from its maker's published weights
+# (pinned by revision and checksum), so the first build downloads PyTorch for
+# the converter: about a gigabyte, kept in the build cache afterwards.
+embed-image: ## Build silo-embed: the Silo Embedder, llama.cpp with a small embedding model (images/embed/)
+	$(PODMAN) build --pull=newer $(IMAGE_ARGS) -t $(EMBED_IMAGE) -f images/embed/Containerfile .
 
 # SiloOS copies siloosd and images/os/ only (images/os/Containerfile.dockerignore stands in
 # for the root .containerignore). REGISTRY and VERSION say which control
@@ -388,7 +397,7 @@ clean: ## Remove build artifacts (build/: binaries, SiloOS media, the Claude dow
 	rm -rf build web/dist
 
 clean-images: ## Remove the local bot, STDIO, drive and egress images
-	-$(PODMAN) rmi -f $(BOT_IMAGE) $(STDIO_IMAGE) $(DRIVE_IMAGE) $(EGRESS_IMAGE) $(CP_IMAGE) $(CADDY_IMAGE) $(OS_IMAGE)
+	-$(PODMAN) rmi -f $(BOT_IMAGE) $(STDIO_IMAGE) $(DRIVE_IMAGE) $(EGRESS_IMAGE) $(CP_IMAGE) $(CADDY_IMAGE) $(EMBED_IMAGE) $(OS_IMAGE)
 
 cleanup: ## Force-remove every container Silo made (named silo-* or labelled silo.managed)
 	@ids=$$({ $(PODMAN) ps -aq --filter name='^silo-'; $(PODMAN) ps -aq --filter label=silo.managed; } 2>/dev/null | sort -u); \

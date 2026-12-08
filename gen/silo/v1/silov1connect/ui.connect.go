@@ -454,6 +454,10 @@ const (
 	UISiloOSPowerProcedure = "/silo.v1.UI/SiloOSPower"
 	// UIReadSiloOSLogsProcedure is the fully-qualified name of the UI's ReadSiloOSLogs RPC.
 	UIReadSiloOSLogsProcedure = "/silo.v1.UI/ReadSiloOSLogs"
+	// UIListSiloOSServicesProcedure is the fully-qualified name of the UI's ListSiloOSServices RPC.
+	UIListSiloOSServicesProcedure = "/silo.v1.UI/ListSiloOSServices"
+	// UISetSiloOSServiceProcedure is the fully-qualified name of the UI's SetSiloOSService RPC.
+	UISetSiloOSServiceProcedure = "/silo.v1.UI/SetSiloOSService"
 	// UIListConnectorsProcedure is the fully-qualified name of the UI's ListConnectors RPC.
 	UIListConnectorsProcedure = "/silo.v1.UI/ListConnectors"
 	// UICreateConnectorProcedure is the fully-qualified name of the UI's CreateConnector RPC.
@@ -878,6 +882,10 @@ type UIClient interface {
 	ListSiloOSUpdateChannels(context.Context, *connect.Request[v1.ListUpdateChannelsRequest]) (*connect.Response[v1.UpdateChannels], error)
 	SiloOSPower(context.Context, *connect.Request[v1.PowerRequest]) (*connect.Response[v1.PowerResponse], error)
 	ReadSiloOSLogs(context.Context, *connect.Request[v1.ReadLogsRequest]) (*connect.Response[v1.ReadLogsResponse], error)
+	// The optional services (siloos.proto), each marked in_use when Silo is
+	// set to use it.
+	ListSiloOSServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error)
+	SetSiloOSService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error)
 	ListConnectors(context.Context, *connect.Request[v1.ListConnectorsRequest]) (*connect.Response[v1.ListConnectorsResponse], error)
 	CreateConnector(context.Context, *connect.Request[v1.CreateConnectorRequest]) (*connect.Response[v1.Connector], error)
 	UpdateConnector(context.Context, *connect.Request[v1.UpdateConnectorRequest]) (*connect.Response[v1.Connector], error)
@@ -2189,6 +2197,18 @@ func NewUIClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.
 			connect.WithSchema(uIMethods.ByName("ReadSiloOSLogs")),
 			connect.WithClientOptions(opts...),
 		),
+		listSiloOSServices: connect.NewClient[v1.ListServicesRequest, v1.Services](
+			httpClient,
+			baseURL+UIListSiloOSServicesProcedure,
+			connect.WithSchema(uIMethods.ByName("ListSiloOSServices")),
+			connect.WithClientOptions(opts...),
+		),
+		setSiloOSService: connect.NewClient[v1.SetServiceRequest, v1.Services](
+			httpClient,
+			baseURL+UISetSiloOSServiceProcedure,
+			connect.WithSchema(uIMethods.ByName("SetSiloOSService")),
+			connect.WithClientOptions(opts...),
+		),
 		listConnectors: connect.NewClient[v1.ListConnectorsRequest, v1.ListConnectorsResponse](
 			httpClient,
 			baseURL+UIListConnectorsProcedure,
@@ -2694,6 +2714,8 @@ type uIClient struct {
 	listSiloOSUpdateChannels *connect.Client[v1.ListUpdateChannelsRequest, v1.UpdateChannels]
 	siloOSPower              *connect.Client[v1.PowerRequest, v1.PowerResponse]
 	readSiloOSLogs           *connect.Client[v1.ReadLogsRequest, v1.ReadLogsResponse]
+	listSiloOSServices       *connect.Client[v1.ListServicesRequest, v1.Services]
+	setSiloOSService         *connect.Client[v1.SetServiceRequest, v1.Services]
 	listConnectors           *connect.Client[v1.ListConnectorsRequest, v1.ListConnectorsResponse]
 	createConnector          *connect.Client[v1.CreateConnectorRequest, v1.Connector]
 	updateConnector          *connect.Client[v1.UpdateConnectorRequest, v1.Connector]
@@ -3775,6 +3797,16 @@ func (c *uIClient) ReadSiloOSLogs(ctx context.Context, req *connect.Request[v1.R
 	return c.readSiloOSLogs.CallUnary(ctx, req)
 }
 
+// ListSiloOSServices calls silo.v1.UI.ListSiloOSServices.
+func (c *uIClient) ListSiloOSServices(ctx context.Context, req *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error) {
+	return c.listSiloOSServices.CallUnary(ctx, req)
+}
+
+// SetSiloOSService calls silo.v1.UI.SetSiloOSService.
+func (c *uIClient) SetSiloOSService(ctx context.Context, req *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error) {
+	return c.setSiloOSService.CallUnary(ctx, req)
+}
+
 // ListConnectors calls silo.v1.UI.ListConnectors.
 func (c *uIClient) ListConnectors(ctx context.Context, req *connect.Request[v1.ListConnectorsRequest]) (*connect.Response[v1.ListConnectorsResponse], error) {
 	return c.listConnectors.CallUnary(ctx, req)
@@ -4344,6 +4376,10 @@ type UIHandler interface {
 	ListSiloOSUpdateChannels(context.Context, *connect.Request[v1.ListUpdateChannelsRequest]) (*connect.Response[v1.UpdateChannels], error)
 	SiloOSPower(context.Context, *connect.Request[v1.PowerRequest]) (*connect.Response[v1.PowerResponse], error)
 	ReadSiloOSLogs(context.Context, *connect.Request[v1.ReadLogsRequest]) (*connect.Response[v1.ReadLogsResponse], error)
+	// The optional services (siloos.proto), each marked in_use when Silo is
+	// set to use it.
+	ListSiloOSServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error)
+	SetSiloOSService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error)
 	ListConnectors(context.Context, *connect.Request[v1.ListConnectorsRequest]) (*connect.Response[v1.ListConnectorsResponse], error)
 	CreateConnector(context.Context, *connect.Request[v1.CreateConnectorRequest]) (*connect.Response[v1.Connector], error)
 	UpdateConnector(context.Context, *connect.Request[v1.UpdateConnectorRequest]) (*connect.Response[v1.Connector], error)
@@ -5651,6 +5687,18 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 		connect.WithSchema(uIMethods.ByName("ReadSiloOSLogs")),
 		connect.WithHandlerOptions(opts...),
 	)
+	uIListSiloOSServicesHandler := connect.NewUnaryHandler(
+		UIListSiloOSServicesProcedure,
+		svc.ListSiloOSServices,
+		connect.WithSchema(uIMethods.ByName("ListSiloOSServices")),
+		connect.WithHandlerOptions(opts...),
+	)
+	uISetSiloOSServiceHandler := connect.NewUnaryHandler(
+		UISetSiloOSServiceProcedure,
+		svc.SetSiloOSService,
+		connect.WithSchema(uIMethods.ByName("SetSiloOSService")),
+		connect.WithHandlerOptions(opts...),
+	)
 	uIListConnectorsHandler := connect.NewUnaryHandler(
 		UIListConnectorsProcedure,
 		svc.ListConnectors,
@@ -6359,6 +6407,10 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 			uISiloOSPowerHandler.ServeHTTP(w, r)
 		case UIReadSiloOSLogsProcedure:
 			uIReadSiloOSLogsHandler.ServeHTTP(w, r)
+		case UIListSiloOSServicesProcedure:
+			uIListSiloOSServicesHandler.ServeHTTP(w, r)
+		case UISetSiloOSServiceProcedure:
+			uISetSiloOSServiceHandler.ServeHTTP(w, r)
 		case UIListConnectorsProcedure:
 			uIListConnectorsHandler.ServeHTTP(w, r)
 		case UICreateConnectorProcedure:
@@ -7288,6 +7340,14 @@ func (UnimplementedUIHandler) SiloOSPower(context.Context, *connect.Request[v1.P
 
 func (UnimplementedUIHandler) ReadSiloOSLogs(context.Context, *connect.Request[v1.ReadLogsRequest]) (*connect.Response[v1.ReadLogsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.ReadSiloOSLogs is not implemented"))
+}
+
+func (UnimplementedUIHandler) ListSiloOSServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.ListSiloOSServices is not implemented"))
+}
+
+func (UnimplementedUIHandler) SetSiloOSService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.SetSiloOSService is not implemented"))
 }
 
 func (UnimplementedUIHandler) ListConnectors(context.Context, *connect.Request[v1.ListConnectorsRequest]) (*connect.Response[v1.ListConnectorsResponse], error) {

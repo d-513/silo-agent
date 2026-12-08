@@ -37,6 +37,7 @@ Every key, its default, and the page that explains it. A key's environment varia
 | `providers.anthropic.max_tokens` | `8192` | Anthropic's cap on a reply |
 | `providers.openrouter.ignore` | `DeepInfra` | Upstreams OpenRouter must not use; `none` for any |
 | `providers.local.realtime` | empty | `openai` or `speaches` for live transcription |
+| `providers.siloembed.base_url` | none (SiloOS: its own embedder, as a machine default) | The Silo Embedder's address |
 | `providers.claude.binary` | the installed copy, else `PATH` | A Claude Code program of your own |
 | `providers.claude.dir` | `<data_dir>/claude` | Claude Code's sign-in and sessions |
 | `providers.claude.oauth_token` | none | A long-lived Claude token |

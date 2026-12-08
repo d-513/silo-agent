@@ -348,6 +348,10 @@ service UI {
   rpc ListSiloOSUpdateChannels(ListUpdateChannelsRequest) returns (UpdateChannels);
   rpc SiloOSPower(PowerRequest) returns (PowerResponse);
   rpc ReadSiloOSLogs(ReadLogsRequest) returns (ReadLogsResponse);
+  // The optional services (siloos.proto), each marked in_use when Silo is
+  // set to use it.
+  rpc ListSiloOSServices(ListServicesRequest) returns (Services);
+  rpc SetSiloOSService(SetServiceRequest) returns (Services);
 
   rpc ListConnectors(ListConnectorsRequest) returns (ListConnectorsResponse);
   rpc CreateConnector(CreateConnectorRequest) returns (Connector);
@@ -2945,6 +2949,9 @@ enum ConfigSource {
   CONFIG_SOURCE_DEFAULT = 1;
   CONFIG_SOURCE_YAML = 2;
   CONFIG_SOURCE_ENV = 3;
+  // A default this machine gives in a SILO_DEFAULT_* variable (env_name):
+  // it can be changed here, unlike CONFIG_SOURCE_ENV.
+  CONFIG_SOURCE_MACHINE = 4;
 }
 
 message ConfigField {

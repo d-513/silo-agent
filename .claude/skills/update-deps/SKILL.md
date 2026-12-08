@@ -1,6 +1,6 @@
 ---
 name: update-deps
-description: Update every dependency of the Silo repo, all of them, in one pass - Go modules and toolchain, the web's pnpm packages, every container base image and pinned download (bot, cp, drive, egress, mcp-stdio, caddy and its DNS modules, SiloOS), the dev compose images, GitHub Actions, buf plugins, the iOS Swift packages, and the versions baked into Go code (Chrome fingerprint, YouTube client, vendor API versions, default models). Use when asked to update, bump, upgrade or refresh dependencies, check for outdated packages, move pins, or do a dependency sweep, even if the request names only one ecosystem.
+description: Update every dependency of the Silo repo, all of them, in one pass - Go modules and toolchain, the web's pnpm packages, every container base image and pinned download (bot, cp, drive, egress, mcp-stdio, caddy and its DNS modules, the embedder, SiloOS), the dev compose images, GitHub Actions, buf plugins, the iOS Swift packages, and the versions baked into Go code (Chrome fingerprint, YouTube client, vendor API versions, default models). Use when asked to update, bump, upgrade or refresh dependencies, check for outdated packages, move pins, or do a dependency sweep, even if the request names only one ecosystem.
 ---
 
 # Updating dependencies
@@ -110,6 +110,7 @@ Every `FROM` is `tag@sha256:digest`; move tag and digest together.
 | `images/egress/Containerfile` | `debian:trixie-slim@…` |
 | `images/mcp-stdio/Containerfile` | `node:<lts>-trixie-slim@…` (and its `base.name` label), `ghcr.io/astral-sh/uv:<v>@…` (the same pin as the bot image's) |
 | `images/caddy/Containerfile` | `caddy:<ver>-builder@…`, `caddy:<ver>@…` |
+| `images/embed/Containerfile` | `ghcr.io/ggml-org/llama.cpp:server-b<N>@…` (the index digest: amd64 and arm64) with `LLAMA_TAG` and `LLAMA_SRC_SHA256` (the same release's source, for the converter: move all three together, and the `base.name` label), `python:<ver>-slim-bookworm@…` (the converter's stage), and the model: `MODEL_REV` with `MODEL_SHA256`/`TOKENIZER_SHA256` (`curl -s 'https://huggingface.co/api/models/ibm-granite/granite-embedding-97m-multilingual-r2?blobs=true'`). A new model revision or another model changes every stored vector's meaning: say so, do not move it silently. After any of them: `make embed-image` and `TestSiloEmbedderLive` (docs/TESTING.md) |
 | `images/os/Containerfile` | `quay.io/fedora/fedora-bootc:<N>`: **tag only on purpose** (quay.io deletes old digests). Check whether a newer stable Fedora is out (`curl -fsS https://fedoraproject.org/releases.json`; the quay tags run ahead to rawhide); moving it is a deliberate change, say so, do not do it silently |
 
 Also re-check whether Node's Active LTS line moved (an even major turns LTS
@@ -336,7 +337,7 @@ Run what the touched sections need, one step at a time:
 | --- | --- |
 | §1 Go | `make tidy`, `make vet`, `make build-cp`, `make build-worker build-bridge build-drive build-egress`, `make test` (needs `make db-up`; container tier needs `make images`) |
 | §2 web | `cd web && npx tsc --noEmit`, `make test-web`, `make web-build`; ask the user to run `make e2e` |
-| §3/§4 images | `make bot-image`, `make stdio-image`, `make drive-image`, `make egress-image`, `make caddy-image`, `make cp-image` (each alone), then `make test-containers` (only with the user's stack stopped: the tests replace the engine's one `silo-egress` gateway, which the running control plane takes back, so every box reads "worker never connected"; otherwise ask the user to run it); `make os-image` when §3's Fedora or silodb moved |
+| §3/§4 images | `make bot-image`, `make stdio-image`, `make drive-image`, `make egress-image`, `make caddy-image`, `make embed-image`, `make cp-image` (each alone), then `make test-containers` (only with the user's stack stopped: the tests replace the engine's one `silo-egress` gateway, which the running control plane takes back, so every box reads "worker never connected"; otherwise ask the user to run it); `make os-image` when §3's Fedora or silodb moved |
 | §5 CI | push nothing; check workflow syntax by reading the diff, the run happens on the user's push |
 | §8 proto | `make proto`, Swift stubs, rebuild CP + worker + drive + egress, `make test-fast` |
 | §9 iOS | `swift test` in `ios/SiloClient`, `xcodebuild` build of scheme `MyApp` |

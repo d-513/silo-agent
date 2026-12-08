@@ -1689,7 +1689,7 @@ func (x *PowerResponse) GetAt() string {
 
 type ReadLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// silo, silodb, silocaddy, siloosd, updates or system.
+	// silo, silodb, silocaddy, siloembed, siloosd, updates or system.
 	Source string `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
 	// At most this many of the newest lines (default 200, at most 2000).
 	Lines         int32 `protobuf:"varint,2,opt,name=lines,proto3" json:"lines,omitempty"`
@@ -1854,6 +1854,221 @@ func (x *LogLine) GetMessage() string {
 	return ""
 }
 
+type ListServicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListServicesRequest) Reset() {
+	*x = ListServicesRequest{}
+	mi := &file_silo_v1_siloos_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListServicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListServicesRequest) ProtoMessage() {}
+
+func (x *ListServicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_siloos_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListServicesRequest.ProtoReflect.Descriptor instead.
+func (*ListServicesRequest) Descriptor() ([]byte, []int) {
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{29}
+}
+
+type Services struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Services      []*OptionalService     `protobuf:"bytes,1,rep,name=services,proto3" json:"services,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Services) Reset() {
+	*x = Services{}
+	mi := &file_silo_v1_siloos_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Services) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Services) ProtoMessage() {}
+
+func (x *Services) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_siloos_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Services.ProtoReflect.Descriptor instead.
+func (*Services) Descriptor() ([]byte, []int) {
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *Services) GetServices() []*OptionalService {
+	if x != nil {
+		return x.Services
+	}
+	return nil
+}
+
+type OptionalService struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// siloosd's name for it: embedder.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// On: it starts with the machine. Off: stopped and kept from starting.
+	Enabled bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// running, starting, stopped or failed.
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// Its ReadLogs source.
+	LogSource string `protobuf:"bytes,4,opt,name=log_source,json=logSource,proto3" json:"log_source,omitempty"`
+	// Filled by the control plane, never siloosd: Silo is set to use it now
+	// (the embedder: the embedding model is the Silo Embedder's), so switching
+	// it off takes something away.
+	InUse         bool `protobuf:"varint,5,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OptionalService) Reset() {
+	*x = OptionalService{}
+	mi := &file_silo_v1_siloos_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OptionalService) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OptionalService) ProtoMessage() {}
+
+func (x *OptionalService) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_siloos_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OptionalService.ProtoReflect.Descriptor instead.
+func (*OptionalService) Descriptor() ([]byte, []int) {
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *OptionalService) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *OptionalService) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *OptionalService) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *OptionalService) GetLogSource() string {
+	if x != nil {
+		return x.LogSource
+	}
+	return ""
+}
+
+func (x *OptionalService) GetInUse() bool {
+	if x != nil {
+		return x.InUse
+	}
+	return false
+}
+
+type SetServiceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetServiceRequest) Reset() {
+	*x = SetServiceRequest{}
+	mi := &file_silo_v1_siloos_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetServiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetServiceRequest) ProtoMessage() {}
+
+func (x *SetServiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_silo_v1_siloos_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetServiceRequest.ProtoReflect.Descriptor instead.
+func (*SetServiceRequest) Descriptor() ([]byte, []int) {
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SetServiceRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SetServiceRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
 type GetSiloOSRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1862,7 +2077,7 @@ type GetSiloOSRequest struct {
 
 func (x *GetSiloOSRequest) Reset() {
 	*x = GetSiloOSRequest{}
-	mi := &file_silo_v1_siloos_proto_msgTypes[29]
+	mi := &file_silo_v1_siloos_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1874,7 +2089,7 @@ func (x *GetSiloOSRequest) String() string {
 func (*GetSiloOSRequest) ProtoMessage() {}
 
 func (x *GetSiloOSRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_siloos_proto_msgTypes[29]
+	mi := &file_silo_v1_siloos_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1887,7 +2102,7 @@ func (x *GetSiloOSRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSiloOSRequest.ProtoReflect.Descriptor instead.
 func (*GetSiloOSRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{29}
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{33}
 }
 
 type SiloOSStatus struct {
@@ -1905,7 +2120,7 @@ type SiloOSStatus struct {
 
 func (x *SiloOSStatus) Reset() {
 	*x = SiloOSStatus{}
-	mi := &file_silo_v1_siloos_proto_msgTypes[30]
+	mi := &file_silo_v1_siloos_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1917,7 +2132,7 @@ func (x *SiloOSStatus) String() string {
 func (*SiloOSStatus) ProtoMessage() {}
 
 func (x *SiloOSStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_siloos_proto_msgTypes[30]
+	mi := &file_silo_v1_siloos_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1930,7 +2145,7 @@ func (x *SiloOSStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SiloOSStatus.ProtoReflect.Descriptor instead.
 func (*SiloOSStatus) Descriptor() ([]byte, []int) {
-	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{30}
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SiloOSStatus) GetAvailable() bool {
@@ -2000,7 +2215,7 @@ type ProxyStatus struct {
 
 func (x *ProxyStatus) Reset() {
 	*x = ProxyStatus{}
-	mi := &file_silo_v1_siloos_proto_msgTypes[31]
+	mi := &file_silo_v1_siloos_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2012,7 +2227,7 @@ func (x *ProxyStatus) String() string {
 func (*ProxyStatus) ProtoMessage() {}
 
 func (x *ProxyStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_siloos_proto_msgTypes[31]
+	mi := &file_silo_v1_siloos_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2025,7 +2240,7 @@ func (x *ProxyStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProxyStatus.ProtoReflect.Descriptor instead.
 func (*ProxyStatus) Descriptor() ([]byte, []int) {
-	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{31}
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ProxyStatus) GetConfigured() bool {
@@ -2120,7 +2335,7 @@ type RetireFirstPasswordRequest struct {
 
 func (x *RetireFirstPasswordRequest) Reset() {
 	*x = RetireFirstPasswordRequest{}
-	mi := &file_silo_v1_siloos_proto_msgTypes[32]
+	mi := &file_silo_v1_siloos_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +2347,7 @@ func (x *RetireFirstPasswordRequest) String() string {
 func (*RetireFirstPasswordRequest) ProtoMessage() {}
 
 func (x *RetireFirstPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_siloos_proto_msgTypes[32]
+	mi := &file_silo_v1_siloos_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +2360,7 @@ func (x *RetireFirstPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetireFirstPasswordRequest.ProtoReflect.Descriptor instead.
 func (*RetireFirstPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{32}
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{36}
 }
 
 type RetireFirstPasswordResponse struct {
@@ -2156,7 +2371,7 @@ type RetireFirstPasswordResponse struct {
 
 func (x *RetireFirstPasswordResponse) Reset() {
 	*x = RetireFirstPasswordResponse{}
-	mi := &file_silo_v1_siloos_proto_msgTypes[33]
+	mi := &file_silo_v1_siloos_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2168,7 +2383,7 @@ func (x *RetireFirstPasswordResponse) String() string {
 func (*RetireFirstPasswordResponse) ProtoMessage() {}
 
 func (x *RetireFirstPasswordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_silo_v1_siloos_proto_msgTypes[33]
+	mi := &file_silo_v1_siloos_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2181,7 +2396,7 @@ func (x *RetireFirstPasswordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetireFirstPasswordResponse.ProtoReflect.Descriptor instead.
 func (*RetireFirstPasswordResponse) Descriptor() ([]byte, []int) {
-	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{33}
+	return file_silo_v1_siloos_proto_rawDescGZIP(), []int{37}
 }
 
 var File_silo_v1_siloos_proto protoreflect.FileDescriptor
@@ -2324,7 +2539,20 @@ const file_silo_v1_siloos_proto_rawDesc = "" +
 	"\x04time\x18\x01 \x01(\tR\x04time\x12\x12\n" +
 	"\x04unit\x18\x02 \x01(\tR\x04unit\x12\x1a\n" +
 	"\bpriority\x18\x03 \x01(\x05R\bpriority\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"\x12\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"\x15\n" +
+	"\x13ListServicesRequest\"@\n" +
+	"\bServices\x124\n" +
+	"\bservices\x18\x01 \x03(\v2\x18.silo.v1.OptionalServiceR\bservices\"\x87\x01\n" +
+	"\x0fOptionalService\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x1d\n" +
+	"\n" +
+	"log_source\x18\x04 \x01(\tR\tlogSource\x12\x15\n" +
+	"\x06in_use\x18\x05 \x01(\bR\x05inUse\"=\n" +
+	"\x11SetServiceRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x12\n" +
 	"\x10GetSiloOSRequest\"\x9b\x01\n" +
 	"\fSiloOSStatus\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12\x14\n" +
@@ -2348,7 +2576,7 @@ const file_silo_v1_siloos_proto_rawDesc = "" +
 	"\aroot_ca\x18\v \x01(\tR\x06rootCa\x12\x12\n" +
 	"\x04cert\x18\f \x01(\tR\x04cert\"\x1c\n" +
 	"\x1aRetireFirstPasswordRequest\"\x1d\n" +
-	"\x1bRetireFirstPasswordResponse2\xfe\a\n" +
+	"\x1bRetireFirstPasswordResponse2\xfc\b\n" +
 	"\aSiloOSD\x12;\n" +
 	"\tGetSystem\x12\x19.silo.v1.GetSystemRequest\x1a\x13.silo.v1.SystemInfo\x12?\n" +
 	"\vSetHostname\x12\x1b.silo.v1.SetHostnameRequest\x1a\x13.silo.v1.SystemInfo\x127\n" +
@@ -2366,7 +2594,10 @@ const file_silo_v1_siloos_proto_rawDesc = "" +
 	"\x12ListUpdateChannels\x12\".silo.v1.ListUpdateChannelsRequest\x1a\x17.silo.v1.UpdateChannels\x126\n" +
 	"\x05Power\x12\x15.silo.v1.PowerRequest\x1a\x16.silo.v1.PowerResponse\x12?\n" +
 	"\bReadLogs\x12\x18.silo.v1.ReadLogsRequest\x1a\x19.silo.v1.ReadLogsResponse\x12`\n" +
-	"\x13RetireFirstPassword\x12#.silo.v1.RetireFirstPasswordRequest\x1a$.silo.v1.RetireFirstPasswordResponseB\x1fZ\x1dsilo.agent/gen/silo/v1;silov1b\x06proto3"
+	"\x13RetireFirstPassword\x12#.silo.v1.RetireFirstPasswordRequest\x1a$.silo.v1.RetireFirstPasswordResponse\x12?\n" +
+	"\fListServices\x12\x1c.silo.v1.ListServicesRequest\x1a\x11.silo.v1.Services\x12;\n" +
+	"\n" +
+	"SetService\x12\x1a.silo.v1.SetServiceRequest\x1a\x11.silo.v1.ServicesB\x1fZ\x1dsilo.agent/gen/silo/v1;silov1b\x06proto3"
 
 var (
 	file_silo_v1_siloos_proto_rawDescOnce sync.Once
@@ -2380,7 +2611,7 @@ func file_silo_v1_siloos_proto_rawDescGZIP() []byte {
 	return file_silo_v1_siloos_proto_rawDescData
 }
 
-var file_silo_v1_siloos_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_silo_v1_siloos_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_silo_v1_siloos_proto_goTypes = []any{
 	(*GetSystemRequest)(nil),            // 0: silo.v1.GetSystemRequest
 	(*SystemInfo)(nil),                  // 1: silo.v1.SystemInfo
@@ -2411,11 +2642,15 @@ var file_silo_v1_siloos_proto_goTypes = []any{
 	(*ReadLogsRequest)(nil),             // 26: silo.v1.ReadLogsRequest
 	(*ReadLogsResponse)(nil),            // 27: silo.v1.ReadLogsResponse
 	(*LogLine)(nil),                     // 28: silo.v1.LogLine
-	(*GetSiloOSRequest)(nil),            // 29: silo.v1.GetSiloOSRequest
-	(*SiloOSStatus)(nil),                // 30: silo.v1.SiloOSStatus
-	(*ProxyStatus)(nil),                 // 31: silo.v1.ProxyStatus
-	(*RetireFirstPasswordRequest)(nil),  // 32: silo.v1.RetireFirstPasswordRequest
-	(*RetireFirstPasswordResponse)(nil), // 33: silo.v1.RetireFirstPasswordResponse
+	(*ListServicesRequest)(nil),         // 29: silo.v1.ListServicesRequest
+	(*Services)(nil),                    // 30: silo.v1.Services
+	(*OptionalService)(nil),             // 31: silo.v1.OptionalService
+	(*SetServiceRequest)(nil),           // 32: silo.v1.SetServiceRequest
+	(*GetSiloOSRequest)(nil),            // 33: silo.v1.GetSiloOSRequest
+	(*SiloOSStatus)(nil),                // 34: silo.v1.SiloOSStatus
+	(*ProxyStatus)(nil),                 // 35: silo.v1.ProxyStatus
+	(*RetireFirstPasswordRequest)(nil),  // 36: silo.v1.RetireFirstPasswordRequest
+	(*RetireFirstPasswordResponse)(nil), // 37: silo.v1.RetireFirstPasswordResponse
 }
 var file_silo_v1_siloos_proto_depIdxs = []int32{
 	2,  // 0: silo.v1.SystemInfo.disks:type_name -> silo.v1.SystemDisk
@@ -2431,43 +2666,48 @@ var file_silo_v1_siloos_proto_depIdxs = []int32{
 	22, // 10: silo.v1.UpdateChannels.channels:type_name -> silo.v1.UpdateChannel
 	17, // 11: silo.v1.SetUpdatePolicyRequest.policy:type_name -> silo.v1.UpdatePolicy
 	28, // 12: silo.v1.ReadLogsResponse.lines:type_name -> silo.v1.LogLine
-	1,  // 13: silo.v1.SiloOSStatus.system:type_name -> silo.v1.SystemInfo
-	31, // 14: silo.v1.SiloOSStatus.proxy:type_name -> silo.v1.ProxyStatus
-	0,  // 15: silo.v1.SiloOSD.GetSystem:input_type -> silo.v1.GetSystemRequest
-	3,  // 16: silo.v1.SiloOSD.SetHostname:input_type -> silo.v1.SetHostnameRequest
-	4,  // 17: silo.v1.SiloOSD.SetTime:input_type -> silo.v1.SetTimeRequest
-	5,  // 18: silo.v1.SiloOSD.GetNetwork:input_type -> silo.v1.GetNetworkRequest
-	10, // 19: silo.v1.SiloOSD.ApplyConnection:input_type -> silo.v1.ApplyConnectionRequest
-	11, // 20: silo.v1.SiloOSD.ConfirmNetwork:input_type -> silo.v1.ConfirmNetworkRequest
-	12, // 21: silo.v1.SiloOSD.RollBackNetwork:input_type -> silo.v1.RollBackNetworkRequest
-	13, // 22: silo.v1.SiloOSD.GetUpdates:input_type -> silo.v1.GetUpdatesRequest
-	18, // 23: silo.v1.SiloOSD.RunUpdate:input_type -> silo.v1.RunUpdateRequest
-	23, // 24: silo.v1.SiloOSD.SetUpdatePolicy:input_type -> silo.v1.SetUpdatePolicyRequest
-	19, // 25: silo.v1.SiloOSD.SetUpdateChannel:input_type -> silo.v1.SetUpdateChannelRequest
-	20, // 26: silo.v1.SiloOSD.ListUpdateChannels:input_type -> silo.v1.ListUpdateChannelsRequest
-	24, // 27: silo.v1.SiloOSD.Power:input_type -> silo.v1.PowerRequest
-	26, // 28: silo.v1.SiloOSD.ReadLogs:input_type -> silo.v1.ReadLogsRequest
-	32, // 29: silo.v1.SiloOSD.RetireFirstPassword:input_type -> silo.v1.RetireFirstPasswordRequest
-	1,  // 30: silo.v1.SiloOSD.GetSystem:output_type -> silo.v1.SystemInfo
-	1,  // 31: silo.v1.SiloOSD.SetHostname:output_type -> silo.v1.SystemInfo
-	1,  // 32: silo.v1.SiloOSD.SetTime:output_type -> silo.v1.SystemInfo
-	6,  // 33: silo.v1.SiloOSD.GetNetwork:output_type -> silo.v1.Network
-	6,  // 34: silo.v1.SiloOSD.ApplyConnection:output_type -> silo.v1.Network
-	6,  // 35: silo.v1.SiloOSD.ConfirmNetwork:output_type -> silo.v1.Network
-	6,  // 36: silo.v1.SiloOSD.RollBackNetwork:output_type -> silo.v1.Network
-	14, // 37: silo.v1.SiloOSD.GetUpdates:output_type -> silo.v1.Updates
-	14, // 38: silo.v1.SiloOSD.RunUpdate:output_type -> silo.v1.Updates
-	14, // 39: silo.v1.SiloOSD.SetUpdatePolicy:output_type -> silo.v1.Updates
-	14, // 40: silo.v1.SiloOSD.SetUpdateChannel:output_type -> silo.v1.Updates
-	21, // 41: silo.v1.SiloOSD.ListUpdateChannels:output_type -> silo.v1.UpdateChannels
-	25, // 42: silo.v1.SiloOSD.Power:output_type -> silo.v1.PowerResponse
-	27, // 43: silo.v1.SiloOSD.ReadLogs:output_type -> silo.v1.ReadLogsResponse
-	33, // 44: silo.v1.SiloOSD.RetireFirstPassword:output_type -> silo.v1.RetireFirstPasswordResponse
-	30, // [30:45] is the sub-list for method output_type
-	15, // [15:30] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	31, // 13: silo.v1.Services.services:type_name -> silo.v1.OptionalService
+	1,  // 14: silo.v1.SiloOSStatus.system:type_name -> silo.v1.SystemInfo
+	35, // 15: silo.v1.SiloOSStatus.proxy:type_name -> silo.v1.ProxyStatus
+	0,  // 16: silo.v1.SiloOSD.GetSystem:input_type -> silo.v1.GetSystemRequest
+	3,  // 17: silo.v1.SiloOSD.SetHostname:input_type -> silo.v1.SetHostnameRequest
+	4,  // 18: silo.v1.SiloOSD.SetTime:input_type -> silo.v1.SetTimeRequest
+	5,  // 19: silo.v1.SiloOSD.GetNetwork:input_type -> silo.v1.GetNetworkRequest
+	10, // 20: silo.v1.SiloOSD.ApplyConnection:input_type -> silo.v1.ApplyConnectionRequest
+	11, // 21: silo.v1.SiloOSD.ConfirmNetwork:input_type -> silo.v1.ConfirmNetworkRequest
+	12, // 22: silo.v1.SiloOSD.RollBackNetwork:input_type -> silo.v1.RollBackNetworkRequest
+	13, // 23: silo.v1.SiloOSD.GetUpdates:input_type -> silo.v1.GetUpdatesRequest
+	18, // 24: silo.v1.SiloOSD.RunUpdate:input_type -> silo.v1.RunUpdateRequest
+	23, // 25: silo.v1.SiloOSD.SetUpdatePolicy:input_type -> silo.v1.SetUpdatePolicyRequest
+	19, // 26: silo.v1.SiloOSD.SetUpdateChannel:input_type -> silo.v1.SetUpdateChannelRequest
+	20, // 27: silo.v1.SiloOSD.ListUpdateChannels:input_type -> silo.v1.ListUpdateChannelsRequest
+	24, // 28: silo.v1.SiloOSD.Power:input_type -> silo.v1.PowerRequest
+	26, // 29: silo.v1.SiloOSD.ReadLogs:input_type -> silo.v1.ReadLogsRequest
+	36, // 30: silo.v1.SiloOSD.RetireFirstPassword:input_type -> silo.v1.RetireFirstPasswordRequest
+	29, // 31: silo.v1.SiloOSD.ListServices:input_type -> silo.v1.ListServicesRequest
+	32, // 32: silo.v1.SiloOSD.SetService:input_type -> silo.v1.SetServiceRequest
+	1,  // 33: silo.v1.SiloOSD.GetSystem:output_type -> silo.v1.SystemInfo
+	1,  // 34: silo.v1.SiloOSD.SetHostname:output_type -> silo.v1.SystemInfo
+	1,  // 35: silo.v1.SiloOSD.SetTime:output_type -> silo.v1.SystemInfo
+	6,  // 36: silo.v1.SiloOSD.GetNetwork:output_type -> silo.v1.Network
+	6,  // 37: silo.v1.SiloOSD.ApplyConnection:output_type -> silo.v1.Network
+	6,  // 38: silo.v1.SiloOSD.ConfirmNetwork:output_type -> silo.v1.Network
+	6,  // 39: silo.v1.SiloOSD.RollBackNetwork:output_type -> silo.v1.Network
+	14, // 40: silo.v1.SiloOSD.GetUpdates:output_type -> silo.v1.Updates
+	14, // 41: silo.v1.SiloOSD.RunUpdate:output_type -> silo.v1.Updates
+	14, // 42: silo.v1.SiloOSD.SetUpdatePolicy:output_type -> silo.v1.Updates
+	14, // 43: silo.v1.SiloOSD.SetUpdateChannel:output_type -> silo.v1.Updates
+	21, // 44: silo.v1.SiloOSD.ListUpdateChannels:output_type -> silo.v1.UpdateChannels
+	25, // 45: silo.v1.SiloOSD.Power:output_type -> silo.v1.PowerResponse
+	27, // 46: silo.v1.SiloOSD.ReadLogs:output_type -> silo.v1.ReadLogsResponse
+	37, // 47: silo.v1.SiloOSD.RetireFirstPassword:output_type -> silo.v1.RetireFirstPasswordResponse
+	30, // 48: silo.v1.SiloOSD.ListServices:output_type -> silo.v1.Services
+	30, // 49: silo.v1.SiloOSD.SetService:output_type -> silo.v1.Services
+	33, // [33:50] is the sub-list for method output_type
+	16, // [16:33] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_silo_v1_siloos_proto_init() }
@@ -2482,7 +2722,7 @@ func file_silo_v1_siloos_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_silo_v1_siloos_proto_rawDesc), len(file_silo_v1_siloos_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   34,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

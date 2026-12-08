@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/pgvector/pgvector-go"
+
 	"silo.agent/internal/llm"
 )
 
@@ -44,4 +46,10 @@ func bagOfWords(s string) []float32 {
 		v[i] *= inv
 	}
 	return v
+}
+
+// Embedding is the vector the dummy gives a text, for a test that writes one
+// by hand.
+func Embedding(s string) pgvector.Vector {
+	return pgvector.NewVector(bagOfWords(s))
 }

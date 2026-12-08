@@ -1,0 +1,39 @@
+# The Silo Embedder (images/embed/): a small multilingual embedding model on
+# llama.cpp, on the CPU, so memories and Knowledge search work on a new
+# machine with no outside service and no key. The model is in the image.
+#
+# On silofront only, where the control plane reaches it as siloembed:8080;
+# nothing is published, and the server is started offline. The control plane
+# is told about it as a default of this machine (SILO_DEFAULT_* in
+# silo.container), so Admin → Settings → Models still picks another model.
+#
+# It is not required by the control plane: with it stopped, embeddings fail
+# and their sweeps wait, like any provider that is down. A machine that
+# embeds elsewhere can keep it off for good (images/os/README.md § Embedder).
+[Unit]
+Description=Silo Embedder (llama.cpp)
+
+[Container]
+ContainerName=siloembed
+# Set at build time (images/os/Containerfile, EMBED_IMAGE).
+Image=@EMBED_IMAGE@
+Network=silofront.network
+# It reads its model and answers on a port: nothing to write, nothing to gain.
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+HealthCmd=curl -fsS http://127.0.0.1:8080/health
+HealthInterval=30s
+HealthStartPeriod=30s
+Pull=missing
+
+[Service]
+Restart=always
+# The first start pulls the image.
+TimeoutStartSec=900
+# Indexing a folder can keep every core busy for minutes: the console and
+# the Bots go first.
+Nice=10
+
+[Install]
+WantedBy=default.target

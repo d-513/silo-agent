@@ -238,6 +238,8 @@ var RPCs = map[string]RPCNeed{
 	"ListSiloOSUpdateChannels": InstanceAdmin,
 	"SiloOSPower":              InstanceAdmin,
 	"ReadSiloOSLogs":           InstanceAdmin,
+	"ListSiloOSServices":       InstanceAdmin,
+	"SetSiloOSService":         InstanceAdmin,
 	"RotateEgressCA":           InstanceAdmin,
 	"ListLLMLogs":              InstanceAdmin,
 	"ListConnectors":           SignedIn,

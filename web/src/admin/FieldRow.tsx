@@ -17,8 +17,9 @@ const caddyModes = [
 ] as const;
 
 // SourceChips says what a reader has to know about where a setting comes
-// from, and nothing else: that it only applies after a restart, and that the
-// environment sets it, so it cannot be changed here.
+// from, and nothing else: that it only applies after a restart, that the
+// environment sets it, so it cannot be changed here, or that its value is the
+// machine's own default (SiloOS's embedder), which can.
 export function SourceChips({ field }: { field: ConfigField }) {
   return (
     <>
@@ -33,6 +34,11 @@ export function SourceChips({ field }: { field: ConfigField }) {
             <TriangleAlert size={12} />
             {field.envName}
           </span>
+        </Tip>
+      ) : null}
+      {field.source === ConfigSource.MACHINE ? (
+        <Tip content={t("The default on this machine ({{name}}). Change it here to use something else.", { name: field.envName })}>
+          <span className="rounded-xs bg-well px-1.5 py-0.5 text-micro leading-4 font-normal text-ink-3">{t("machine default")}</span>
         </Tip>
       ) : null}
     </>

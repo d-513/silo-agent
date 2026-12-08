@@ -1,0 +1,102 @@
+# syntax=docker/dockerfile:1
+#
+# silo-embed: the Silo Embedder, a small multilingual embedding model served
+# on the CPU by llama.cpp's server (OpenAI-compatible /v1/embeddings), so
+# memories and Knowledge search need no outside service. SiloOS runs it and
+# names it as the machine's default embedding model (SILO_DEFAULT_*); the
+# control plane reaches it as provider `siloembed`. The model is in the image:
+# it starts offline and an OS version is a matched set.
+#
+# What is in it, and under what terms (/licenses in the image):
+#   llama.cpp        MIT. Its own image, unmodified.
+#   the model        IBM's granite-embedding-97m-multilingual-r2, Apache-2.0.
+#                    Converted here from IBM's published weights to GGUF at
+#                    8-bit (Q8_0) with llama.cpp's own converter: a modified
+#                    form, which /licenses/NOTICE says.
+#
+# Everything is pinned (the server by digest, the source by checksum, the
+# weights by revision and checksum): move them on purpose and together, the
+# converter with the server, then check a real embedding
+# (TestSiloEmbedderLive, docs/TESTING.md).
+ARG LLAMA_TAG=b13043
+
+FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS convert
+ARG LLAMA_TAG
+ARG LLAMA_SRC_SHA256=1a8140ca21d6e6288c2bc3f097870b8cc6ca08ff648b5a85bf7109137f40cb2e
+# The model's repository at one commit; the two large files are checked.
+ARG MODEL_REPO=ibm-granite/granite-embedding-97m-multilingual-r2
+ARG MODEL_REV=d0638e6c9b1f30388df3fd3187951b547c422883
+ARG MODEL_SHA256=f3ea88b230492811046145513710e76b4cc8c2ad49e8708da0e7247e548903be
+ARG TOKENIZER_SHA256=4f2842d568e2724370aec203652a42ac783c7937f8347a1a2cc7506d71f1582f
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN curl -fsSL -o /tmp/llama.tgz "https://github.com/ggml-org/llama.cpp/archive/refs/tags/${LLAMA_TAG}.tar.gz" \
+    && echo "${LLAMA_SRC_SHA256}  /tmp/llama.tgz" | sha256sum -c - \
+    && tar -xzf /tmp/llama.tgz --strip-components=1 \
+       --wildcards '*/convert_hf_to_gguf.py' '*/gguf-py' '*/requirements' '*/LICENSE' '*/conversion' \
+    && rm /tmp/llama.tgz
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements/requirements-convert_hf_to_gguf.txt
+RUN set -eu; base="https://huggingface.co/${MODEL_REPO}/resolve/${MODEL_REV}"; mkdir -p /model/1_Pooling; \
+    for f in config.json model.safetensors tokenizer.json tokenizer_config.json special_tokens_map.json \
+             modules.json 1_Pooling/config.json config_sentence_transformers.json sentence_bert_config.json LICENSE; do \
+      curl -fsSL -o "/model/$f" "$base/$f"; \
+    done; \
+    echo "${MODEL_SHA256}  /model/model.safetensors" | sha256sum -c -; \
+    echo "${TOKENIZER_SHA256}  /model/tokenizer.json" | sha256sum -c -
+RUN mkdir -p /out/licenses \
+    && python convert_hf_to_gguf.py /model --outtype q8_0 --outfile /out/granite-embedding-97m-multilingual-r2-q8_0.gguf \
+    && cp /model/LICENSE /out/licenses/granite-embedding.LICENSE \
+    && cp LICENSE /out/licenses/llama.cpp.LICENSE \
+    && printf '%s\n' \
+       "silo-embed" \
+       "" \
+       "This image contains:" \
+       "" \
+       "1. llama.cpp (https://github.com/ggml-org/llama.cpp), release ${LLAMA_TAG}," \
+       "   Copyright (c) 2023-2026 The ggml authors, under the MIT License" \
+       "   (llama.cpp.LICENSE). Unmodified." \
+       "" \
+       "2. granite-embedding-97m-multilingual-r2, Copyright IBM, under the Apache" \
+       "   License 2.0 (granite-embedding.LICENSE), from" \
+       "   https://huggingface.co/${MODEL_REPO} at revision" \
+       "   ${MODEL_REV}." \
+       "   MODIFIED: the published weights were converted to the GGUF format and" \
+       "   quantised to 8 bits (Q8_0) with llama.cpp's convert_hf_to_gguf.py." \
+       "   The Silo project made this conversion; IBM did not, and does not" \
+       "   endorse this image." \
+       > /out/licenses/NOTICE
+
+FROM ghcr.io/ggml-org/llama.cpp:server-${LLAMA_TAG}@sha256:fd349ea1bebb5b2eb1e31987260d955261d6c9f2d72bf7768d7922e76f0dcb1a
+COPY --from=convert /out/granite-embedding-97m-multilingual-r2-q8_0.gguf /models/
+COPY --from=convert /out/licenses /licenses
+# Embeddings only, from the file in the image and never the network. The
+# alias is the model's name in `siloembed/<name>`. An input must fit the
+# context whole (the server refuses a longer one), so it is wide, and the
+# control plane cuts a text to what always fits (llm.embedMaxRunes). One slot: the machine is small and shared.
+# LLAMA_ARG_THREADS (default: the cores) bounds how much of it this takes.
+ENV LLAMA_ARG_MODEL=/models/granite-embedding-97m-multilingual-r2-q8_0.gguf \
+    LLAMA_ARG_ALIAS=granite-embedding-97m-multilingual-r2 \
+    LLAMA_ARG_EMBEDDINGS=1 \
+    LLAMA_ARG_OFFLINE=1 \
+    LLAMA_ARG_CTX_SIZE=8192 \
+    LLAMA_ARG_BATCH=8192 \
+    LLAMA_ARG_UBATCH=8192 \
+    LLAMA_ARG_N_PARALLEL=1 \
+    LLAMA_ARG_UI=0
+USER 65534:65534
+EXPOSE 8080
+# GET /health answers once the model is loaded (curl is in the image): what
+# runs it asks that itself, since an OCI image carries no HEALTHCHECK.
+
+# Last, so a new commit does not rebuild anything above.
+ARG REVISION=unknown
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="silo-embed" \
+      org.opencontainers.image.description="The Silo Embedder: a multilingual embedding model on llama.cpp, CPU only" \
+      org.opencontainers.image.source="https://github.com/d-513/silo-agent" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.licenses="MIT AND Apache-2.0" \
+      org.opencontainers.image.base.name="ghcr.io/ggml-org/llama.cpp:server-b13043"

@@ -349,6 +349,15 @@ export function proxyLook(state: string): StatusLook {
   }
 }
 
+// An optional service of SiloOS: switched off beats whatever it last did.
+export function serviceLook(enabled: boolean, state: string): StatusLook {
+  if (!enabled) return { lamp: "stopped", word: t("Off"), tone: "text-ink-3" };
+  if (state === "running") return { lamp: "online", word: t("Running"), tone: "text-emerald" };
+  if (state === "starting") return { lamp: "starting", word: t("Starting"), tone: "text-ink-2" };
+  if (state === "failed") return { lamp: "needs_you", word: t("Failed"), tone: "text-vermilion" };
+  return { lamp: "stopped", word: t("Stopped"), tone: "text-ink-3" };
+}
+
 // A network device as NetworkManager names its state.
 export function netDeviceLook(state: string): StatusLook {
   if (state === "connected") return { lamp: "online", word: t("Connected"), tone: "text-emerald" };

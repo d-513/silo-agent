@@ -644,3 +644,74 @@ func TestUpdatesAnswerWhileBootcIsBusy(t *testing.T) {
 		t.Fatal("no status ever, yet an answer")
 	}
 }
+
+const asSilo = "runuser -u silo -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/1000 /usr/bin/systemctl --user "
+
+// An optional service is switched by its id in siloosd's own list: off is
+// masked and stopped, on unmasked and started, and a caller names no unit.
+func TestOptionalServices(t *testing.T) {
+	f := newFake()
+	show := asSilo + "show siloembed.service -p LoadState -p ActiveState"
+	f.out[show] = "LoadState=loaded\nActiveState=active\n"
+	s := newServer(t, f)
+	ctx := context.Background()
+
+	got, err := s.ListServices(ctx, connect.NewRequest(&v1.ListServicesRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := got.Msg.GetServices(); len(l) != 1 || l[0].GetId() != "embedder" || !l[0].GetEnabled() || l[0].GetState() != "running" || l[0].GetLogSource() != "siloembed" {
+		t.Fatalf("services = %v", l)
+	}
+	if _, ok := logSources[got.Msg.GetServices()[0].GetLogSource()]; !ok {
+		t.Fatal("the service names a log source ReadLogs does not have")
+	}
+
+	for _, id := range []string{"", "siloembed.service", "silo", "embedder; reboot", "../embedder"} {
+		before := len(f.calls)
+		_, err := s.SetService(ctx, connect.NewRequest(&v1.SetServiceRequest{Id: id}))
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("%q: err = %v", id, err)
+		}
+		if len(f.calls) != before {
+			t.Fatalf("%q ran %v", id, f.calls[before:])
+		}
+	}
+
+	f.out[asSilo+"mask --now siloembed.service"] = ""
+	f.out[show] = "LoadState=masked\nActiveState=inactive\n"
+	off, err := s.SetService(ctx, connect.NewRequest(&v1.SetServiceRequest{Id: "embedder"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := off.Msg.GetServices()[0]; l.GetEnabled() || l.GetState() != "stopped" {
+		t.Fatalf("off = %v", l)
+	}
+	if f.ran(asSilo+"mask --now siloembed.service") < 0 {
+		t.Fatalf("not masked: %v", f.calls)
+	}
+
+	f.out[asSilo+"unmask siloembed.service"] = ""
+	f.out[asSilo+"start --no-block siloembed.service"] = ""
+	f.out[show] = "LoadState=loaded\nActiveState=activating\n"
+	on, err := s.SetService(ctx, connect.NewRequest(&v1.SetServiceRequest{Id: "embedder", Enabled: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := on.Msg.GetServices()[0]; !l.GetEnabled() || l.GetState() != "starting" {
+		t.Fatalf("on = %v", l)
+	}
+	if i, j := f.ran(asSilo+"unmask siloembed.service"), f.ran(asSilo+"start --no-block siloembed.service"); i < 0 || j < i {
+		t.Fatalf("not unmasked, then started: %v", f.calls)
+	}
+
+	// A crashed one says so; systemd not answering is no proof it is off.
+	f.out[show] = "LoadState=loaded\nActiveState=failed\n"
+	if l := s.services(ctx).GetServices()[0]; !l.GetEnabled() || l.GetState() != "failed" {
+		t.Fatalf("failed = %v", l)
+	}
+	delete(f.out, show)
+	if l := s.services(ctx).GetServices()[0]; !l.GetEnabled() || l.GetState() != "stopped" {
+		t.Fatalf("unanswered = %v", l)
+	}
+}

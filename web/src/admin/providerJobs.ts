@@ -263,7 +263,8 @@ export function isReady(providerID: string, fields: Field[], values: Record<stri
     const f = fields.find((x) => x.key === key);
     return !!(values[key] ?? f?.value ?? "").trim() || f?.source === envSource;
   };
-  return providerID === "local" ? has("base_url") : has("api_key");
+  // A server the operator runs is set up by its address; anything else by its key.
+  return providerID === "local" || providerID === "siloembed" ? has("base_url") : has("api_key");
 }
 
 export type Cap = { served: boolean; live: boolean; allowed: number };

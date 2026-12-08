@@ -184,7 +184,8 @@ type TurnEnder interface {
 }
 
 // EmbedDims is the vector width stored in Postgres (memories.embedding).
-// Changing it means dropping the database.
+// Changing it means dropping the database. A model with fewer dimensions is
+// stored padded with zeros (padEmbedding); one with more cannot be used.
 const EmbedDims = 1536
 
 // Embedder is the optional interface a provider implements when it can turn
@@ -389,6 +390,7 @@ const (
 	Claude     = "claude"
 	ChatGPT    = "chatgpt"
 	Local      = "local"
+	SiloEmbed  = "siloembed"
 	TypeSafe   = "typesafe"
 	Groq       = "groq"
 	Cerebras   = "cerebras"
@@ -523,6 +525,20 @@ var builtinProviders = []registered{
 			},
 		},
 		new: newOpenAICompat("", nil, false, false),
+	},
+	{
+		desc: Descriptor{
+			ID:              SiloEmbed,
+			Name:            "Silo Embedder",
+			Description:     "Silo's own embedding server (the silo-embed image): a small multilingual model on llama.cpp that runs on the CPU, so memories and Knowledge search need no outside service. SiloOS runs it and names it as the default; anywhere else, run the image and give its address.",
+			Kinds:           []string{KindEmbedding},
+			KeyOptional:     true,
+			BaseURLRequired: true,
+			Settings: []SettingDef{
+				{Key: "base_url", Label: "Base URL", Description: "The embedder's OpenAI-compatible root, e.g. http://siloembed:8080/v1."},
+			},
+		},
+		new: newEmbedOnly,
 	},
 	{
 		desc: Descriptor{

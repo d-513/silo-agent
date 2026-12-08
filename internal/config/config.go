@@ -25,6 +25,17 @@ const (
 	SourceDefault Source = "default"
 	SourceYAML    Source = "yaml"
 	SourceEnv     Source = "env"
+	// SourceMachine is a default the machine gives in a SILO_DEFAULT_*
+	// variable: it stands in for the built-in default, and silo.yaml (so
+	// Admin) still changes it. SiloOS names the embedder it runs this way.
+	SourceMachine Source = "machine"
+)
+
+// EnvPrefix heads a variable that sets a key and wins over silo.yaml;
+// MachinePrefix one that only gives the key's default on this machine.
+const (
+	EnvPrefix     = "SILO_"
+	MachinePrefix = "SILO_DEFAULT_"
 )
 
 type Bootstrap struct {
@@ -839,16 +850,18 @@ type Field struct {
 }
 
 type Store struct {
-	mu     sync.RWMutex
-	path   string
-	yaml   *koanf.Koanf
-	env    *koanf.Koanf
-	merged *koanf.Koanf
-	live   Config
+	mu   sync.RWMutex
+	path string
+	yaml *koanf.Koanf
+	env  *koanf.Koanf
+	// machine holds the SILO_DEFAULT_* defaults (SourceMachine).
+	machine *koanf.Koanf
+	merged  *koanf.Koanf
+	live    Config
 }
 
 func envKey(s string) string {
-	s = strings.ToLower(strings.TrimPrefix(s, "SILO_"))
+	s = strings.ToLower(strings.TrimPrefix(s, EnvPrefix))
 	return strings.ReplaceAll(s, "__", ".")
 }
 
@@ -862,9 +875,21 @@ var envLists = map[string]bool{
 	"voice.webrtc.public_ips": true, "voice.webrtc.ice_servers": true,
 }
 
-// envValue maps one SILO_ variable to its key and value.
+// envValue maps one SILO_ variable to its key and value. A SILO_DEFAULT_
+// variable is not one: it is a machine default (machineValue), and no key.
 func envValue(name, value string) (string, any) {
-	key := envKey(name)
+	if strings.HasPrefix(name, MachinePrefix) {
+		return "", nil
+	}
+	return keyValue(envKey(name), value)
+}
+
+// machineValue maps one SILO_DEFAULT_ variable to its key and value.
+func machineValue(name, value string) (string, any) {
+	return keyValue(envKey(EnvPrefix+strings.TrimPrefix(name, MachinePrefix)), value)
+}
+
+func keyValue(key, value string) (string, any) {
 	if !envLists[key] {
 		return key, value
 	}
@@ -878,7 +903,12 @@ func envValue(name, value string) (string, any) {
 }
 
 func EnvName(key string) string {
-	return "SILO_" + strings.ToUpper(strings.ReplaceAll(key, ".", "__"))
+	return EnvPrefix + strings.ToUpper(strings.ReplaceAll(key, ".", "__"))
+}
+
+// MachineEnvName is the variable that gives key its default on a machine.
+func MachineEnvName(key string) string {
+	return MachinePrefix + strings.ToUpper(strings.ReplaceAll(key, ".", "__"))
 }
 
 func KnownKey(key string) bool {

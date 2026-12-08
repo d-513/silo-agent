@@ -16,8 +16,9 @@ The pages in this section are the **reference** behind those forms. Reach for th
 Silo reads its settings in this order, and a later source wins:
 
 1. **The defaults** built into the control plane.
-2. **`silo.yaml`** in the control plane's working directory (the repository root in development, `/var/lib/silo` in the container images).
-3. **`SILO_*` environment variables.**
+2. **`SILO_DEFAULT_*` environment variables**: defaults the machine gives. [Below](#defaults-from-the-machine).
+3. **`silo.yaml`** in the control plane's working directory (the repository root in development, `/var/lib/silo` in the container images).
+4. **`SILO_*` environment variables.**
 
 **Admin → Settings writes `silo.yaml`**, and nothing else. It has a `silo.yaml` page that shows the whole file and edits it as text. A setting fixed by an environment variable is shown in Admin as locked, with a note saying so, because the variable would win anyway.
 
@@ -33,6 +34,19 @@ SILO_MAIL__DOMAIN=bots.example.com             # mail.domain
 ```
 
 A setting that holds a list of names takes them comma-separated (`SILO_AUTOENABLE_CONNECTORS=lightpanda,fal_ai`). The few lists of objects (`context.windows`, `thinking.levels`, `egress.feeds`) can only be set in YAML.
+
+## Defaults from the machine
+
+A variable that starts `SILO_DEFAULT_` gives a setting its **default** on that machine and no more: it takes the built-in default's place, and `silo.yaml`, so Admin, still changes it. The rest of the name is the same as above.
+
+```sh
+SILO_DEFAULT_EMBEDDING_MODEL=siloembed/granite-embedding-97m-multilingual-r2
+SILO_EMBEDDING_MODEL=openai/text-embedding-3-small   # this one would win, and lock the field
+```
+
+Admin marks such a setting **machine default** and leaves it editable. Emptying one that picks a model (its **None** row) is kept as an empty line in `silo.yaml`, since taking the line out would bring the default back.
+
+It is for whoever builds the machine, where a plain `SILO_*` variable would take the choice away from the operator. SiloOS names [the embedder it runs](/docs/config/models/#the-silo-embedder) this way.
 
 ## What needs a restart
 

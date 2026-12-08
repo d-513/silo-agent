@@ -35,6 +35,7 @@ Every model has a **kind**, and a provider serves some kinds and not others:
 | `claude` | text | A Claude subscription, through Claude Code. [Below](#a-claude-subscription) |
 | `chatgpt` | text | A ChatGPT plan, through Sign in with ChatGPT. [Below](#a-chatgpt-plan) |
 | `local` | text, transcription, speech, embeddings, images | Any OpenAI-compatible server you host: LocalAI, Ollama, vLLM, Speaches, whisper.cpp |
+| `siloembed` | embeddings | Silo's own embedding server, on the CPU. [Below](#the-silo-embedder) |
 | `typesafe` | decisions | TypeSafe's System One API |
 | `groq`, `cerebras` | text (and Groq transcription) | Very fast first words, for the voice talker |
 | `deepgram`, `elevenlabs`, `cartesia` | transcription, speech | Live voices for calls. See [Voice and calls](/docs/config/voice/) |
@@ -83,7 +84,38 @@ A job is a setting that names a model. **Jobs** shows every one, the model it re
 | `voice.transcribe_model` | Hears calls, when it should differ from dictation | `transcribe_model` |
 | `voice.speech_model` | The default voice | No Read aloud, no calls |
 
-`embedding_model` must return 1536-wide vectors from an OpenAI-compatible API (`dimensions` is sent). Changing the width means emptying the database.
+`embedding_model` is served by an OpenAI-compatible API and its vectors are stored 1536 wide. A hosted API is asked for that width (`dimensions`); a server you host is asked for the model's own, and a narrower model's vectors are stored with zeros after them, which changes no distance between them. A model wider than 1536 cannot be used.
+
+Vectors of two models cannot be compared, so after `embedding_model` changes Silo embeds again what the old one embedded: memories in the background, a few dozen every half minute, and each Knowledge folder at its next sync. Until a memory is done, a search finds it by its words only.
+
+## The Silo Embedder
+
+`siloembed` is an embedding server of Silo's own: the `silo-embed` image, [llama.cpp](https://github.com/ggml-org/llama.cpp)'s server with one small multilingual model in it (IBM's `granite-embedding-97m-multilingual-r2`, 384 dimensions, about 110 MB at 8 bits). It runs on the CPU, needs no key and reaches nothing outside, so memories and Knowledge work on a machine with no embedding API. It takes about 250 MB of memory; a short text takes milliseconds, a page of a document a fraction of a second on a few cores.
+
+**On SiloOS it is already running** and is the machine's default (`SILO_DEFAULT_EMBEDDING_MODEL`, a [default from the machine](/docs/config/#defaults-from-the-machine)): the Embeddings job in **Admin → Settings → Models** shows it, and picking another model there, or **None**, replaces it.
+
+Anywhere else, run the image where the control plane can reach it and say where it is:
+
+```sh
+podman run -d --name siloembed --read-only --cap-drop=all ghcr.io/d-513/silo-embed:latest   # port 8080, on a network the control plane is on
+```
+
+```yaml
+providers:
+  siloembed:
+    base_url: http://siloembed:8080/v1
+embedding_model: siloembed/granite-embedding-97m-multilingual-r2
+```
+
+| Key | What it sets |
+| --- | --- |
+| `providers.siloembed.base_url` | The embedder's OpenAI-compatible root. It has no key. |
+
+It serves embeddings only. A text longer than about 7,000 characters is embedded by its beginning (Knowledge's passages and memories are far shorter). `LLAMA_ARG_THREADS` on the container bounds how many cores it uses.
+
+The image carries llama.cpp (MIT) and the model (Apache-2.0, IBM), converted to GGUF at 8 bits when the image is built; the licences and that notice are in `/licenses` inside it.
+
+Not covered: a GPU, a second model in the image, and a published score for Polish (it ranks Polish, German and English correctly in our own check, which is a check and not a benchmark). If its answers are not good enough for your language, pick a hosted embedding model: Silo embeds everything again.
 
 ## Per-model overrides
 

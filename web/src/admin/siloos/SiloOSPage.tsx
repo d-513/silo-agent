@@ -15,6 +15,7 @@ import { ProxyLines, RootButton } from "../CaddyHealth";
 import { LogsPanel } from "./LogsPanel";
 import { NetworkPanel } from "./NetworkPanel";
 import { NameAndTime } from "./NameAndTime";
+import { ServicesPanel } from "./ServicesPanel";
 import { UpdatesPanel } from "./UpdatesPanel";
 import { uptime, used } from "./siloosView";
 
@@ -52,6 +53,7 @@ export function SiloOSPage() {
             <NetworkPanel />
             {st.system ? <NameAndTime sys={st.system} /> : null}
             <UpdatesPanel />
+            <ServicesPanel />
             <PowerGroup />
             <LogsPanel />
           </>

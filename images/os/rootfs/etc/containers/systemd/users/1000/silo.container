@@ -43,6 +43,13 @@ Environment=SILO_CADDY__ADMIN=unix//run/silocaddy/admin.sock
 Environment=SILO_CADDY__UPSTREAM=silo:8080
 Environment=SILO_CP_URL=http://silo:8080
 Environment=SILO_CP_NETWORK=siloback
+# The embedder this machine runs (siloembed.container), as defaults and not
+# as settings: SILO_DEFAULT_* stands in only until Admin → Settings → Models
+# (or silo.yaml) says otherwise, so another embedding model, or none, is
+# still the operator's to pick. The model's name is the alias the image
+# serves (images/embed/Containerfile).
+Environment=SILO_DEFAULT_PROVIDERS__SILOEMBED__BASE_URL=http://siloembed:8080/v1
+Environment=SILO_DEFAULT_EMBEDDING_MODEL=siloembed/granite-embedding-97m-multilingual-r2
 # The machine's resolvers, for the network filter's gateway: this container's
 # own resolv.conf names only its networks' DNS.
 Volume=/run/systemd/resolve:/run/systemd/resolve:ro

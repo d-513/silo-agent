@@ -66,6 +66,10 @@ const (
 	// SiloOSDRetireFirstPasswordProcedure is the fully-qualified name of the SiloOSD's
 	// RetireFirstPassword RPC.
 	SiloOSDRetireFirstPasswordProcedure = "/silo.v1.SiloOSD/RetireFirstPassword"
+	// SiloOSDListServicesProcedure is the fully-qualified name of the SiloOSD's ListServices RPC.
+	SiloOSDListServicesProcedure = "/silo.v1.SiloOSD/ListServices"
+	// SiloOSDSetServiceProcedure is the fully-qualified name of the SiloOSD's SetService RPC.
+	SiloOSDSetServiceProcedure = "/silo.v1.SiloOSD/SetService"
 )
 
 // SiloOSDClient is a client for the silo.v1.SiloOSD service.
@@ -104,6 +108,13 @@ type SiloOSDClient interface {
 	// it by itself once that password no longer signs anyone in; nobody asks
 	// for it, and it takes nothing: there is nothing to choose.
 	RetireFirstPassword(context.Context, *connect.Request[v1.RetireFirstPasswordRequest]) (*connect.Response[v1.RetireFirstPasswordResponse], error)
+	// ListServices lists the optional services: what SiloOS runs beside Silo
+	// that Silo works without (the Silo Embedder). The list is siloosd's own
+	// (internal/siloosd/services.go); a caller never names a unit.
+	ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error)
+	// SetService switches one of them on (started now and at every boot) or
+	// off (stopped, and kept from starting), by its id in that list.
+	SetService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error)
 }
 
 // NewSiloOSDClient constructs a client for the silo.v1.SiloOSD service. By default, it uses the
@@ -207,6 +218,18 @@ func NewSiloOSDClient(httpClient connect.HTTPClient, baseURL string, opts ...con
 			connect.WithSchema(siloOSDMethods.ByName("RetireFirstPassword")),
 			connect.WithClientOptions(opts...),
 		),
+		listServices: connect.NewClient[v1.ListServicesRequest, v1.Services](
+			httpClient,
+			baseURL+SiloOSDListServicesProcedure,
+			connect.WithSchema(siloOSDMethods.ByName("ListServices")),
+			connect.WithClientOptions(opts...),
+		),
+		setService: connect.NewClient[v1.SetServiceRequest, v1.Services](
+			httpClient,
+			baseURL+SiloOSDSetServiceProcedure,
+			connect.WithSchema(siloOSDMethods.ByName("SetService")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -227,6 +250,8 @@ type siloOSDClient struct {
 	power               *connect.Client[v1.PowerRequest, v1.PowerResponse]
 	readLogs            *connect.Client[v1.ReadLogsRequest, v1.ReadLogsResponse]
 	retireFirstPassword *connect.Client[v1.RetireFirstPasswordRequest, v1.RetireFirstPasswordResponse]
+	listServices        *connect.Client[v1.ListServicesRequest, v1.Services]
+	setService          *connect.Client[v1.SetServiceRequest, v1.Services]
 }
 
 // GetSystem calls silo.v1.SiloOSD.GetSystem.
@@ -304,6 +329,16 @@ func (c *siloOSDClient) RetireFirstPassword(ctx context.Context, req *connect.Re
 	return c.retireFirstPassword.CallUnary(ctx, req)
 }
 
+// ListServices calls silo.v1.SiloOSD.ListServices.
+func (c *siloOSDClient) ListServices(ctx context.Context, req *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error) {
+	return c.listServices.CallUnary(ctx, req)
+}
+
+// SetService calls silo.v1.SiloOSD.SetService.
+func (c *siloOSDClient) SetService(ctx context.Context, req *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error) {
+	return c.setService.CallUnary(ctx, req)
+}
+
 // SiloOSDHandler is an implementation of the silo.v1.SiloOSD service.
 type SiloOSDHandler interface {
 	GetSystem(context.Context, *connect.Request[v1.GetSystemRequest]) (*connect.Response[v1.SystemInfo], error)
@@ -340,6 +375,13 @@ type SiloOSDHandler interface {
 	// it by itself once that password no longer signs anyone in; nobody asks
 	// for it, and it takes nothing: there is nothing to choose.
 	RetireFirstPassword(context.Context, *connect.Request[v1.RetireFirstPasswordRequest]) (*connect.Response[v1.RetireFirstPasswordResponse], error)
+	// ListServices lists the optional services: what SiloOS runs beside Silo
+	// that Silo works without (the Silo Embedder). The list is siloosd's own
+	// (internal/siloosd/services.go); a caller never names a unit.
+	ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error)
+	// SetService switches one of them on (started now and at every boot) or
+	// off (stopped, and kept from starting), by its id in that list.
+	SetService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error)
 }
 
 // NewSiloOSDHandler builds an HTTP handler from the service implementation. It returns the path on
@@ -439,6 +481,18 @@ func NewSiloOSDHandler(svc SiloOSDHandler, opts ...connect.HandlerOption) (strin
 		connect.WithSchema(siloOSDMethods.ByName("RetireFirstPassword")),
 		connect.WithHandlerOptions(opts...),
 	)
+	siloOSDListServicesHandler := connect.NewUnaryHandler(
+		SiloOSDListServicesProcedure,
+		svc.ListServices,
+		connect.WithSchema(siloOSDMethods.ByName("ListServices")),
+		connect.WithHandlerOptions(opts...),
+	)
+	siloOSDSetServiceHandler := connect.NewUnaryHandler(
+		SiloOSDSetServiceProcedure,
+		svc.SetService,
+		connect.WithSchema(siloOSDMethods.ByName("SetService")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/silo.v1.SiloOSD/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SiloOSDGetSystemProcedure:
@@ -471,6 +525,10 @@ func NewSiloOSDHandler(svc SiloOSDHandler, opts ...connect.HandlerOption) (strin
 			siloOSDReadLogsHandler.ServeHTTP(w, r)
 		case SiloOSDRetireFirstPasswordProcedure:
 			siloOSDRetireFirstPasswordHandler.ServeHTTP(w, r)
+		case SiloOSDListServicesProcedure:
+			siloOSDListServicesHandler.ServeHTTP(w, r)
+		case SiloOSDSetServiceProcedure:
+			siloOSDSetServiceHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -538,4 +596,12 @@ func (UnimplementedSiloOSDHandler) ReadLogs(context.Context, *connect.Request[v1
 
 func (UnimplementedSiloOSDHandler) RetireFirstPassword(context.Context, *connect.Request[v1.RetireFirstPasswordRequest]) (*connect.Response[v1.RetireFirstPasswordResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.SiloOSD.RetireFirstPassword is not implemented"))
+}
+
+func (UnimplementedSiloOSDHandler) ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.Services], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.SiloOSD.ListServices is not implemented"))
+}
+
+func (UnimplementedSiloOSDHandler) SetService(context.Context, *connect.Request[v1.SetServiceRequest]) (*connect.Response[v1.Services], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.SiloOSD.SetService is not implemented"))
 }

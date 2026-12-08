@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file silo/v1/siloos.proto.
  */
 export const file_silo_v1_siloos: GenFile = /*@__PURE__*/
-  fileDesc("ChRzaWxvL3YxL3NpbG9vcy5wcm90bxIHc2lsby52MSISChBHZXRTeXN0ZW1SZXF1ZXN0IsQCCgpTeXN0ZW1JbmZvEhMKC2FwaV92ZXJzaW9uGAEgASgFEhAKCGhvc3RuYW1lGAIgASgJEg8KB29zX25hbWUYAyABKAkSDQoFaW1hZ2UYBCABKAkSFQoNaW1hZ2VfdmVyc2lvbhgFIAEoCRIOCgZrZXJuZWwYBiABKAkSFgoOdXB0aW1lX3NlY29uZHMYByABKAMSDAoEY3B1cxgIIAEoBRINCgVsb2FkMRgJIAEoARIUCgxtZW1vcnlfdG90YWwYCiABKAMSGAoQbWVtb3J5X2F2YWlsYWJsZRgLIAEoAxIiCgVkaXNrcxgMIAMoCzITLnNpbG8udjEuU3lzdGVtRGlzaxIRCgl0aW1lX3pvbmUYDSABKAkSCwoDbnRwGA4gASgIEhIKCm50cF9zeW5jZWQYDyABKAgSCwoDbm93GBAgASgJIkYKClN5c3RlbURpc2sSDQoFbGFiZWwYASABKAkSDAoEcGF0aBgCIAEoCRINCgV0b3RhbBgDIAEoAxIMCgRmcmVlGAQgASgDIiYKElNldEhvc3RuYW1lUmVxdWVzdBIQCghob3N0bmFtZRgBIAEoCSI9Cg5TZXRUaW1lUmVxdWVzdBIRCgl0aW1lX3pvbmUYASABKAkSEAoDbnRwGAIgASgISACIAQFCBgoEX250cCITChFHZXROZXR3b3JrUmVxdWVzdCJYCgdOZXR3b3JrEiMKB2RldmljZXMYASADKAsyEi5zaWxvLnYxLk5ldERldmljZRIoCgdwZW5kaW5nGAIgASgLMhcuc2lsby52MS5QZW5kaW5nTmV0d29yayKgAQoJTmV0RGV2aWNlEgwKBG5hbWUYASABKAkSDAoEdHlwZRgCIAEoCRINCgVzdGF0ZRgDIAEoCRILCgNtYWMYBCABKAkSEQoJYWRkcmVzc2VzGAUgAygJEg8KB2dhdGV3YXkYBiABKAkSCwoDZG5zGAcgAygJEioKCmNvbm5lY3Rpb24YCCABKAsyFi5zaWxvLnYxLk5ldENvbm5lY3Rpb24ihQEKDU5ldENvbm5lY3Rpb24SDAoEdXVpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBm1ldGhvZBgDIAEoCRIRCglhZGRyZXNzZXMYBCADKAkSDwoHZ2F0ZXdheRgFIAEoCRILCgNkbnMYBiADKAkSFwoPaWdub3JlX2F1dG9fZG5zGAcgASgIIjgKDlBlbmRpbmdOZXR3b3JrEhIKCmV4cGlyZXNfYXQYASABKAkSEgoKY29ubmVjdGlvbhgCIAEoCSKYAQoWQXBwbHlDb25uZWN0aW9uUmVxdWVzdBIMCgR1dWlkGAEgASgJEg4KBm1ldGhvZBgCIAEoCRIRCglhZGRyZXNzZXMYAyADKAkSDwoHZ2F0ZXdheRgEIAEoCRILCgNkbnMYBSADKAkSFwoPaWdub3JlX2F1dG9fZG5zGAYgASgIEhYKDmNvbmZpcm1fd2l0aGluGAcgASgFIhcKFUNvbmZpcm1OZXR3b3JrUmVxdWVzdCIYChZSb2xsQmFja05ldHdvcmtSZXF1ZXN0IhMKEUdldFVwZGF0ZXNSZXF1ZXN0ItcCCgdVcGRhdGVzEiIKBmJvb3RlZBgBIAEoCzISLnNpbG8udjEuQm9vdEltYWdlEiIKBnN0YWdlZBgCIAEoCzISLnNpbG8udjEuQm9vdEltYWdlEiQKCHJvbGxiYWNrGAMgASgLMhIuc2lsby52MS5Cb290SW1hZ2USJQoJYXZhaWxhYmxlGAQgASgLMhIuc2lsby52MS5Cb290SW1hZ2USHwoDam9iGAUgASgLMhIuc2lsby52MS5VcGRhdGVKb2ISJQoGcG9saWN5GAYgASgLMhUuc2lsby52MS5VcGRhdGVQb2xpY3kSFwoPcm9sbGJhY2tfcXVldWVkGAcgASgIEhMKC25leHRfcnVuX2F0GAggASgJEg8KB2NoYW5uZWwYCSABKAkSCwoDdGFnGAogASgJEhIKCnJlcG9zaXRvcnkYCyABKAkSDwoHdmVyc2lvbhgMIAEoCSJOCglCb290SW1hZ2USDQoFaW1hZ2UYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIOCgZkaWdlc3QYAyABKAkSEQoJdGltZXN0YW1wGAQgASgJIoQBCglVcGRhdGVKb2ISDgoGYWN0aW9uGAEgASgJEg8KB3J1bm5pbmcYAiABKAgSEgoKc3RhcnRlZF9hdBgDIAEoCRIQCghlbmRlZF9hdBgEIAEoCRINCgVlcnJvchgFIAEoCRIOCgZvdXRwdXQYBiABKAkSEQoJc2NoZWR1bGVkGAcgASgIIioKDFVwZGF0ZVBvbGljeRIMCgRtb2RlGAEgASgJEgwKBGhvdXIYAiABKAUiIgoQUnVuVXBkYXRlUmVxdWVzdBIOCgZhY3Rpb24YASABKAkiKgoXU2V0VXBkYXRlQ2hhbm5lbFJlcXVlc3QSDwoHY2hhbm5lbBgBIAEoCSIbChlMaXN0VXBkYXRlQ2hhbm5lbHNSZXF1ZXN0IjoKDlVwZGF0ZUNoYW5uZWxzEigKCGNoYW5uZWxzGAEgAygLMhYuc2lsby52MS5VcGRhdGVDaGFubmVsIl0KDVVwZGF0ZUNoYW5uZWwSCwoDdGFnGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSDwoHY3JlYXRlZBgDIAEoCRINCgVvbGRlchgEIAEoCBIOCgZyZWFzb24YBSABKAkiPwoWU2V0VXBkYXRlUG9saWN5UmVxdWVzdBIlCgZwb2xpY3kYASABKAsyFS5zaWxvLnYxLlVwZGF0ZVBvbGljeSIeCgxQb3dlclJlcXVlc3QSDgoGYWN0aW9uGAEgASgJIhsKDVBvd2VyUmVzcG9uc2USCgoCYXQYASABKAkiMAoPUmVhZExvZ3NSZXF1ZXN0Eg4KBnNvdXJjZRgBIAEoCRINCgVsaW5lcxgCIAEoBSIzChBSZWFkTG9nc1Jlc3BvbnNlEh8KBWxpbmVzGAEgAygLMhAuc2lsby52MS5Mb2dMaW5lIkgKB0xvZ0xpbmUSDAoEdGltZRgBIAEoCRIMCgR1bml0GAIgASgJEhAKCHByaW9yaXR5GAMgASgFEg8KB21lc3NhZ2UYBCABKAkiEgoQR2V0U2lsb09TUmVxdWVzdCJ6CgxTaWxvT1NTdGF0dXMSEQoJYXZhaWxhYmxlGAEgASgIEg0KBWVycm9yGAIgASgJEiMKBnN5c3RlbRgDIAEoCzITLnNpbG8udjEuU3lzdGVtSW5mbxIjCgVwcm94eRgEIAEoCzIULnNpbG8udjEuUHJveHlTdGF0dXMi2AEKC1Byb3h5U3RhdHVzEhIKCmNvbmZpZ3VyZWQYASABKAgSDQoFc3RhdGUYAiABKAkSDQoFZXJyb3IYAyABKAkSDAoEaG9zdBgEIAEoCRIUCgxjb250ZW50X2hvc3QYBSABKAkSEQoJc3luY2VkX2F0GAYgASgJEg4KBmlzc3VlchgHIAEoCRIUCgxkbnNfcHJvdmlkZXIYCCABKAkSDQoFbG9jYWwYCSADKAkSDAoEbm90ZRgKIAEoCRIPCgdyb290X2NhGAsgASgJEgwKBGNlcnQYDCABKAkiHAoaUmV0aXJlRmlyc3RQYXNzd29yZFJlcXVlc3QiHQobUmV0aXJlRmlyc3RQYXNzd29yZFJlc3BvbnNlMv4HCgdTaWxvT1NEEjsKCUdldFN5c3RlbRIZLnNpbG8udjEuR2V0U3lzdGVtUmVxdWVzdBoTLnNpbG8udjEuU3lzdGVtSW5mbxI/CgtTZXRIb3N0bmFtZRIbLnNpbG8udjEuU2V0SG9zdG5hbWVSZXF1ZXN0GhMuc2lsby52MS5TeXN0ZW1JbmZvEjcKB1NldFRpbWUSFy5zaWxvLnYxLlNldFRpbWVSZXF1ZXN0GhMuc2lsby52MS5TeXN0ZW1JbmZvEjoKCkdldE5ldHdvcmsSGi5zaWxvLnYxLkdldE5ldHdvcmtSZXF1ZXN0GhAuc2lsby52MS5OZXR3b3JrEkQKD0FwcGx5Q29ubmVjdGlvbhIfLnNpbG8udjEuQXBwbHlDb25uZWN0aW9uUmVxdWVzdBoQLnNpbG8udjEuTmV0d29yaxJCCg5Db25maXJtTmV0d29yaxIeLnNpbG8udjEuQ29uZmlybU5ldHdvcmtSZXF1ZXN0GhAuc2lsby52MS5OZXR3b3JrEkQKD1JvbGxCYWNrTmV0d29yaxIfLnNpbG8udjEuUm9sbEJhY2tOZXR3b3JrUmVxdWVzdBoQLnNpbG8udjEuTmV0d29yaxI6CgpHZXRVcGRhdGVzEhouc2lsby52MS5HZXRVcGRhdGVzUmVxdWVzdBoQLnNpbG8udjEuVXBkYXRlcxI4CglSdW5VcGRhdGUSGS5zaWxvLnYxLlJ1blVwZGF0ZVJlcXVlc3QaEC5zaWxvLnYxLlVwZGF0ZXMSRAoPU2V0VXBkYXRlUG9saWN5Eh8uc2lsby52MS5TZXRVcGRhdGVQb2xpY3lSZXF1ZXN0GhAuc2lsby52MS5VcGRhdGVzEkYKEFNldFVwZGF0ZUNoYW5uZWwSIC5zaWxvLnYxLlNldFVwZGF0ZUNoYW5uZWxSZXF1ZXN0GhAuc2lsby52MS5VcGRhdGVzElEKEkxpc3RVcGRhdGVDaGFubmVscxIiLnNpbG8udjEuTGlzdFVwZGF0ZUNoYW5uZWxzUmVxdWVzdBoXLnNpbG8udjEuVXBkYXRlQ2hhbm5lbHMSNgoFUG93ZXISFS5zaWxvLnYxLlBvd2VyUmVxdWVzdBoWLnNpbG8udjEuUG93ZXJSZXNwb25zZRI/CghSZWFkTG9ncxIYLnNpbG8udjEuUmVhZExvZ3NSZXF1ZXN0Ghkuc2lsby52MS5SZWFkTG9nc1Jlc3BvbnNlEmAKE1JldGlyZUZpcnN0UGFzc3dvcmQSIy5zaWxvLnYxLlJldGlyZUZpcnN0UGFzc3dvcmRSZXF1ZXN0GiQuc2lsby52MS5SZXRpcmVGaXJzdFBhc3N3b3JkUmVzcG9uc2VCH1odc2lsby5hZ2VudC9nZW4vc2lsby92MTtzaWxvdjFiBnByb3RvMw");
+  fileDesc("ChRzaWxvL3YxL3NpbG9vcy5wcm90bxIHc2lsby52MSISChBHZXRTeXN0ZW1SZXF1ZXN0IsQCCgpTeXN0ZW1JbmZvEhMKC2FwaV92ZXJzaW9uGAEgASgFEhAKCGhvc3RuYW1lGAIgASgJEg8KB29zX25hbWUYAyABKAkSDQoFaW1hZ2UYBCABKAkSFQoNaW1hZ2VfdmVyc2lvbhgFIAEoCRIOCgZrZXJuZWwYBiABKAkSFgoOdXB0aW1lX3NlY29uZHMYByABKAMSDAoEY3B1cxgIIAEoBRINCgVsb2FkMRgJIAEoARIUCgxtZW1vcnlfdG90YWwYCiABKAMSGAoQbWVtb3J5X2F2YWlsYWJsZRgLIAEoAxIiCgVkaXNrcxgMIAMoCzITLnNpbG8udjEuU3lzdGVtRGlzaxIRCgl0aW1lX3pvbmUYDSABKAkSCwoDbnRwGA4gASgIEhIKCm50cF9zeW5jZWQYDyABKAgSCwoDbm93GBAgASgJIkYKClN5c3RlbURpc2sSDQoFbGFiZWwYASABKAkSDAoEcGF0aBgCIAEoCRINCgV0b3RhbBgDIAEoAxIMCgRmcmVlGAQgASgDIiYKElNldEhvc3RuYW1lUmVxdWVzdBIQCghob3N0bmFtZRgBIAEoCSI9Cg5TZXRUaW1lUmVxdWVzdBIRCgl0aW1lX3pvbmUYASABKAkSEAoDbnRwGAIgASgISACIAQFCBgoEX250cCITChFHZXROZXR3b3JrUmVxdWVzdCJYCgdOZXR3b3JrEiMKB2RldmljZXMYASADKAsyEi5zaWxvLnYxLk5ldERldmljZRIoCgdwZW5kaW5nGAIgASgLMhcuc2lsby52MS5QZW5kaW5nTmV0d29yayKgAQoJTmV0RGV2aWNlEgwKBG5hbWUYASABKAkSDAoEdHlwZRgCIAEoCRINCgVzdGF0ZRgDIAEoCRILCgNtYWMYBCABKAkSEQoJYWRkcmVzc2VzGAUgAygJEg8KB2dhdGV3YXkYBiABKAkSCwoDZG5zGAcgAygJEioKCmNvbm5lY3Rpb24YCCABKAsyFi5zaWxvLnYxLk5ldENvbm5lY3Rpb24ihQEKDU5ldENvbm5lY3Rpb24SDAoEdXVpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBm1ldGhvZBgDIAEoCRIRCglhZGRyZXNzZXMYBCADKAkSDwoHZ2F0ZXdheRgFIAEoCRILCgNkbnMYBiADKAkSFwoPaWdub3JlX2F1dG9fZG5zGAcgASgIIjgKDlBlbmRpbmdOZXR3b3JrEhIKCmV4cGlyZXNfYXQYASABKAkSEgoKY29ubmVjdGlvbhgCIAEoCSKYAQoWQXBwbHlDb25uZWN0aW9uUmVxdWVzdBIMCgR1dWlkGAEgASgJEg4KBm1ldGhvZBgCIAEoCRIRCglhZGRyZXNzZXMYAyADKAkSDwoHZ2F0ZXdheRgEIAEoCRILCgNkbnMYBSADKAkSFwoPaWdub3JlX2F1dG9fZG5zGAYgASgIEhYKDmNvbmZpcm1fd2l0aGluGAcgASgFIhcKFUNvbmZpcm1OZXR3b3JrUmVxdWVzdCIYChZSb2xsQmFja05ldHdvcmtSZXF1ZXN0IhMKEUdldFVwZGF0ZXNSZXF1ZXN0ItcCCgdVcGRhdGVzEiIKBmJvb3RlZBgBIAEoCzISLnNpbG8udjEuQm9vdEltYWdlEiIKBnN0YWdlZBgCIAEoCzISLnNpbG8udjEuQm9vdEltYWdlEiQKCHJvbGxiYWNrGAMgASgLMhIuc2lsby52MS5Cb290SW1hZ2USJQoJYXZhaWxhYmxlGAQgASgLMhIuc2lsby52MS5Cb290SW1hZ2USHwoDam9iGAUgASgLMhIuc2lsby52MS5VcGRhdGVKb2ISJQoGcG9saWN5GAYgASgLMhUuc2lsby52MS5VcGRhdGVQb2xpY3kSFwoPcm9sbGJhY2tfcXVldWVkGAcgASgIEhMKC25leHRfcnVuX2F0GAggASgJEg8KB2NoYW5uZWwYCSABKAkSCwoDdGFnGAogASgJEhIKCnJlcG9zaXRvcnkYCyABKAkSDwoHdmVyc2lvbhgMIAEoCSJOCglCb290SW1hZ2USDQoFaW1hZ2UYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIOCgZkaWdlc3QYAyABKAkSEQoJdGltZXN0YW1wGAQgASgJIoQBCglVcGRhdGVKb2ISDgoGYWN0aW9uGAEgASgJEg8KB3J1bm5pbmcYAiABKAgSEgoKc3RhcnRlZF9hdBgDIAEoCRIQCghlbmRlZF9hdBgEIAEoCRINCgVlcnJvchgFIAEoCRIOCgZvdXRwdXQYBiABKAkSEQoJc2NoZWR1bGVkGAcgASgIIioKDFVwZGF0ZVBvbGljeRIMCgRtb2RlGAEgASgJEgwKBGhvdXIYAiABKAUiIgoQUnVuVXBkYXRlUmVxdWVzdBIOCgZhY3Rpb24YASABKAkiKgoXU2V0VXBkYXRlQ2hhbm5lbFJlcXVlc3QSDwoHY2hhbm5lbBgBIAEoCSIbChlMaXN0VXBkYXRlQ2hhbm5lbHNSZXF1ZXN0IjoKDlVwZGF0ZUNoYW5uZWxzEigKCGNoYW5uZWxzGAEgAygLMhYuc2lsby52MS5VcGRhdGVDaGFubmVsIl0KDVVwZGF0ZUNoYW5uZWwSCwoDdGFnGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSDwoHY3JlYXRlZBgDIAEoCRINCgVvbGRlchgEIAEoCBIOCgZyZWFzb24YBSABKAkiPwoWU2V0VXBkYXRlUG9saWN5UmVxdWVzdBIlCgZwb2xpY3kYASABKAsyFS5zaWxvLnYxLlVwZGF0ZVBvbGljeSIeCgxQb3dlclJlcXVlc3QSDgoGYWN0aW9uGAEgASgJIhsKDVBvd2VyUmVzcG9uc2USCgoCYXQYASABKAkiMAoPUmVhZExvZ3NSZXF1ZXN0Eg4KBnNvdXJjZRgBIAEoCRINCgVsaW5lcxgCIAEoBSIzChBSZWFkTG9nc1Jlc3BvbnNlEh8KBWxpbmVzGAEgAygLMhAuc2lsby52MS5Mb2dMaW5lIkgKB0xvZ0xpbmUSDAoEdGltZRgBIAEoCRIMCgR1bml0GAIgASgJEhAKCHByaW9yaXR5GAMgASgFEg8KB21lc3NhZ2UYBCABKAkiFQoTTGlzdFNlcnZpY2VzUmVxdWVzdCI2CghTZXJ2aWNlcxIqCghzZXJ2aWNlcxgBIAMoCzIYLnNpbG8udjEuT3B0aW9uYWxTZXJ2aWNlImEKD09wdGlvbmFsU2VydmljZRIKCgJpZBgBIAEoCRIPCgdlbmFibGVkGAIgASgIEg0KBXN0YXRlGAMgASgJEhIKCmxvZ19zb3VyY2UYBCABKAkSDgoGaW5fdXNlGAUgASgIIjAKEVNldFNlcnZpY2VSZXF1ZXN0EgoKAmlkGAEgASgJEg8KB2VuYWJsZWQYAiABKAgiEgoQR2V0U2lsb09TUmVxdWVzdCJ6CgxTaWxvT1NTdGF0dXMSEQoJYXZhaWxhYmxlGAEgASgIEg0KBWVycm9yGAIgASgJEiMKBnN5c3RlbRgDIAEoCzITLnNpbG8udjEuU3lzdGVtSW5mbxIjCgVwcm94eRgEIAEoCzIULnNpbG8udjEuUHJveHlTdGF0dXMi2AEKC1Byb3h5U3RhdHVzEhIKCmNvbmZpZ3VyZWQYASABKAgSDQoFc3RhdGUYAiABKAkSDQoFZXJyb3IYAyABKAkSDAoEaG9zdBgEIAEoCRIUCgxjb250ZW50X2hvc3QYBSABKAkSEQoJc3luY2VkX2F0GAYgASgJEg4KBmlzc3VlchgHIAEoCRIUCgxkbnNfcHJvdmlkZXIYCCABKAkSDQoFbG9jYWwYCSADKAkSDAoEbm90ZRgKIAEoCRIPCgdyb290X2NhGAsgASgJEgwKBGNlcnQYDCABKAkiHAoaUmV0aXJlRmlyc3RQYXNzd29yZFJlcXVlc3QiHQobUmV0aXJlRmlyc3RQYXNzd29yZFJlc3BvbnNlMvwICgdTaWxvT1NEEjsKCUdldFN5c3RlbRIZLnNpbG8udjEuR2V0U3lzdGVtUmVxdWVzdBoTLnNpbG8udjEuU3lzdGVtSW5mbxI/CgtTZXRIb3N0bmFtZRIbLnNpbG8udjEuU2V0SG9zdG5hbWVSZXF1ZXN0GhMuc2lsby52MS5TeXN0ZW1JbmZvEjcKB1NldFRpbWUSFy5zaWxvLnYxLlNldFRpbWVSZXF1ZXN0GhMuc2lsby52MS5TeXN0ZW1JbmZvEjoKCkdldE5ldHdvcmsSGi5zaWxvLnYxLkdldE5ldHdvcmtSZXF1ZXN0GhAuc2lsby52MS5OZXR3b3JrEkQKD0FwcGx5Q29ubmVjdGlvbhIfLnNpbG8udjEuQXBwbHlDb25uZWN0aW9uUmVxdWVzdBoQLnNpbG8udjEuTmV0d29yaxJCCg5Db25maXJtTmV0d29yaxIeLnNpbG8udjEuQ29uZmlybU5ldHdvcmtSZXF1ZXN0GhAuc2lsby52MS5OZXR3b3JrEkQKD1JvbGxCYWNrTmV0d29yaxIfLnNpbG8udjEuUm9sbEJhY2tOZXR3b3JrUmVxdWVzdBoQLnNpbG8udjEuTmV0d29yaxI6CgpHZXRVcGRhdGVzEhouc2lsby52MS5HZXRVcGRhdGVzUmVxdWVzdBoQLnNpbG8udjEuVXBkYXRlcxI4CglSdW5VcGRhdGUSGS5zaWxvLnYxLlJ1blVwZGF0ZVJlcXVlc3QaEC5zaWxvLnYxLlVwZGF0ZXMSRAoPU2V0VXBkYXRlUG9saWN5Eh8uc2lsby52MS5TZXRVcGRhdGVQb2xpY3lSZXF1ZXN0GhAuc2lsby52MS5VcGRhdGVzEkYKEFNldFVwZGF0ZUNoYW5uZWwSIC5zaWxvLnYxLlNldFVwZGF0ZUNoYW5uZWxSZXF1ZXN0GhAuc2lsby52MS5VcGRhdGVzElEKEkxpc3RVcGRhdGVDaGFubmVscxIiLnNpbG8udjEuTGlzdFVwZGF0ZUNoYW5uZWxzUmVxdWVzdBoXLnNpbG8udjEuVXBkYXRlQ2hhbm5lbHMSNgoFUG93ZXISFS5zaWxvLnYxLlBvd2VyUmVxdWVzdBoWLnNpbG8udjEuUG93ZXJSZXNwb25zZRI/CghSZWFkTG9ncxIYLnNpbG8udjEuUmVhZExvZ3NSZXF1ZXN0Ghkuc2lsby52MS5SZWFkTG9nc1Jlc3BvbnNlEmAKE1JldGlyZUZpcnN0UGFzc3dvcmQSIy5zaWxvLnYxLlJldGlyZUZpcnN0UGFzc3dvcmRSZXF1ZXN0GiQuc2lsby52MS5SZXRpcmVGaXJzdFBhc3N3b3JkUmVzcG9uc2USPwoMTGlzdFNlcnZpY2VzEhwuc2lsby52MS5MaXN0U2VydmljZXNSZXF1ZXN0GhEuc2lsby52MS5TZXJ2aWNlcxI7CgpTZXRTZXJ2aWNlEhouc2lsby52MS5TZXRTZXJ2aWNlUmVxdWVzdBoRLnNpbG8udjEuU2VydmljZXNCH1odc2lsby5hZ2VudC9nZW4vc2lsby92MTtzaWxvdjFiBnByb3RvMw");
 
 /**
  * @generated from message silo.v1.GetSystemRequest
@@ -848,7 +848,7 @@ export const PowerResponseSchema: GenMessage<PowerResponse> = /*@__PURE__*/
  */
 export type ReadLogsRequest = Message<"silo.v1.ReadLogsRequest"> & {
   /**
-   * silo, silodb, silocaddy, siloosd, updates or system.
+   * silo, silodb, silocaddy, siloembed, siloosd, updates or system.
    *
    * @generated from field: string source = 1;
    */
@@ -921,6 +921,107 @@ export const LogLineSchema: GenMessage<LogLine> = /*@__PURE__*/
   messageDesc(file_silo_v1_siloos, 28);
 
 /**
+ * @generated from message silo.v1.ListServicesRequest
+ */
+export type ListServicesRequest = Message<"silo.v1.ListServicesRequest"> & {
+};
+
+/**
+ * Describes the message silo.v1.ListServicesRequest.
+ * Use `create(ListServicesRequestSchema)` to create a new message.
+ */
+export const ListServicesRequestSchema: GenMessage<ListServicesRequest> = /*@__PURE__*/
+  messageDesc(file_silo_v1_siloos, 29);
+
+/**
+ * @generated from message silo.v1.Services
+ */
+export type Services = Message<"silo.v1.Services"> & {
+  /**
+   * @generated from field: repeated silo.v1.OptionalService services = 1;
+   */
+  services: OptionalService[];
+};
+
+/**
+ * Describes the message silo.v1.Services.
+ * Use `create(ServicesSchema)` to create a new message.
+ */
+export const ServicesSchema: GenMessage<Services> = /*@__PURE__*/
+  messageDesc(file_silo_v1_siloos, 30);
+
+/**
+ * @generated from message silo.v1.OptionalService
+ */
+export type OptionalService = Message<"silo.v1.OptionalService"> & {
+  /**
+   * siloosd's name for it: embedder.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * On: it starts with the machine. Off: stopped and kept from starting.
+   *
+   * @generated from field: bool enabled = 2;
+   */
+  enabled: boolean;
+
+  /**
+   * running, starting, stopped or failed.
+   *
+   * @generated from field: string state = 3;
+   */
+  state: string;
+
+  /**
+   * Its ReadLogs source.
+   *
+   * @generated from field: string log_source = 4;
+   */
+  logSource: string;
+
+  /**
+   * Filled by the control plane, never siloosd: Silo is set to use it now
+   * (the embedder: the embedding model is the Silo Embedder's), so switching
+   * it off takes something away.
+   *
+   * @generated from field: bool in_use = 5;
+   */
+  inUse: boolean;
+};
+
+/**
+ * Describes the message silo.v1.OptionalService.
+ * Use `create(OptionalServiceSchema)` to create a new message.
+ */
+export const OptionalServiceSchema: GenMessage<OptionalService> = /*@__PURE__*/
+  messageDesc(file_silo_v1_siloos, 31);
+
+/**
+ * @generated from message silo.v1.SetServiceRequest
+ */
+export type SetServiceRequest = Message<"silo.v1.SetServiceRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: bool enabled = 2;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message silo.v1.SetServiceRequest.
+ * Use `create(SetServiceRequestSchema)` to create a new message.
+ */
+export const SetServiceRequestSchema: GenMessage<SetServiceRequest> = /*@__PURE__*/
+  messageDesc(file_silo_v1_siloos, 32);
+
+/**
  * @generated from message silo.v1.GetSiloOSRequest
  */
 export type GetSiloOSRequest = Message<"silo.v1.GetSiloOSRequest"> & {
@@ -931,7 +1032,7 @@ export type GetSiloOSRequest = Message<"silo.v1.GetSiloOSRequest"> & {
  * Use `create(GetSiloOSRequestSchema)` to create a new message.
  */
 export const GetSiloOSRequestSchema: GenMessage<GetSiloOSRequest> = /*@__PURE__*/
-  messageDesc(file_silo_v1_siloos, 29);
+  messageDesc(file_silo_v1_siloos, 33);
 
 /**
  * @generated from message silo.v1.SiloOSStatus
@@ -968,7 +1069,7 @@ export type SiloOSStatus = Message<"silo.v1.SiloOSStatus"> & {
  * Use `create(SiloOSStatusSchema)` to create a new message.
  */
 export const SiloOSStatusSchema: GenMessage<SiloOSStatus> = /*@__PURE__*/
-  messageDesc(file_silo_v1_siloos, 30);
+  messageDesc(file_silo_v1_siloos, 34);
 
 /**
  * ProxyStatus is the HTTPS proxy (Caddy) as the control plane configures it
@@ -1068,7 +1169,7 @@ export type ProxyStatus = Message<"silo.v1.ProxyStatus"> & {
  * Use `create(ProxyStatusSchema)` to create a new message.
  */
 export const ProxyStatusSchema: GenMessage<ProxyStatus> = /*@__PURE__*/
-  messageDesc(file_silo_v1_siloos, 31);
+  messageDesc(file_silo_v1_siloos, 35);
 
 /**
  * @generated from message silo.v1.RetireFirstPasswordRequest
@@ -1081,7 +1182,7 @@ export type RetireFirstPasswordRequest = Message<"silo.v1.RetireFirstPasswordReq
  * Use `create(RetireFirstPasswordRequestSchema)` to create a new message.
  */
 export const RetireFirstPasswordRequestSchema: GenMessage<RetireFirstPasswordRequest> = /*@__PURE__*/
-  messageDesc(file_silo_v1_siloos, 32);
+  messageDesc(file_silo_v1_siloos, 36);
 
 /**
  * @generated from message silo.v1.RetireFirstPasswordResponse
@@ -1094,7 +1195,7 @@ export type RetireFirstPasswordResponse = Message<"silo.v1.RetireFirstPasswordRe
  * Use `create(RetireFirstPasswordResponseSchema)` to create a new message.
  */
 export const RetireFirstPasswordResponseSchema: GenMessage<RetireFirstPasswordResponse> = /*@__PURE__*/
-  messageDesc(file_silo_v1_siloos, 33);
+  messageDesc(file_silo_v1_siloos, 37);
 
 /**
  * SiloOSD is siloosd, the SiloOS host daemon (cmd/siloosd, internal/siloosd):
@@ -1259,6 +1360,29 @@ export const SiloOSD: GenService<{
     methodKind: "unary";
     input: typeof RetireFirstPasswordRequestSchema;
     output: typeof RetireFirstPasswordResponseSchema;
+  },
+  /**
+   * ListServices lists the optional services: what SiloOS runs beside Silo
+   * that Silo works without (the Silo Embedder). The list is siloosd's own
+   * (internal/siloosd/services.go); a caller never names a unit.
+   *
+   * @generated from rpc silo.v1.SiloOSD.ListServices
+   */
+  listServices: {
+    methodKind: "unary";
+    input: typeof ListServicesRequestSchema;
+    output: typeof ServicesSchema;
+  },
+  /**
+   * SetService switches one of them on (started now and at every boot) or
+   * off (stopped, and kept from starting), by its id in that list.
+   *
+   * @generated from rpc silo.v1.SiloOSD.SetService
+   */
+  setService: {
+    methodKind: "unary";
+    input: typeof SetServiceRequestSchema;
+    output: typeof ServicesSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_silo_v1_siloos, 0);

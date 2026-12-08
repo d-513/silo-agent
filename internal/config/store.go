@@ -151,11 +151,20 @@ func (s *Store) reloadLocked() error {
 	y := koanf.New(".")
 	_ = y.Load(file.Provider(s.path), yaml.Parser())
 	e := koanf.New(".")
-	if err := e.Load(env.Provider(".", env.Opt{Prefix: "SILO_", TransformFunc: envValue}), nil); err != nil {
+	if err := e.Load(env.Provider(".", env.Opt{Prefix: EnvPrefix, TransformFunc: envValue}), nil); err != nil {
+		return err
+	}
+	// The machine's defaults (SILO_DEFAULT_*) sit between the built-in ones
+	// and the file, so the operator's own choice replaces them.
+	d := koanf.New(".")
+	if err := d.Load(env.Provider(".", env.Opt{Prefix: MachinePrefix, TransformFunc: machineValue}), nil); err != nil {
 		return err
 	}
 	m := koanf.New(".")
 	setDefaults(m)
+	if err := m.Merge(d); err != nil {
+		return err
+	}
 	if err := m.Merge(y); err != nil {
 		return err
 	}
@@ -173,6 +182,7 @@ func (s *Store) reloadLocked() error {
 	c.fillImages()
 	s.yaml = y
 	s.env = e
+	s.machine = d
 	s.merged = m
 	s.live = c
 	return nil
@@ -212,7 +222,20 @@ func (s *Store) sourceLocked(key string) Source {
 	if s.yaml != nil && s.yaml.Exists(key) {
 		return SourceYAML
 	}
+	if s.machine != nil && s.machine.Exists(key) {
+		return SourceMachine
+	}
 	return SourceDefault
+}
+
+// envNameLocked is the variable a reader is pointed at for key: the one
+// that gave its machine default while that is in force, else the one that
+// would set it.
+func (s *Store) envNameLocked(key string) string {
+	if s.sourceLocked(key) == SourceMachine {
+		return MachineEnvName(key)
+	}
+	return EnvName(key)
 }
 
 func (s *Store) YAML() ([]byte, error) {
@@ -237,7 +260,7 @@ func (s *Store) Fields() []Field {
 		}
 		out = append(out, Field{
 			Key: m.Key, Value: val, Source: s.sourceLocked(m.Key),
-			EnvName: EnvName(m.Key), Secret: m.Secret, Restart: m.Restart, Type: m.Type,
+			EnvName: s.envNameLocked(m.Key), Secret: m.Secret, Restart: m.Restart, Type: m.Type,
 		})
 	}
 	addFamily := func(prefix, id string, defs []settingdef.Def) {
@@ -245,7 +268,7 @@ func (s *Store) Fields() []Field {
 			key := prefix + id + "." + f.Key
 			out = append(out, Field{
 				Key: key, Value: s.merged.String(key), Source: s.sourceLocked(key),
-				EnvName: EnvName(key), Secret: f.Secret, Type: f.Type,
+				EnvName: s.envNameLocked(key), Secret: f.Secret, Type: f.Type,
 			})
 		}
 	}
@@ -348,7 +371,10 @@ func (s *Store) Patch(fields map[string]string) error {
 		return err
 	}
 	for k, v := range fields {
-		if v == "" && (isModelRole(k) || isImageKey(k)) {
+		// Emptied, a model or an image is no choice at all and its line
+		// leaves the file; but where the machine gives the key a default,
+		// that would bring the default back, so None is written as empty.
+		if v == "" && (isModelRole(k) || isImageKey(k)) && !(s.machine != nil && s.machine.Exists(k)) {
 			deleteNodeKey(node, k)
 			continue
 		}

@@ -316,3 +316,45 @@ func TestPutSettingsRejectsNonEmbeddingModel(t *testing.T) {
 		t.Fatalf("embedding_model %q", got)
 	}
 }
+
+// TestMemoriesAreEmbeddedAgainWhenTheModelChanges: vectors of two embedding
+// models share no space, so a memory an earlier model embedded is embedded
+// again with the one now set, or a search by meaning would never find it.
+func TestMemoriesAreEmbeddedAgainWhenTheModelChanges(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_76",
+		memCall("remember", `{"content":"The user's cat is named Miso"}`),
+		memCall("remember", `{"content":"Deploys happen on Fridays"}`),
+		dummy.Turn{Text: "ok"},
+	)
+	h := apptest.New(t)
+	bot := h.CreateBot("Mover")
+	run, _ := h.Send(bot.GetId(), h.FirstChat(bot.GetId()), "Test_76_Input")
+	h.WaitRun(run)
+
+	// As another model left them: its own vector, which says nothing here.
+	other := dummy.Embedding("zzz unrelated qqq")
+	if err := h.DB.Model(&db.Memory{}).Where("bot_id = ?", bot.GetId()).
+		Updates(map[string]any{"embedding": other, "embed_model": "old/model"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if n := h.App.Memory.Reembed(h.Ctx(), time.Now()); n != 2 {
+		t.Fatalf("embedded %d again, want 2", n)
+	}
+	var left int64
+	h.DB.Model(&db.Memory{}).Where("bot_id = ? AND embed_model <> ?", bot.GetId(), "dummy/embed").Count(&left)
+	if left != 0 {
+		t.Fatalf("%d memories still carry the old model", left)
+	}
+	res, err := h.Client.SearchMemories(h.Ctx(), connect.NewRequest(&v1.SearchMemoriesRequest{BotId: bot.GetId(), Query: "cat named"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ms := res.Msg.GetMemories(); len(ms) == 0 || !strings.Contains(ms[0].GetContent(), "Miso") || ms[0].GetDistance() > 0.6 {
+		t.Fatalf("search after the move: %v", ms)
+	}
+	// Nothing left to do is no work, and no model call.
+	if n := h.App.Memory.Reembed(h.Ctx(), time.Now()); n != 0 {
+		t.Fatalf("a second pass embedded %d", n)
+	}
+}

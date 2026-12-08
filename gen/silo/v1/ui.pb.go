@@ -28,6 +28,9 @@ const (
 	ConfigSource_CONFIG_SOURCE_DEFAULT     ConfigSource = 1
 	ConfigSource_CONFIG_SOURCE_YAML        ConfigSource = 2
 	ConfigSource_CONFIG_SOURCE_ENV         ConfigSource = 3
+	// A default this machine gives in a SILO_DEFAULT_* variable (env_name):
+	// it can be changed here, unlike CONFIG_SOURCE_ENV.
+	ConfigSource_CONFIG_SOURCE_MACHINE ConfigSource = 4
 )
 
 // Enum value maps for ConfigSource.
@@ -37,12 +40,14 @@ var (
 		1: "CONFIG_SOURCE_DEFAULT",
 		2: "CONFIG_SOURCE_YAML",
 		3: "CONFIG_SOURCE_ENV",
+		4: "CONFIG_SOURCE_MACHINE",
 	}
 	ConfigSource_value = map[string]int32{
 		"CONFIG_SOURCE_UNSPECIFIED": 0,
 		"CONFIG_SOURCE_DEFAULT":     1,
 		"CONFIG_SOURCE_YAML":        2,
 		"CONFIG_SOURCE_ENV":         3,
+		"CONFIG_SOURCE_MACHINE":     4,
 	}
 )
 
@@ -35341,12 +35346,13 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\x06bot_id\x18\x01 \x01(\tR\x05botId\"X\n" +
 	"\x16ListBackgroundResponse\x12(\n" +
 	"\x05calls\x18\x01 \x03(\v2\x12.silo.v1.ModelCallR\x05calls\x12\x14\n" +
-	"\x05since\x18\x02 \x01(\tR\x05since*w\n" +
+	"\x05since\x18\x02 \x01(\tR\x05since*\x92\x01\n" +
 	"\fConfigSource\x12\x1d\n" +
 	"\x19CONFIG_SOURCE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CONFIG_SOURCE_DEFAULT\x10\x01\x12\x16\n" +
 	"\x12CONFIG_SOURCE_YAML\x10\x02\x12\x15\n" +
-	"\x11CONFIG_SOURCE_ENV\x10\x032˒\x01\n" +
+	"\x11CONFIG_SOURCE_ENV\x10\x03\x12\x19\n" +
+	"\x15CONFIG_SOURCE_MACHINE\x10\x042Փ\x01\n" +
 	"\x02UI\x129\n" +
 	"\x06SignIn\x12\x16.silo.v1.SignInRequest\x1a\x17.silo.v1.SignInResponse\x12<\n" +
 	"\aSignOut\x12\x17.silo.v1.SignOutRequest\x1a\x18.silo.v1.SignOutResponse\x12-\n" +
@@ -35571,7 +35577,9 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"\x16SetSiloOSUpdateChannel\x12 .silo.v1.SetUpdateChannelRequest\x1a\x10.silo.v1.Updates\x12W\n" +
 	"\x18ListSiloOSUpdateChannels\x12\".silo.v1.ListUpdateChannelsRequest\x1a\x17.silo.v1.UpdateChannels\x12<\n" +
 	"\vSiloOSPower\x12\x15.silo.v1.PowerRequest\x1a\x16.silo.v1.PowerResponse\x12E\n" +
-	"\x0eReadSiloOSLogs\x12\x18.silo.v1.ReadLogsRequest\x1a\x19.silo.v1.ReadLogsResponse\x12Q\n" +
+	"\x0eReadSiloOSLogs\x12\x18.silo.v1.ReadLogsRequest\x1a\x19.silo.v1.ReadLogsResponse\x12E\n" +
+	"\x12ListSiloOSServices\x12\x1c.silo.v1.ListServicesRequest\x1a\x11.silo.v1.Services\x12A\n" +
+	"\x10SetSiloOSService\x12\x1a.silo.v1.SetServiceRequest\x1a\x11.silo.v1.Services\x12Q\n" +
 	"\x0eListConnectors\x12\x1e.silo.v1.ListConnectorsRequest\x1a\x1f.silo.v1.ListConnectorsResponse\x12F\n" +
 	"\x0fCreateConnector\x12\x1f.silo.v1.CreateConnectorRequest\x1a\x12.silo.v1.Connector\x12F\n" +
 	"\x0fUpdateConnector\x12\x1f.silo.v1.UpdateConnectorRequest\x1a\x12.silo.v1.Connector\x12T\n" +
@@ -36163,13 +36171,16 @@ var file_silo_v1_ui_proto_goTypes = []any{
 	(*ListUpdateChannelsRequest)(nil),      // 519: silo.v1.ListUpdateChannelsRequest
 	(*PowerRequest)(nil),                   // 520: silo.v1.PowerRequest
 	(*ReadLogsRequest)(nil),                // 521: silo.v1.ReadLogsRequest
-	(*SiloOSStatus)(nil),                   // 522: silo.v1.SiloOSStatus
-	(*SystemInfo)(nil),                     // 523: silo.v1.SystemInfo
-	(*Network)(nil),                        // 524: silo.v1.Network
-	(*Updates)(nil),                        // 525: silo.v1.Updates
-	(*UpdateChannels)(nil),                 // 526: silo.v1.UpdateChannels
-	(*PowerResponse)(nil),                  // 527: silo.v1.PowerResponse
-	(*ReadLogsResponse)(nil),               // 528: silo.v1.ReadLogsResponse
+	(*ListServicesRequest)(nil),            // 522: silo.v1.ListServicesRequest
+	(*SetServiceRequest)(nil),              // 523: silo.v1.SetServiceRequest
+	(*SiloOSStatus)(nil),                   // 524: silo.v1.SiloOSStatus
+	(*SystemInfo)(nil),                     // 525: silo.v1.SystemInfo
+	(*Network)(nil),                        // 526: silo.v1.Network
+	(*Updates)(nil),                        // 527: silo.v1.Updates
+	(*UpdateChannels)(nil),                 // 528: silo.v1.UpdateChannels
+	(*PowerResponse)(nil),                  // 529: silo.v1.PowerResponse
+	(*ReadLogsResponse)(nil),               // 530: silo.v1.ReadLogsResponse
+	(*Services)(nil),                       // 531: silo.v1.Services
 }
 var file_silo_v1_ui_proto_depIdxs = []int32{
 	7,   // 0: silo.v1.SignInResponse.user:type_name -> silo.v1.User
@@ -36563,312 +36574,316 @@ var file_silo_v1_ui_proto_depIdxs = []int32{
 	519, // 388: silo.v1.UI.ListSiloOSUpdateChannels:input_type -> silo.v1.ListUpdateChannelsRequest
 	520, // 389: silo.v1.UI.SiloOSPower:input_type -> silo.v1.PowerRequest
 	521, // 390: silo.v1.UI.ReadSiloOSLogs:input_type -> silo.v1.ReadLogsRequest
-	378, // 391: silo.v1.UI.ListConnectors:input_type -> silo.v1.ListConnectorsRequest
-	381, // 392: silo.v1.UI.CreateConnector:input_type -> silo.v1.CreateConnectorRequest
-	382, // 393: silo.v1.UI.UpdateConnector:input_type -> silo.v1.UpdateConnectorRequest
-	383, // 394: silo.v1.UI.DeleteConnector:input_type -> silo.v1.DeleteConnectorRequest
-	386, // 395: silo.v1.UI.ListBotConnectors:input_type -> silo.v1.ListBotConnectorsRequest
-	388, // 396: silo.v1.UI.AttachConnector:input_type -> silo.v1.AttachConnectorRequest
-	389, // 397: silo.v1.UI.CreateBotConnector:input_type -> silo.v1.CreateBotConnectorRequest
-	390, // 398: silo.v1.UI.DetachConnector:input_type -> silo.v1.DetachConnectorRequest
-	392, // 399: silo.v1.UI.ListSpaceConnectors:input_type -> silo.v1.ListSpaceConnectorsRequest
-	393, // 400: silo.v1.UI.GrantConnector:input_type -> silo.v1.GrantConnectorRequest
-	394, // 401: silo.v1.UI.RevokeConnector:input_type -> silo.v1.RevokeConnectorRequest
-	396, // 402: silo.v1.UI.RefreshBotConnector:input_type -> silo.v1.RefreshBotConnectorRequest
-	397, // 403: silo.v1.UI.StartConnectorAuth:input_type -> silo.v1.StartConnectorAuthRequest
-	399, // 404: silo.v1.UI.SeedConnectors:input_type -> silo.v1.SeedConnectorsRequest
-	401, // 405: silo.v1.UI.SeedSkills:input_type -> silo.v1.SeedSkillsRequest
-	404, // 406: silo.v1.UI.ListSkills:input_type -> silo.v1.ListSkillsRequest
-	406, // 407: silo.v1.UI.InstallSkill:input_type -> silo.v1.InstallSkillRequest
-	408, // 408: silo.v1.UI.DeleteSkill:input_type -> silo.v1.DeleteSkillRequest
-	411, // 409: silo.v1.UI.ListBotSkills:input_type -> silo.v1.ListBotSkillsRequest
-	413, // 410: silo.v1.UI.SetBotSkill:input_type -> silo.v1.SetBotSkillRequest
-	414, // 411: silo.v1.UI.ListSkillFiles:input_type -> silo.v1.ListSkillFilesRequest
-	415, // 412: silo.v1.UI.ReadSkillFile:input_type -> silo.v1.ReadSkillFileRequest
-	416, // 413: silo.v1.UI.SaveSkill:input_type -> silo.v1.SaveSkillRequest
-	420, // 414: silo.v1.UI.ListArtifacts:input_type -> silo.v1.ListArtifactsRequest
-	422, // 415: silo.v1.UI.DeleteArtifact:input_type -> silo.v1.DeleteArtifactRequest
-	425, // 416: silo.v1.UI.GetArtifact:input_type -> silo.v1.GetArtifactRequest
-	427, // 417: silo.v1.UI.ReadArtifactFile:input_type -> silo.v1.ReadArtifactFileRequest
-	429, // 418: silo.v1.UI.OpenArtifactApp:input_type -> silo.v1.OpenArtifactAppRequest
-	432, // 419: silo.v1.UI.ShareArtifact:input_type -> silo.v1.ShareArtifactRequest
-	433, // 420: silo.v1.UI.ListArtifactShares:input_type -> silo.v1.ListArtifactSharesRequest
-	435, // 421: silo.v1.UI.DeleteArtifactShare:input_type -> silo.v1.DeleteArtifactShareRequest
-	443, // 422: silo.v1.UI.ListChannelAdapters:input_type -> silo.v1.ListChannelAdaptersRequest
-	445, // 423: silo.v1.UI.ListBotChannels:input_type -> silo.v1.ListBotChannelsRequest
-	447, // 424: silo.v1.UI.CreateChannel:input_type -> silo.v1.CreateChannelRequest
-	448, // 425: silo.v1.UI.UpdateChannel:input_type -> silo.v1.UpdateChannelRequest
-	449, // 426: silo.v1.UI.DeleteChannel:input_type -> silo.v1.DeleteChannelRequest
-	451, // 427: silo.v1.UI.ChannelAction:input_type -> silo.v1.ChannelActionRequest
-	457, // 428: silo.v1.UI.ListDriveTemplates:input_type -> silo.v1.ListDriveTemplatesRequest
-	459, // 429: silo.v1.UI.ListDrives:input_type -> silo.v1.ListDrivesRequest
-	461, // 430: silo.v1.UI.SaveDrive:input_type -> silo.v1.SaveDriveRequest
-	466, // 431: silo.v1.UI.DeleteDrive:input_type -> silo.v1.DeleteDriveRequest
-	462, // 432: silo.v1.UI.ListSpaceDrives:input_type -> silo.v1.ListSpaceDrivesRequest
-	463, // 433: silo.v1.UI.GrantDrive:input_type -> silo.v1.GrantDriveRequest
-	464, // 434: silo.v1.UI.RevokeDrive:input_type -> silo.v1.RevokeDriveRequest
-	468, // 435: silo.v1.UI.BeginDriveAuth:input_type -> silo.v1.BeginDriveAuthRequest
-	470, // 436: silo.v1.UI.PickDriveOptions:input_type -> silo.v1.PickDriveOptionsRequest
-	472, // 437: silo.v1.UI.BrowseDrive:input_type -> silo.v1.BrowseDriveRequest
-	478, // 438: silo.v1.UI.GetDriveSettings:input_type -> silo.v1.GetDriveSettingsRequest
-	479, // 439: silo.v1.UI.PutDriveSettings:input_type -> silo.v1.PutDriveSettingsRequest
-	2,   // 440: silo.v1.UI.SignIn:output_type -> silo.v1.SignInResponse
-	4,   // 441: silo.v1.UI.SignOut:output_type -> silo.v1.SignOutResponse
-	6,   // 442: silo.v1.UI.Me:output_type -> silo.v1.MeResponse
-	9,   // 443: silo.v1.UI.AuthOptions:output_type -> silo.v1.AuthOptionsResponse
-	11,  // 444: silo.v1.UI.GetInvite:output_type -> silo.v1.InviteInfo
-	13,  // 445: silo.v1.UI.AcceptInvite:output_type -> silo.v1.AcceptInviteResponse
-	7,   // 446: silo.v1.UI.ChangeEmail:output_type -> silo.v1.User
-	7,   // 447: silo.v1.UI.SetLanguage:output_type -> silo.v1.User
-	7,   // 448: silo.v1.UI.ChangePassword:output_type -> silo.v1.User
-	19,  // 449: silo.v1.UI.ListSessions:output_type -> silo.v1.ListSessionsResponse
-	19,  // 450: silo.v1.UI.RevokeSession:output_type -> silo.v1.ListSessionsResponse
-	19,  // 451: silo.v1.UI.RevokeOtherSessions:output_type -> silo.v1.ListSessionsResponse
-	23,  // 452: silo.v1.UI.StartTOTP:output_type -> silo.v1.StartTOTPResponse
-	25,  // 453: silo.v1.UI.ConfirmTOTP:output_type -> silo.v1.RecoveryCodes
-	7,   // 454: silo.v1.UI.DisableTOTP:output_type -> silo.v1.User
-	25,  // 455: silo.v1.UI.NewRecoveryCodes:output_type -> silo.v1.RecoveryCodes
-	29,  // 456: silo.v1.UI.ListUsers:output_type -> silo.v1.ListUsersResponse
-	7,   // 457: silo.v1.UI.UpdateUser:output_type -> silo.v1.User
-	32,  // 458: silo.v1.UI.DeleteUser:output_type -> silo.v1.DeleteUserResponse
-	33,  // 459: silo.v1.UI.CreateInvite:output_type -> silo.v1.Invite
-	36,  // 460: silo.v1.UI.DeleteInvite:output_type -> silo.v1.DeleteInviteResponse
-	38,  // 461: silo.v1.UI.CheckOIDC:output_type -> silo.v1.CheckOIDCResponse
-	40,  // 462: silo.v1.UI.CheckSearch:output_type -> silo.v1.CheckSearchResponse
-	47,  // 463: silo.v1.UI.ListSpaces:output_type -> silo.v1.ListSpacesResponse
-	45,  // 464: silo.v1.UI.GetSpace:output_type -> silo.v1.Space
-	45,  // 465: silo.v1.UI.CreateSpace:output_type -> silo.v1.Space
-	45,  // 466: silo.v1.UI.UpdateSpace:output_type -> silo.v1.Space
-	52,  // 467: silo.v1.UI.DeleteSpace:output_type -> silo.v1.DeleteSpaceResponse
-	45,  // 468: silo.v1.UI.TransferSpace:output_type -> silo.v1.Space
-	56,  // 469: silo.v1.UI.ListSpacePeople:output_type -> silo.v1.ListSpacePeopleResponse
-	54,  // 470: silo.v1.UI.SetSpaceRole:output_type -> silo.v1.SpacePerson
-	61,  // 471: silo.v1.UI.PlanSpaceRemoval:output_type -> silo.v1.SpaceRemovalPlan
-	64,  // 472: silo.v1.UI.RemoveSpacePerson:output_type -> silo.v1.RemoveSpacePersonResponse
-	67,  // 473: silo.v1.UI.CreateSpaceInvite:output_type -> silo.v1.SpaceInviteLink
-	69,  // 474: silo.v1.UI.ListSpaceInvites:output_type -> silo.v1.ListSpaceInvitesResponse
-	71,  // 475: silo.v1.UI.DeleteSpaceInvite:output_type -> silo.v1.DeleteSpaceInviteResponse
-	73,  // 476: silo.v1.UI.GetSpaceInvite:output_type -> silo.v1.SpaceInviteInfo
-	75,  // 477: silo.v1.UI.JoinSpace:output_type -> silo.v1.JoinSpaceResponse
-	78,  // 478: silo.v1.UI.ListBotPeople:output_type -> silo.v1.ListBotPeopleResponse
-	80,  // 479: silo.v1.UI.AddBotPerson:output_type -> silo.v1.AddBotPersonResponse
-	76,  // 480: silo.v1.UI.SetBotRole:output_type -> silo.v1.BotPerson
-	83,  // 481: silo.v1.UI.RemoveBotPerson:output_type -> silo.v1.RemoveBotPersonResponse
-	85,  // 482: silo.v1.UI.SetLendShared:output_type -> silo.v1.SetLendSharedResponse
-	87,  // 483: silo.v1.UI.ListSpaceRules:output_type -> silo.v1.ListSpaceRulesResponse
-	304, // 484: silo.v1.UI.SetSpaceRule:output_type -> silo.v1.Rule
-	87,  // 485: silo.v1.UI.UpdateSpacePolicy:output_type -> silo.v1.ListSpaceRulesResponse
-	94,  // 486: silo.v1.UI.ListSpaceActivity:output_type -> silo.v1.ListSpaceActivityResponse
-	91,  // 487: silo.v1.UI.PlanMoveBot:output_type -> silo.v1.MoveBotPlan
-	44,  // 488: silo.v1.UI.MoveBot:output_type -> silo.v1.Bot
-	98,  // 489: silo.v1.UI.ListBots:output_type -> silo.v1.ListBotsResponse
-	44,  // 490: silo.v1.UI.CreateBot:output_type -> silo.v1.Bot
-	44,  // 491: silo.v1.UI.UpdateBot:output_type -> silo.v1.Bot
-	44,  // 492: silo.v1.UI.GetBot:output_type -> silo.v1.Bot
-	102, // 493: silo.v1.UI.GetContainer:output_type -> silo.v1.Container
-	44,  // 494: silo.v1.UI.StartBot:output_type -> silo.v1.Bot
-	44,  // 495: silo.v1.UI.StopBot:output_type -> silo.v1.Bot
-	44,  // 496: silo.v1.UI.ResetContainer:output_type -> silo.v1.Bot
-	153, // 497: silo.v1.UI.SetDesktopPaused:output_type -> silo.v1.SetDesktopPausedResponse
-	104, // 498: silo.v1.UI.ListBotContainers:output_type -> silo.v1.BotContainers
-	44,  // 499: silo.v1.UI.RemoveBotContainers:output_type -> silo.v1.Bot
-	110, // 500: silo.v1.UI.ListAdminContainers:output_type -> silo.v1.AdminContainers
-	113, // 501: silo.v1.UI.AdminContainerAction:output_type -> silo.v1.AdminActionResponse
-	113, // 502: silo.v1.UI.RemoveAdminBotContainers:output_type -> silo.v1.AdminActionResponse
-	114, // 503: silo.v1.UI.DeleteBot:output_type -> silo.v1.DeleteBotResponse
-	117, // 504: silo.v1.UI.ListMemories:output_type -> silo.v1.ListMemoriesResponse
-	119, // 505: silo.v1.UI.SearchMemories:output_type -> silo.v1.SearchMemoriesResponse
-	121, // 506: silo.v1.UI.DeleteMemory:output_type -> silo.v1.DeleteMemoryResponse
-	115, // 507: silo.v1.UI.KeepMemory:output_type -> silo.v1.Memory
-	126, // 508: silo.v1.UI.ListKnowledge:output_type -> silo.v1.ListKnowledgeResponse
-	123, // 509: silo.v1.UI.AddKnowledgeFolder:output_type -> silo.v1.KnowledgeFolder
-	129, // 510: silo.v1.UI.RemoveKnowledgeFolder:output_type -> silo.v1.RemoveKnowledgeFolderResponse
-	123, // 511: silo.v1.UI.SyncKnowledge:output_type -> silo.v1.KnowledgeFolder
-	133, // 512: silo.v1.UI.SearchKnowledge:output_type -> silo.v1.SearchKnowledgeResponse
-	151, // 513: silo.v1.UI.ListFeed:output_type -> silo.v1.ListFeedResponse
-	155, // 514: silo.v1.UI.MarkFeedRead:output_type -> silo.v1.MarkFeedReadResponse
-	157, // 515: silo.v1.UI.DeleteFeedPost:output_type -> silo.v1.DeleteFeedPostResponse
-	159, // 516: silo.v1.UI.QuoteFeedPost:output_type -> silo.v1.QuoteFeedPostResponse
-	164, // 517: silo.v1.UI.ListDashboard:output_type -> silo.v1.ListDashboardResponse
-	178, // 518: silo.v1.UI.MarkDashboardRead:output_type -> silo.v1.MarkDashboardReadResponse
-	180, // 519: silo.v1.UI.DismissDashboardCard:output_type -> silo.v1.DismissDashboardCardResponse
-	182, // 520: silo.v1.UI.SubmitDashboardCard:output_type -> silo.v1.SubmitDashboardCardResponse
-	161, // 521: silo.v1.UI.ResolveSetupOffer:output_type -> silo.v1.SetupOffer
-	165, // 522: silo.v1.UI.RefreshWidget:output_type -> silo.v1.DashboardWidget
-	165, // 523: silo.v1.UI.SetWidgetState:output_type -> silo.v1.DashboardWidget
-	169, // 524: silo.v1.UI.RunWidgetAction:output_type -> silo.v1.RunWidgetActionResponse
-	172, // 525: silo.v1.UI.ArrangeDashboard:output_type -> silo.v1.ArrangeDashboardResponse
-	174, // 526: silo.v1.UI.RemoveWidget:output_type -> silo.v1.RemoveWidgetResponse
-	176, // 527: silo.v1.UI.AskDashboard:output_type -> silo.v1.AskDashboardResponse
-	185, // 528: silo.v1.UI.ListTunnels:output_type -> silo.v1.ListTunnelsResponse
-	183, // 529: silo.v1.UI.CreateTunnel:output_type -> silo.v1.Tunnel
-	183, // 530: silo.v1.UI.UpdateTunnel:output_type -> silo.v1.Tunnel
-	189, // 531: silo.v1.UI.DeleteTunnel:output_type -> silo.v1.DeleteTunnelResponse
-	194, // 532: silo.v1.UI.ListMail:output_type -> silo.v1.ListMailResponse
-	192, // 533: silo.v1.UI.GetMail:output_type -> silo.v1.Mail
-	197, // 534: silo.v1.UI.DeleteMail:output_type -> silo.v1.DeleteMailResponse
-	190, // 535: silo.v1.UI.UpdateMailbox:output_type -> silo.v1.Mailbox
-	190, // 536: silo.v1.UI.RotateMailbox:output_type -> silo.v1.Mailbox
-	202, // 537: silo.v1.UI.ListAutomations:output_type -> silo.v1.ListAutomationsResponse
-	200, // 538: silo.v1.UI.CreateAutomation:output_type -> silo.v1.Automation
-	200, // 539: silo.v1.UI.UpdateAutomation:output_type -> silo.v1.Automation
-	206, // 540: silo.v1.UI.DeleteAutomation:output_type -> silo.v1.DeleteAutomationResponse
-	208, // 541: silo.v1.UI.RunAutomation:output_type -> silo.v1.RunAutomationResponse
-	225, // 542: silo.v1.UI.ListChats:output_type -> silo.v1.ListChatsResponse
-	209, // 543: silo.v1.UI.CreateChat:output_type -> silo.v1.Chat
-	209, // 544: silo.v1.UI.RenameChat:output_type -> silo.v1.Chat
-	230, // 545: silo.v1.UI.DeleteChat:output_type -> silo.v1.DeleteChatResponse
-	209, // 546: silo.v1.UI.SetChatHidden:output_type -> silo.v1.Chat
-	209, // 547: silo.v1.UI.SetChatModel:output_type -> silo.v1.Chat
-	209, // 548: silo.v1.UI.SetChatThinking:output_type -> silo.v1.Chat
-	212, // 549: silo.v1.UI.ListModels:output_type -> silo.v1.ListModelsResponse
-	221, // 550: silo.v1.UI.Transcribe:output_type -> silo.v1.TranscribeResponse
-	215, // 551: silo.v1.UI.ListVoices:output_type -> silo.v1.ListVoicesResponse
-	44,  // 552: silo.v1.UI.SetBotVoice:output_type -> silo.v1.Bot
-	218, // 553: silo.v1.UI.PrepareSpeech:output_type -> silo.v1.PrepareSpeechResponse
-	234, // 554: silo.v1.UI.Send:output_type -> silo.v1.SendResponse
-	241, // 555: silo.v1.UI.StopRun:output_type -> silo.v1.StopRunResponse
-	243, // 556: silo.v1.UI.StreamRun:output_type -> silo.v1.RunEvent
-	239, // 557: silo.v1.UI.ListChatEvents:output_type -> silo.v1.ListChatEventsResponse
-	484, // 558: silo.v1.UI.ListRuns:output_type -> silo.v1.ListRunsResponse
-	488, // 559: silo.v1.UI.GetRunCalls:output_type -> silo.v1.GetRunCallsResponse
-	490, // 560: silo.v1.UI.ListBackground:output_type -> silo.v1.ListBackgroundResponse
-	237, // 561: silo.v1.UI.ListCommands:output_type -> silo.v1.ListCommandsResponse
-	234, // 562: silo.v1.UI.EditMessage:output_type -> silo.v1.SendResponse
-	247, // 563: silo.v1.UI.DeleteMessage:output_type -> silo.v1.DeleteMessageResponse
-	249, // 564: silo.v1.UI.DivergeChat:output_type -> silo.v1.DivergeChatResponse
-	251, // 565: silo.v1.UI.CompactChat:output_type -> silo.v1.CompactChatResponse
-	253, // 566: silo.v1.UI.RetryRun:output_type -> silo.v1.RetryRunResponse
-	255, // 567: silo.v1.UI.CollectMemories:output_type -> silo.v1.CollectMemoriesResponse
-	258, // 568: silo.v1.UI.ListSubagents:output_type -> silo.v1.ListSubagentsResponse
-	256, // 569: silo.v1.UI.GetSubagent:output_type -> silo.v1.Subagent
-	261, // 570: silo.v1.UI.StopSubagent:output_type -> silo.v1.StopSubagentResponse
-	264, // 571: silo.v1.UI.ListJobs:output_type -> silo.v1.ListJobsResponse
-	266, // 572: silo.v1.UI.StopJob:output_type -> silo.v1.StopJobResponse
-	268, // 573: silo.v1.UI.GetJobLog:output_type -> silo.v1.GetJobLogResponse
-	289, // 574: silo.v1.UI.GetTaskboard:output_type -> silo.v1.Taskboard
-	289, // 575: silo.v1.UI.ClearTaskboard:output_type -> silo.v1.Taskboard
-	275, // 576: silo.v1.UI.ListRooms:output_type -> silo.v1.ListRoomsResponse
-	269, // 577: silo.v1.UI.CreateRoom:output_type -> silo.v1.Room
-	269, // 578: silo.v1.UI.GetRoom:output_type -> silo.v1.Room
-	269, // 579: silo.v1.UI.UpdateRoom:output_type -> silo.v1.Room
-	280, // 580: silo.v1.UI.DeleteRoom:output_type -> silo.v1.DeleteRoomResponse
-	269, // 581: silo.v1.UI.AddRoomBot:output_type -> silo.v1.Room
-	269, // 582: silo.v1.UI.RemoveRoomBot:output_type -> silo.v1.Room
-	269, // 583: silo.v1.UI.AddRoomPerson:output_type -> silo.v1.Room
-	283, // 584: silo.v1.UI.RemoveRoomPerson:output_type -> silo.v1.RemoveRoomPersonResponse
-	272, // 585: silo.v1.UI.PostRoomMessage:output_type -> silo.v1.RoomMessage
-	273, // 586: silo.v1.UI.StreamRoom:output_type -> silo.v1.RoomEvent
-	287, // 587: silo.v1.UI.StopRoom:output_type -> silo.v1.StopRoomResponse
-	294, // 588: silo.v1.UI.ListSecrets:output_type -> silo.v1.ListSecretsResponse
-	292, // 589: silo.v1.UI.AddSecret:output_type -> silo.v1.SecretMeta
-	292, // 590: silo.v1.UI.UpdateSecret:output_type -> silo.v1.SecretMeta
-	298, // 591: silo.v1.UI.DeleteSecret:output_type -> silo.v1.DeleteSecretResponse
-	302, // 592: silo.v1.UI.ListApprovals:output_type -> silo.v1.ListApprovalsResponse
-	300, // 593: silo.v1.UI.DecideApproval:output_type -> silo.v1.Approval
-	307, // 594: silo.v1.UI.ListRules:output_type -> silo.v1.ListRulesResponse
-	304, // 595: silo.v1.UI.SetRule:output_type -> silo.v1.Rule
-	311, // 596: silo.v1.UI.ListOperatorRules:output_type -> silo.v1.ListOperatorRulesResponse
-	309, // 597: silo.v1.UI.SetOperatorRule:output_type -> silo.v1.OperatorRule
-	314, // 598: silo.v1.UI.DeleteOperatorRule:output_type -> silo.v1.DeleteOperatorRuleResponse
-	138, // 599: silo.v1.UI.ListChanges:output_type -> silo.v1.ListChangesResponse
-	143, // 600: silo.v1.UI.ListChangeFiles:output_type -> silo.v1.ListChangeFilesResponse
-	145, // 601: silo.v1.UI.GetChangePatch:output_type -> silo.v1.GetChangePatchResponse
-	148, // 602: silo.v1.UI.RestoreChange:output_type -> silo.v1.RestoreChangeResponse
-	141, // 603: silo.v1.UI.ListDriveChanges:output_type -> silo.v1.ListDriveChangesResponse
-	317, // 604: silo.v1.UI.ListFiles:output_type -> silo.v1.ListFilesResponse
-	319, // 605: silo.v1.UI.ReadFile:output_type -> silo.v1.ReadFileResponse
-	323, // 606: silo.v1.UI.Mkdir:output_type -> silo.v1.FileOpResponse
-	323, // 607: silo.v1.UI.RemoveFile:output_type -> silo.v1.FileOpResponse
-	323, // 608: silo.v1.UI.PutFile:output_type -> silo.v1.FileOpResponse
-	325, // 609: silo.v1.UI.GetSettings:output_type -> silo.v1.Settings
-	325, // 610: silo.v1.UI.PutSettings:output_type -> silo.v1.Settings
-	325, // 611: silo.v1.UI.SetModels:output_type -> silo.v1.Settings
-	332, // 612: silo.v1.UI.ListProviderModels:output_type -> silo.v1.ListProviderModelsResponse
-	334, // 613: silo.v1.UI.GetProviderAccount:output_type -> silo.v1.ProviderAccount
-	337, // 614: silo.v1.UI.BeginProviderSignIn:output_type -> silo.v1.BeginProviderSignInResponse
-	334, // 615: silo.v1.UI.FinishProviderSignIn:output_type -> silo.v1.ProviderAccount
-	334, // 616: silo.v1.UI.SignOutProvider:output_type -> silo.v1.ProviderAccount
-	342, // 617: silo.v1.UI.GetProviderProgram:output_type -> silo.v1.ProviderProgram
-	342, // 618: silo.v1.UI.InstallProviderProgram:output_type -> silo.v1.ProviderProgram
-	325, // 619: silo.v1.UI.SetConnectorVars:output_type -> silo.v1.Settings
-	325, // 620: silo.v1.UI.SetAutoenableConnectors:output_type -> silo.v1.Settings
-	354, // 621: silo.v1.UI.ListAuditEvents:output_type -> silo.v1.ListAuditEventsResponse
-	356, // 622: silo.v1.UI.AuditSummary:output_type -> silo.v1.AuditSummaryResponse
-	356, // 623: silo.v1.UI.MarkAuditRead:output_type -> silo.v1.AuditSummaryResponse
-	360, // 624: silo.v1.UI.ListTraffic:output_type -> silo.v1.ListTrafficResponse
-	362, // 625: silo.v1.UI.GetBotNetwork:output_type -> silo.v1.BotNetwork
-	362, // 626: silo.v1.UI.AddHostPattern:output_type -> silo.v1.BotNetwork
-	362, // 627: silo.v1.UI.RemoveHostPattern:output_type -> silo.v1.BotNetwork
-	362, // 628: silo.v1.UI.SetOtherProtocols:output_type -> silo.v1.BotNetwork
-	368, // 629: silo.v1.UI.GetEgressStatus:output_type -> silo.v1.EgressStatus
-	368, // 630: silo.v1.UI.RotateEgressCA:output_type -> silo.v1.EgressStatus
-	373, // 631: silo.v1.UI.ListLLMLogs:output_type -> silo.v1.ListLLMLogsResponse
-	522, // 632: silo.v1.UI.GetSiloOS:output_type -> silo.v1.SiloOSStatus
-	523, // 633: silo.v1.UI.SetSiloOSHostname:output_type -> silo.v1.SystemInfo
-	523, // 634: silo.v1.UI.SetSiloOSTime:output_type -> silo.v1.SystemInfo
-	524, // 635: silo.v1.UI.GetSiloOSNetwork:output_type -> silo.v1.Network
-	524, // 636: silo.v1.UI.ApplySiloOSConnection:output_type -> silo.v1.Network
-	524, // 637: silo.v1.UI.ConfirmSiloOSNetwork:output_type -> silo.v1.Network
-	524, // 638: silo.v1.UI.RollBackSiloOSNetwork:output_type -> silo.v1.Network
-	525, // 639: silo.v1.UI.GetSiloOSUpdates:output_type -> silo.v1.Updates
-	525, // 640: silo.v1.UI.RunSiloOSUpdate:output_type -> silo.v1.Updates
-	525, // 641: silo.v1.UI.SetSiloOSUpdatePolicy:output_type -> silo.v1.Updates
-	525, // 642: silo.v1.UI.SetSiloOSUpdateChannel:output_type -> silo.v1.Updates
-	526, // 643: silo.v1.UI.ListSiloOSUpdateChannels:output_type -> silo.v1.UpdateChannels
-	527, // 644: silo.v1.UI.SiloOSPower:output_type -> silo.v1.PowerResponse
-	528, // 645: silo.v1.UI.ReadSiloOSLogs:output_type -> silo.v1.ReadLogsResponse
-	379, // 646: silo.v1.UI.ListConnectors:output_type -> silo.v1.ListConnectorsResponse
-	377, // 647: silo.v1.UI.CreateConnector:output_type -> silo.v1.Connector
-	377, // 648: silo.v1.UI.UpdateConnector:output_type -> silo.v1.Connector
-	384, // 649: silo.v1.UI.DeleteConnector:output_type -> silo.v1.DeleteConnectorResponse
-	387, // 650: silo.v1.UI.ListBotConnectors:output_type -> silo.v1.ListBotConnectorsResponse
-	385, // 651: silo.v1.UI.AttachConnector:output_type -> silo.v1.BotConnector
-	385, // 652: silo.v1.UI.CreateBotConnector:output_type -> silo.v1.BotConnector
-	391, // 653: silo.v1.UI.DetachConnector:output_type -> silo.v1.DetachConnectorResponse
-	379, // 654: silo.v1.UI.ListSpaceConnectors:output_type -> silo.v1.ListConnectorsResponse
-	385, // 655: silo.v1.UI.GrantConnector:output_type -> silo.v1.BotConnector
-	395, // 656: silo.v1.UI.RevokeConnector:output_type -> silo.v1.RevokeConnectorResponse
-	385, // 657: silo.v1.UI.RefreshBotConnector:output_type -> silo.v1.BotConnector
-	398, // 658: silo.v1.UI.StartConnectorAuth:output_type -> silo.v1.StartConnectorAuthResponse
-	400, // 659: silo.v1.UI.SeedConnectors:output_type -> silo.v1.SeedConnectorsResponse
-	402, // 660: silo.v1.UI.SeedSkills:output_type -> silo.v1.SeedSkillsResponse
-	405, // 661: silo.v1.UI.ListSkills:output_type -> silo.v1.ListSkillsResponse
-	407, // 662: silo.v1.UI.InstallSkill:output_type -> silo.v1.InstallSkillResponse
-	409, // 663: silo.v1.UI.DeleteSkill:output_type -> silo.v1.DeleteSkillResponse
-	412, // 664: silo.v1.UI.ListBotSkills:output_type -> silo.v1.ListBotSkillsResponse
-	410, // 665: silo.v1.UI.SetBotSkill:output_type -> silo.v1.BotSkill
-	317, // 666: silo.v1.UI.ListSkillFiles:output_type -> silo.v1.ListFilesResponse
-	319, // 667: silo.v1.UI.ReadSkillFile:output_type -> silo.v1.ReadFileResponse
-	417, // 668: silo.v1.UI.SaveSkill:output_type -> silo.v1.SaveSkillResponse
-	421, // 669: silo.v1.UI.ListArtifacts:output_type -> silo.v1.ListArtifactsResponse
-	423, // 670: silo.v1.UI.DeleteArtifact:output_type -> silo.v1.DeleteArtifactResponse
-	426, // 671: silo.v1.UI.GetArtifact:output_type -> silo.v1.GetArtifactResponse
-	428, // 672: silo.v1.UI.ReadArtifactFile:output_type -> silo.v1.ReadArtifactFileResponse
-	430, // 673: silo.v1.UI.OpenArtifactApp:output_type -> silo.v1.OpenArtifactAppResponse
-	431, // 674: silo.v1.UI.ShareArtifact:output_type -> silo.v1.ArtifactShare
-	434, // 675: silo.v1.UI.ListArtifactShares:output_type -> silo.v1.ListArtifactSharesResponse
-	436, // 676: silo.v1.UI.DeleteArtifactShare:output_type -> silo.v1.DeleteArtifactShareResponse
-	444, // 677: silo.v1.UI.ListChannelAdapters:output_type -> silo.v1.ListChannelAdaptersResponse
-	446, // 678: silo.v1.UI.ListBotChannels:output_type -> silo.v1.ListBotChannelsResponse
-	442, // 679: silo.v1.UI.CreateChannel:output_type -> silo.v1.Channel
-	442, // 680: silo.v1.UI.UpdateChannel:output_type -> silo.v1.Channel
-	450, // 681: silo.v1.UI.DeleteChannel:output_type -> silo.v1.DeleteChannelResponse
-	452, // 682: silo.v1.UI.ChannelAction:output_type -> silo.v1.ChannelActionResponse
-	458, // 683: silo.v1.UI.ListDriveTemplates:output_type -> silo.v1.ListDriveTemplatesResponse
-	460, // 684: silo.v1.UI.ListDrives:output_type -> silo.v1.ListDrivesResponse
-	456, // 685: silo.v1.UI.SaveDrive:output_type -> silo.v1.Drive
-	467, // 686: silo.v1.UI.DeleteDrive:output_type -> silo.v1.DeleteDriveResponse
-	460, // 687: silo.v1.UI.ListSpaceDrives:output_type -> silo.v1.ListDrivesResponse
-	456, // 688: silo.v1.UI.GrantDrive:output_type -> silo.v1.Drive
-	465, // 689: silo.v1.UI.RevokeDrive:output_type -> silo.v1.RevokeDriveResponse
-	469, // 690: silo.v1.UI.BeginDriveAuth:output_type -> silo.v1.BeginDriveAuthResponse
-	471, // 691: silo.v1.UI.PickDriveOptions:output_type -> silo.v1.PickDriveOptionsResponse
-	474, // 692: silo.v1.UI.BrowseDrive:output_type -> silo.v1.BrowseDriveResponse
-	477, // 693: silo.v1.UI.GetDriveSettings:output_type -> silo.v1.DriveSettings
-	477, // 694: silo.v1.UI.PutDriveSettings:output_type -> silo.v1.DriveSettings
-	440, // [440:695] is the sub-list for method output_type
-	185, // [185:440] is the sub-list for method input_type
+	522, // 391: silo.v1.UI.ListSiloOSServices:input_type -> silo.v1.ListServicesRequest
+	523, // 392: silo.v1.UI.SetSiloOSService:input_type -> silo.v1.SetServiceRequest
+	378, // 393: silo.v1.UI.ListConnectors:input_type -> silo.v1.ListConnectorsRequest
+	381, // 394: silo.v1.UI.CreateConnector:input_type -> silo.v1.CreateConnectorRequest
+	382, // 395: silo.v1.UI.UpdateConnector:input_type -> silo.v1.UpdateConnectorRequest
+	383, // 396: silo.v1.UI.DeleteConnector:input_type -> silo.v1.DeleteConnectorRequest
+	386, // 397: silo.v1.UI.ListBotConnectors:input_type -> silo.v1.ListBotConnectorsRequest
+	388, // 398: silo.v1.UI.AttachConnector:input_type -> silo.v1.AttachConnectorRequest
+	389, // 399: silo.v1.UI.CreateBotConnector:input_type -> silo.v1.CreateBotConnectorRequest
+	390, // 400: silo.v1.UI.DetachConnector:input_type -> silo.v1.DetachConnectorRequest
+	392, // 401: silo.v1.UI.ListSpaceConnectors:input_type -> silo.v1.ListSpaceConnectorsRequest
+	393, // 402: silo.v1.UI.GrantConnector:input_type -> silo.v1.GrantConnectorRequest
+	394, // 403: silo.v1.UI.RevokeConnector:input_type -> silo.v1.RevokeConnectorRequest
+	396, // 404: silo.v1.UI.RefreshBotConnector:input_type -> silo.v1.RefreshBotConnectorRequest
+	397, // 405: silo.v1.UI.StartConnectorAuth:input_type -> silo.v1.StartConnectorAuthRequest
+	399, // 406: silo.v1.UI.SeedConnectors:input_type -> silo.v1.SeedConnectorsRequest
+	401, // 407: silo.v1.UI.SeedSkills:input_type -> silo.v1.SeedSkillsRequest
+	404, // 408: silo.v1.UI.ListSkills:input_type -> silo.v1.ListSkillsRequest
+	406, // 409: silo.v1.UI.InstallSkill:input_type -> silo.v1.InstallSkillRequest
+	408, // 410: silo.v1.UI.DeleteSkill:input_type -> silo.v1.DeleteSkillRequest
+	411, // 411: silo.v1.UI.ListBotSkills:input_type -> silo.v1.ListBotSkillsRequest
+	413, // 412: silo.v1.UI.SetBotSkill:input_type -> silo.v1.SetBotSkillRequest
+	414, // 413: silo.v1.UI.ListSkillFiles:input_type -> silo.v1.ListSkillFilesRequest
+	415, // 414: silo.v1.UI.ReadSkillFile:input_type -> silo.v1.ReadSkillFileRequest
+	416, // 415: silo.v1.UI.SaveSkill:input_type -> silo.v1.SaveSkillRequest
+	420, // 416: silo.v1.UI.ListArtifacts:input_type -> silo.v1.ListArtifactsRequest
+	422, // 417: silo.v1.UI.DeleteArtifact:input_type -> silo.v1.DeleteArtifactRequest
+	425, // 418: silo.v1.UI.GetArtifact:input_type -> silo.v1.GetArtifactRequest
+	427, // 419: silo.v1.UI.ReadArtifactFile:input_type -> silo.v1.ReadArtifactFileRequest
+	429, // 420: silo.v1.UI.OpenArtifactApp:input_type -> silo.v1.OpenArtifactAppRequest
+	432, // 421: silo.v1.UI.ShareArtifact:input_type -> silo.v1.ShareArtifactRequest
+	433, // 422: silo.v1.UI.ListArtifactShares:input_type -> silo.v1.ListArtifactSharesRequest
+	435, // 423: silo.v1.UI.DeleteArtifactShare:input_type -> silo.v1.DeleteArtifactShareRequest
+	443, // 424: silo.v1.UI.ListChannelAdapters:input_type -> silo.v1.ListChannelAdaptersRequest
+	445, // 425: silo.v1.UI.ListBotChannels:input_type -> silo.v1.ListBotChannelsRequest
+	447, // 426: silo.v1.UI.CreateChannel:input_type -> silo.v1.CreateChannelRequest
+	448, // 427: silo.v1.UI.UpdateChannel:input_type -> silo.v1.UpdateChannelRequest
+	449, // 428: silo.v1.UI.DeleteChannel:input_type -> silo.v1.DeleteChannelRequest
+	451, // 429: silo.v1.UI.ChannelAction:input_type -> silo.v1.ChannelActionRequest
+	457, // 430: silo.v1.UI.ListDriveTemplates:input_type -> silo.v1.ListDriveTemplatesRequest
+	459, // 431: silo.v1.UI.ListDrives:input_type -> silo.v1.ListDrivesRequest
+	461, // 432: silo.v1.UI.SaveDrive:input_type -> silo.v1.SaveDriveRequest
+	466, // 433: silo.v1.UI.DeleteDrive:input_type -> silo.v1.DeleteDriveRequest
+	462, // 434: silo.v1.UI.ListSpaceDrives:input_type -> silo.v1.ListSpaceDrivesRequest
+	463, // 435: silo.v1.UI.GrantDrive:input_type -> silo.v1.GrantDriveRequest
+	464, // 436: silo.v1.UI.RevokeDrive:input_type -> silo.v1.RevokeDriveRequest
+	468, // 437: silo.v1.UI.BeginDriveAuth:input_type -> silo.v1.BeginDriveAuthRequest
+	470, // 438: silo.v1.UI.PickDriveOptions:input_type -> silo.v1.PickDriveOptionsRequest
+	472, // 439: silo.v1.UI.BrowseDrive:input_type -> silo.v1.BrowseDriveRequest
+	478, // 440: silo.v1.UI.GetDriveSettings:input_type -> silo.v1.GetDriveSettingsRequest
+	479, // 441: silo.v1.UI.PutDriveSettings:input_type -> silo.v1.PutDriveSettingsRequest
+	2,   // 442: silo.v1.UI.SignIn:output_type -> silo.v1.SignInResponse
+	4,   // 443: silo.v1.UI.SignOut:output_type -> silo.v1.SignOutResponse
+	6,   // 444: silo.v1.UI.Me:output_type -> silo.v1.MeResponse
+	9,   // 445: silo.v1.UI.AuthOptions:output_type -> silo.v1.AuthOptionsResponse
+	11,  // 446: silo.v1.UI.GetInvite:output_type -> silo.v1.InviteInfo
+	13,  // 447: silo.v1.UI.AcceptInvite:output_type -> silo.v1.AcceptInviteResponse
+	7,   // 448: silo.v1.UI.ChangeEmail:output_type -> silo.v1.User
+	7,   // 449: silo.v1.UI.SetLanguage:output_type -> silo.v1.User
+	7,   // 450: silo.v1.UI.ChangePassword:output_type -> silo.v1.User
+	19,  // 451: silo.v1.UI.ListSessions:output_type -> silo.v1.ListSessionsResponse
+	19,  // 452: silo.v1.UI.RevokeSession:output_type -> silo.v1.ListSessionsResponse
+	19,  // 453: silo.v1.UI.RevokeOtherSessions:output_type -> silo.v1.ListSessionsResponse
+	23,  // 454: silo.v1.UI.StartTOTP:output_type -> silo.v1.StartTOTPResponse
+	25,  // 455: silo.v1.UI.ConfirmTOTP:output_type -> silo.v1.RecoveryCodes
+	7,   // 456: silo.v1.UI.DisableTOTP:output_type -> silo.v1.User
+	25,  // 457: silo.v1.UI.NewRecoveryCodes:output_type -> silo.v1.RecoveryCodes
+	29,  // 458: silo.v1.UI.ListUsers:output_type -> silo.v1.ListUsersResponse
+	7,   // 459: silo.v1.UI.UpdateUser:output_type -> silo.v1.User
+	32,  // 460: silo.v1.UI.DeleteUser:output_type -> silo.v1.DeleteUserResponse
+	33,  // 461: silo.v1.UI.CreateInvite:output_type -> silo.v1.Invite
+	36,  // 462: silo.v1.UI.DeleteInvite:output_type -> silo.v1.DeleteInviteResponse
+	38,  // 463: silo.v1.UI.CheckOIDC:output_type -> silo.v1.CheckOIDCResponse
+	40,  // 464: silo.v1.UI.CheckSearch:output_type -> silo.v1.CheckSearchResponse
+	47,  // 465: silo.v1.UI.ListSpaces:output_type -> silo.v1.ListSpacesResponse
+	45,  // 466: silo.v1.UI.GetSpace:output_type -> silo.v1.Space
+	45,  // 467: silo.v1.UI.CreateSpace:output_type -> silo.v1.Space
+	45,  // 468: silo.v1.UI.UpdateSpace:output_type -> silo.v1.Space
+	52,  // 469: silo.v1.UI.DeleteSpace:output_type -> silo.v1.DeleteSpaceResponse
+	45,  // 470: silo.v1.UI.TransferSpace:output_type -> silo.v1.Space
+	56,  // 471: silo.v1.UI.ListSpacePeople:output_type -> silo.v1.ListSpacePeopleResponse
+	54,  // 472: silo.v1.UI.SetSpaceRole:output_type -> silo.v1.SpacePerson
+	61,  // 473: silo.v1.UI.PlanSpaceRemoval:output_type -> silo.v1.SpaceRemovalPlan
+	64,  // 474: silo.v1.UI.RemoveSpacePerson:output_type -> silo.v1.RemoveSpacePersonResponse
+	67,  // 475: silo.v1.UI.CreateSpaceInvite:output_type -> silo.v1.SpaceInviteLink
+	69,  // 476: silo.v1.UI.ListSpaceInvites:output_type -> silo.v1.ListSpaceInvitesResponse
+	71,  // 477: silo.v1.UI.DeleteSpaceInvite:output_type -> silo.v1.DeleteSpaceInviteResponse
+	73,  // 478: silo.v1.UI.GetSpaceInvite:output_type -> silo.v1.SpaceInviteInfo
+	75,  // 479: silo.v1.UI.JoinSpace:output_type -> silo.v1.JoinSpaceResponse
+	78,  // 480: silo.v1.UI.ListBotPeople:output_type -> silo.v1.ListBotPeopleResponse
+	80,  // 481: silo.v1.UI.AddBotPerson:output_type -> silo.v1.AddBotPersonResponse
+	76,  // 482: silo.v1.UI.SetBotRole:output_type -> silo.v1.BotPerson
+	83,  // 483: silo.v1.UI.RemoveBotPerson:output_type -> silo.v1.RemoveBotPersonResponse
+	85,  // 484: silo.v1.UI.SetLendShared:output_type -> silo.v1.SetLendSharedResponse
+	87,  // 485: silo.v1.UI.ListSpaceRules:output_type -> silo.v1.ListSpaceRulesResponse
+	304, // 486: silo.v1.UI.SetSpaceRule:output_type -> silo.v1.Rule
+	87,  // 487: silo.v1.UI.UpdateSpacePolicy:output_type -> silo.v1.ListSpaceRulesResponse
+	94,  // 488: silo.v1.UI.ListSpaceActivity:output_type -> silo.v1.ListSpaceActivityResponse
+	91,  // 489: silo.v1.UI.PlanMoveBot:output_type -> silo.v1.MoveBotPlan
+	44,  // 490: silo.v1.UI.MoveBot:output_type -> silo.v1.Bot
+	98,  // 491: silo.v1.UI.ListBots:output_type -> silo.v1.ListBotsResponse
+	44,  // 492: silo.v1.UI.CreateBot:output_type -> silo.v1.Bot
+	44,  // 493: silo.v1.UI.UpdateBot:output_type -> silo.v1.Bot
+	44,  // 494: silo.v1.UI.GetBot:output_type -> silo.v1.Bot
+	102, // 495: silo.v1.UI.GetContainer:output_type -> silo.v1.Container
+	44,  // 496: silo.v1.UI.StartBot:output_type -> silo.v1.Bot
+	44,  // 497: silo.v1.UI.StopBot:output_type -> silo.v1.Bot
+	44,  // 498: silo.v1.UI.ResetContainer:output_type -> silo.v1.Bot
+	153, // 499: silo.v1.UI.SetDesktopPaused:output_type -> silo.v1.SetDesktopPausedResponse
+	104, // 500: silo.v1.UI.ListBotContainers:output_type -> silo.v1.BotContainers
+	44,  // 501: silo.v1.UI.RemoveBotContainers:output_type -> silo.v1.Bot
+	110, // 502: silo.v1.UI.ListAdminContainers:output_type -> silo.v1.AdminContainers
+	113, // 503: silo.v1.UI.AdminContainerAction:output_type -> silo.v1.AdminActionResponse
+	113, // 504: silo.v1.UI.RemoveAdminBotContainers:output_type -> silo.v1.AdminActionResponse
+	114, // 505: silo.v1.UI.DeleteBot:output_type -> silo.v1.DeleteBotResponse
+	117, // 506: silo.v1.UI.ListMemories:output_type -> silo.v1.ListMemoriesResponse
+	119, // 507: silo.v1.UI.SearchMemories:output_type -> silo.v1.SearchMemoriesResponse
+	121, // 508: silo.v1.UI.DeleteMemory:output_type -> silo.v1.DeleteMemoryResponse
+	115, // 509: silo.v1.UI.KeepMemory:output_type -> silo.v1.Memory
+	126, // 510: silo.v1.UI.ListKnowledge:output_type -> silo.v1.ListKnowledgeResponse
+	123, // 511: silo.v1.UI.AddKnowledgeFolder:output_type -> silo.v1.KnowledgeFolder
+	129, // 512: silo.v1.UI.RemoveKnowledgeFolder:output_type -> silo.v1.RemoveKnowledgeFolderResponse
+	123, // 513: silo.v1.UI.SyncKnowledge:output_type -> silo.v1.KnowledgeFolder
+	133, // 514: silo.v1.UI.SearchKnowledge:output_type -> silo.v1.SearchKnowledgeResponse
+	151, // 515: silo.v1.UI.ListFeed:output_type -> silo.v1.ListFeedResponse
+	155, // 516: silo.v1.UI.MarkFeedRead:output_type -> silo.v1.MarkFeedReadResponse
+	157, // 517: silo.v1.UI.DeleteFeedPost:output_type -> silo.v1.DeleteFeedPostResponse
+	159, // 518: silo.v1.UI.QuoteFeedPost:output_type -> silo.v1.QuoteFeedPostResponse
+	164, // 519: silo.v1.UI.ListDashboard:output_type -> silo.v1.ListDashboardResponse
+	178, // 520: silo.v1.UI.MarkDashboardRead:output_type -> silo.v1.MarkDashboardReadResponse
+	180, // 521: silo.v1.UI.DismissDashboardCard:output_type -> silo.v1.DismissDashboardCardResponse
+	182, // 522: silo.v1.UI.SubmitDashboardCard:output_type -> silo.v1.SubmitDashboardCardResponse
+	161, // 523: silo.v1.UI.ResolveSetupOffer:output_type -> silo.v1.SetupOffer
+	165, // 524: silo.v1.UI.RefreshWidget:output_type -> silo.v1.DashboardWidget
+	165, // 525: silo.v1.UI.SetWidgetState:output_type -> silo.v1.DashboardWidget
+	169, // 526: silo.v1.UI.RunWidgetAction:output_type -> silo.v1.RunWidgetActionResponse
+	172, // 527: silo.v1.UI.ArrangeDashboard:output_type -> silo.v1.ArrangeDashboardResponse
+	174, // 528: silo.v1.UI.RemoveWidget:output_type -> silo.v1.RemoveWidgetResponse
+	176, // 529: silo.v1.UI.AskDashboard:output_type -> silo.v1.AskDashboardResponse
+	185, // 530: silo.v1.UI.ListTunnels:output_type -> silo.v1.ListTunnelsResponse
+	183, // 531: silo.v1.UI.CreateTunnel:output_type -> silo.v1.Tunnel
+	183, // 532: silo.v1.UI.UpdateTunnel:output_type -> silo.v1.Tunnel
+	189, // 533: silo.v1.UI.DeleteTunnel:output_type -> silo.v1.DeleteTunnelResponse
+	194, // 534: silo.v1.UI.ListMail:output_type -> silo.v1.ListMailResponse
+	192, // 535: silo.v1.UI.GetMail:output_type -> silo.v1.Mail
+	197, // 536: silo.v1.UI.DeleteMail:output_type -> silo.v1.DeleteMailResponse
+	190, // 537: silo.v1.UI.UpdateMailbox:output_type -> silo.v1.Mailbox
+	190, // 538: silo.v1.UI.RotateMailbox:output_type -> silo.v1.Mailbox
+	202, // 539: silo.v1.UI.ListAutomations:output_type -> silo.v1.ListAutomationsResponse
+	200, // 540: silo.v1.UI.CreateAutomation:output_type -> silo.v1.Automation
+	200, // 541: silo.v1.UI.UpdateAutomation:output_type -> silo.v1.Automation
+	206, // 542: silo.v1.UI.DeleteAutomation:output_type -> silo.v1.DeleteAutomationResponse
+	208, // 543: silo.v1.UI.RunAutomation:output_type -> silo.v1.RunAutomationResponse
+	225, // 544: silo.v1.UI.ListChats:output_type -> silo.v1.ListChatsResponse
+	209, // 545: silo.v1.UI.CreateChat:output_type -> silo.v1.Chat
+	209, // 546: silo.v1.UI.RenameChat:output_type -> silo.v1.Chat
+	230, // 547: silo.v1.UI.DeleteChat:output_type -> silo.v1.DeleteChatResponse
+	209, // 548: silo.v1.UI.SetChatHidden:output_type -> silo.v1.Chat
+	209, // 549: silo.v1.UI.SetChatModel:output_type -> silo.v1.Chat
+	209, // 550: silo.v1.UI.SetChatThinking:output_type -> silo.v1.Chat
+	212, // 551: silo.v1.UI.ListModels:output_type -> silo.v1.ListModelsResponse
+	221, // 552: silo.v1.UI.Transcribe:output_type -> silo.v1.TranscribeResponse
+	215, // 553: silo.v1.UI.ListVoices:output_type -> silo.v1.ListVoicesResponse
+	44,  // 554: silo.v1.UI.SetBotVoice:output_type -> silo.v1.Bot
+	218, // 555: silo.v1.UI.PrepareSpeech:output_type -> silo.v1.PrepareSpeechResponse
+	234, // 556: silo.v1.UI.Send:output_type -> silo.v1.SendResponse
+	241, // 557: silo.v1.UI.StopRun:output_type -> silo.v1.StopRunResponse
+	243, // 558: silo.v1.UI.StreamRun:output_type -> silo.v1.RunEvent
+	239, // 559: silo.v1.UI.ListChatEvents:output_type -> silo.v1.ListChatEventsResponse
+	484, // 560: silo.v1.UI.ListRuns:output_type -> silo.v1.ListRunsResponse
+	488, // 561: silo.v1.UI.GetRunCalls:output_type -> silo.v1.GetRunCallsResponse
+	490, // 562: silo.v1.UI.ListBackground:output_type -> silo.v1.ListBackgroundResponse
+	237, // 563: silo.v1.UI.ListCommands:output_type -> silo.v1.ListCommandsResponse
+	234, // 564: silo.v1.UI.EditMessage:output_type -> silo.v1.SendResponse
+	247, // 565: silo.v1.UI.DeleteMessage:output_type -> silo.v1.DeleteMessageResponse
+	249, // 566: silo.v1.UI.DivergeChat:output_type -> silo.v1.DivergeChatResponse
+	251, // 567: silo.v1.UI.CompactChat:output_type -> silo.v1.CompactChatResponse
+	253, // 568: silo.v1.UI.RetryRun:output_type -> silo.v1.RetryRunResponse
+	255, // 569: silo.v1.UI.CollectMemories:output_type -> silo.v1.CollectMemoriesResponse
+	258, // 570: silo.v1.UI.ListSubagents:output_type -> silo.v1.ListSubagentsResponse
+	256, // 571: silo.v1.UI.GetSubagent:output_type -> silo.v1.Subagent
+	261, // 572: silo.v1.UI.StopSubagent:output_type -> silo.v1.StopSubagentResponse
+	264, // 573: silo.v1.UI.ListJobs:output_type -> silo.v1.ListJobsResponse
+	266, // 574: silo.v1.UI.StopJob:output_type -> silo.v1.StopJobResponse
+	268, // 575: silo.v1.UI.GetJobLog:output_type -> silo.v1.GetJobLogResponse
+	289, // 576: silo.v1.UI.GetTaskboard:output_type -> silo.v1.Taskboard
+	289, // 577: silo.v1.UI.ClearTaskboard:output_type -> silo.v1.Taskboard
+	275, // 578: silo.v1.UI.ListRooms:output_type -> silo.v1.ListRoomsResponse
+	269, // 579: silo.v1.UI.CreateRoom:output_type -> silo.v1.Room
+	269, // 580: silo.v1.UI.GetRoom:output_type -> silo.v1.Room
+	269, // 581: silo.v1.UI.UpdateRoom:output_type -> silo.v1.Room
+	280, // 582: silo.v1.UI.DeleteRoom:output_type -> silo.v1.DeleteRoomResponse
+	269, // 583: silo.v1.UI.AddRoomBot:output_type -> silo.v1.Room
+	269, // 584: silo.v1.UI.RemoveRoomBot:output_type -> silo.v1.Room
+	269, // 585: silo.v1.UI.AddRoomPerson:output_type -> silo.v1.Room
+	283, // 586: silo.v1.UI.RemoveRoomPerson:output_type -> silo.v1.RemoveRoomPersonResponse
+	272, // 587: silo.v1.UI.PostRoomMessage:output_type -> silo.v1.RoomMessage
+	273, // 588: silo.v1.UI.StreamRoom:output_type -> silo.v1.RoomEvent
+	287, // 589: silo.v1.UI.StopRoom:output_type -> silo.v1.StopRoomResponse
+	294, // 590: silo.v1.UI.ListSecrets:output_type -> silo.v1.ListSecretsResponse
+	292, // 591: silo.v1.UI.AddSecret:output_type -> silo.v1.SecretMeta
+	292, // 592: silo.v1.UI.UpdateSecret:output_type -> silo.v1.SecretMeta
+	298, // 593: silo.v1.UI.DeleteSecret:output_type -> silo.v1.DeleteSecretResponse
+	302, // 594: silo.v1.UI.ListApprovals:output_type -> silo.v1.ListApprovalsResponse
+	300, // 595: silo.v1.UI.DecideApproval:output_type -> silo.v1.Approval
+	307, // 596: silo.v1.UI.ListRules:output_type -> silo.v1.ListRulesResponse
+	304, // 597: silo.v1.UI.SetRule:output_type -> silo.v1.Rule
+	311, // 598: silo.v1.UI.ListOperatorRules:output_type -> silo.v1.ListOperatorRulesResponse
+	309, // 599: silo.v1.UI.SetOperatorRule:output_type -> silo.v1.OperatorRule
+	314, // 600: silo.v1.UI.DeleteOperatorRule:output_type -> silo.v1.DeleteOperatorRuleResponse
+	138, // 601: silo.v1.UI.ListChanges:output_type -> silo.v1.ListChangesResponse
+	143, // 602: silo.v1.UI.ListChangeFiles:output_type -> silo.v1.ListChangeFilesResponse
+	145, // 603: silo.v1.UI.GetChangePatch:output_type -> silo.v1.GetChangePatchResponse
+	148, // 604: silo.v1.UI.RestoreChange:output_type -> silo.v1.RestoreChangeResponse
+	141, // 605: silo.v1.UI.ListDriveChanges:output_type -> silo.v1.ListDriveChangesResponse
+	317, // 606: silo.v1.UI.ListFiles:output_type -> silo.v1.ListFilesResponse
+	319, // 607: silo.v1.UI.ReadFile:output_type -> silo.v1.ReadFileResponse
+	323, // 608: silo.v1.UI.Mkdir:output_type -> silo.v1.FileOpResponse
+	323, // 609: silo.v1.UI.RemoveFile:output_type -> silo.v1.FileOpResponse
+	323, // 610: silo.v1.UI.PutFile:output_type -> silo.v1.FileOpResponse
+	325, // 611: silo.v1.UI.GetSettings:output_type -> silo.v1.Settings
+	325, // 612: silo.v1.UI.PutSettings:output_type -> silo.v1.Settings
+	325, // 613: silo.v1.UI.SetModels:output_type -> silo.v1.Settings
+	332, // 614: silo.v1.UI.ListProviderModels:output_type -> silo.v1.ListProviderModelsResponse
+	334, // 615: silo.v1.UI.GetProviderAccount:output_type -> silo.v1.ProviderAccount
+	337, // 616: silo.v1.UI.BeginProviderSignIn:output_type -> silo.v1.BeginProviderSignInResponse
+	334, // 617: silo.v1.UI.FinishProviderSignIn:output_type -> silo.v1.ProviderAccount
+	334, // 618: silo.v1.UI.SignOutProvider:output_type -> silo.v1.ProviderAccount
+	342, // 619: silo.v1.UI.GetProviderProgram:output_type -> silo.v1.ProviderProgram
+	342, // 620: silo.v1.UI.InstallProviderProgram:output_type -> silo.v1.ProviderProgram
+	325, // 621: silo.v1.UI.SetConnectorVars:output_type -> silo.v1.Settings
+	325, // 622: silo.v1.UI.SetAutoenableConnectors:output_type -> silo.v1.Settings
+	354, // 623: silo.v1.UI.ListAuditEvents:output_type -> silo.v1.ListAuditEventsResponse
+	356, // 624: silo.v1.UI.AuditSummary:output_type -> silo.v1.AuditSummaryResponse
+	356, // 625: silo.v1.UI.MarkAuditRead:output_type -> silo.v1.AuditSummaryResponse
+	360, // 626: silo.v1.UI.ListTraffic:output_type -> silo.v1.ListTrafficResponse
+	362, // 627: silo.v1.UI.GetBotNetwork:output_type -> silo.v1.BotNetwork
+	362, // 628: silo.v1.UI.AddHostPattern:output_type -> silo.v1.BotNetwork
+	362, // 629: silo.v1.UI.RemoveHostPattern:output_type -> silo.v1.BotNetwork
+	362, // 630: silo.v1.UI.SetOtherProtocols:output_type -> silo.v1.BotNetwork
+	368, // 631: silo.v1.UI.GetEgressStatus:output_type -> silo.v1.EgressStatus
+	368, // 632: silo.v1.UI.RotateEgressCA:output_type -> silo.v1.EgressStatus
+	373, // 633: silo.v1.UI.ListLLMLogs:output_type -> silo.v1.ListLLMLogsResponse
+	524, // 634: silo.v1.UI.GetSiloOS:output_type -> silo.v1.SiloOSStatus
+	525, // 635: silo.v1.UI.SetSiloOSHostname:output_type -> silo.v1.SystemInfo
+	525, // 636: silo.v1.UI.SetSiloOSTime:output_type -> silo.v1.SystemInfo
+	526, // 637: silo.v1.UI.GetSiloOSNetwork:output_type -> silo.v1.Network
+	526, // 638: silo.v1.UI.ApplySiloOSConnection:output_type -> silo.v1.Network
+	526, // 639: silo.v1.UI.ConfirmSiloOSNetwork:output_type -> silo.v1.Network
+	526, // 640: silo.v1.UI.RollBackSiloOSNetwork:output_type -> silo.v1.Network
+	527, // 641: silo.v1.UI.GetSiloOSUpdates:output_type -> silo.v1.Updates
+	527, // 642: silo.v1.UI.RunSiloOSUpdate:output_type -> silo.v1.Updates
+	527, // 643: silo.v1.UI.SetSiloOSUpdatePolicy:output_type -> silo.v1.Updates
+	527, // 644: silo.v1.UI.SetSiloOSUpdateChannel:output_type -> silo.v1.Updates
+	528, // 645: silo.v1.UI.ListSiloOSUpdateChannels:output_type -> silo.v1.UpdateChannels
+	529, // 646: silo.v1.UI.SiloOSPower:output_type -> silo.v1.PowerResponse
+	530, // 647: silo.v1.UI.ReadSiloOSLogs:output_type -> silo.v1.ReadLogsResponse
+	531, // 648: silo.v1.UI.ListSiloOSServices:output_type -> silo.v1.Services
+	531, // 649: silo.v1.UI.SetSiloOSService:output_type -> silo.v1.Services
+	379, // 650: silo.v1.UI.ListConnectors:output_type -> silo.v1.ListConnectorsResponse
+	377, // 651: silo.v1.UI.CreateConnector:output_type -> silo.v1.Connector
+	377, // 652: silo.v1.UI.UpdateConnector:output_type -> silo.v1.Connector
+	384, // 653: silo.v1.UI.DeleteConnector:output_type -> silo.v1.DeleteConnectorResponse
+	387, // 654: silo.v1.UI.ListBotConnectors:output_type -> silo.v1.ListBotConnectorsResponse
+	385, // 655: silo.v1.UI.AttachConnector:output_type -> silo.v1.BotConnector
+	385, // 656: silo.v1.UI.CreateBotConnector:output_type -> silo.v1.BotConnector
+	391, // 657: silo.v1.UI.DetachConnector:output_type -> silo.v1.DetachConnectorResponse
+	379, // 658: silo.v1.UI.ListSpaceConnectors:output_type -> silo.v1.ListConnectorsResponse
+	385, // 659: silo.v1.UI.GrantConnector:output_type -> silo.v1.BotConnector
+	395, // 660: silo.v1.UI.RevokeConnector:output_type -> silo.v1.RevokeConnectorResponse
+	385, // 661: silo.v1.UI.RefreshBotConnector:output_type -> silo.v1.BotConnector
+	398, // 662: silo.v1.UI.StartConnectorAuth:output_type -> silo.v1.StartConnectorAuthResponse
+	400, // 663: silo.v1.UI.SeedConnectors:output_type -> silo.v1.SeedConnectorsResponse
+	402, // 664: silo.v1.UI.SeedSkills:output_type -> silo.v1.SeedSkillsResponse
+	405, // 665: silo.v1.UI.ListSkills:output_type -> silo.v1.ListSkillsResponse
+	407, // 666: silo.v1.UI.InstallSkill:output_type -> silo.v1.InstallSkillResponse
+	409, // 667: silo.v1.UI.DeleteSkill:output_type -> silo.v1.DeleteSkillResponse
+	412, // 668: silo.v1.UI.ListBotSkills:output_type -> silo.v1.ListBotSkillsResponse
+	410, // 669: silo.v1.UI.SetBotSkill:output_type -> silo.v1.BotSkill
+	317, // 670: silo.v1.UI.ListSkillFiles:output_type -> silo.v1.ListFilesResponse
+	319, // 671: silo.v1.UI.ReadSkillFile:output_type -> silo.v1.ReadFileResponse
+	417, // 672: silo.v1.UI.SaveSkill:output_type -> silo.v1.SaveSkillResponse
+	421, // 673: silo.v1.UI.ListArtifacts:output_type -> silo.v1.ListArtifactsResponse
+	423, // 674: silo.v1.UI.DeleteArtifact:output_type -> silo.v1.DeleteArtifactResponse
+	426, // 675: silo.v1.UI.GetArtifact:output_type -> silo.v1.GetArtifactResponse
+	428, // 676: silo.v1.UI.ReadArtifactFile:output_type -> silo.v1.ReadArtifactFileResponse
+	430, // 677: silo.v1.UI.OpenArtifactApp:output_type -> silo.v1.OpenArtifactAppResponse
+	431, // 678: silo.v1.UI.ShareArtifact:output_type -> silo.v1.ArtifactShare
+	434, // 679: silo.v1.UI.ListArtifactShares:output_type -> silo.v1.ListArtifactSharesResponse
+	436, // 680: silo.v1.UI.DeleteArtifactShare:output_type -> silo.v1.DeleteArtifactShareResponse
+	444, // 681: silo.v1.UI.ListChannelAdapters:output_type -> silo.v1.ListChannelAdaptersResponse
+	446, // 682: silo.v1.UI.ListBotChannels:output_type -> silo.v1.ListBotChannelsResponse
+	442, // 683: silo.v1.UI.CreateChannel:output_type -> silo.v1.Channel
+	442, // 684: silo.v1.UI.UpdateChannel:output_type -> silo.v1.Channel
+	450, // 685: silo.v1.UI.DeleteChannel:output_type -> silo.v1.DeleteChannelResponse
+	452, // 686: silo.v1.UI.ChannelAction:output_type -> silo.v1.ChannelActionResponse
+	458, // 687: silo.v1.UI.ListDriveTemplates:output_type -> silo.v1.ListDriveTemplatesResponse
+	460, // 688: silo.v1.UI.ListDrives:output_type -> silo.v1.ListDrivesResponse
+	456, // 689: silo.v1.UI.SaveDrive:output_type -> silo.v1.Drive
+	467, // 690: silo.v1.UI.DeleteDrive:output_type -> silo.v1.DeleteDriveResponse
+	460, // 691: silo.v1.UI.ListSpaceDrives:output_type -> silo.v1.ListDrivesResponse
+	456, // 692: silo.v1.UI.GrantDrive:output_type -> silo.v1.Drive
+	465, // 693: silo.v1.UI.RevokeDrive:output_type -> silo.v1.RevokeDriveResponse
+	469, // 694: silo.v1.UI.BeginDriveAuth:output_type -> silo.v1.BeginDriveAuthResponse
+	471, // 695: silo.v1.UI.PickDriveOptions:output_type -> silo.v1.PickDriveOptionsResponse
+	474, // 696: silo.v1.UI.BrowseDrive:output_type -> silo.v1.BrowseDriveResponse
+	477, // 697: silo.v1.UI.GetDriveSettings:output_type -> silo.v1.DriveSettings
+	477, // 698: silo.v1.UI.PutDriveSettings:output_type -> silo.v1.DriveSettings
+	442, // [442:699] is the sub-list for method output_type
+	185, // [185:442] is the sub-list for method input_type
 	185, // [185:185] is the sub-list for extension type_name
 	185, // [185:185] is the sub-list for extension extendee
 	0,   // [0:185] is the sub-list for field type_name

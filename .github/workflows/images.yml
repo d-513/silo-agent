@@ -101,7 +101,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [amd64, arm64]
-        image: [silo, silo-bot, silo-mcp-stdio, silo-drive, silo-egress, silo-caddy, silo-os]
+        image: [silo, silo-bot, silo-mcp-stdio, silo-drive, silo-egress, silo-caddy, silo-embed, silo-os]
         include:
           # The control plane is compiled inside its image (cgo, with the web
           # console); the others copy a static binary built here first.
@@ -112,7 +112,10 @@ jobs:
           - { image: silo-egress, file: images/egress/Containerfile, binary: build-egress }
           # Caddy with Silo's DNS providers, compiled inside its image (SiloOS).
           - { image: silo-caddy, file: images/caddy/Containerfile, binary: "" }
-          # SiloOS: a bootc image of this release's silo and silo-caddy (its
+          # The Silo Embedder: llama.cpp's server with a small embedding model
+          # converted inside the image from its maker's weights (SiloOS).
+          - { image: silo-embed, file: images/embed/Containerfile, binary: "" }
+          # SiloOS: a bootc image of this release's silo, silo-caddy and silo-embed (its
           # build args name them), with the host daemon built here. Its
           # ignore file (images/os/Containerfile.dockerignore) narrows the context.
           - { image: silo-os, file: images/os/Containerfile, binary: build-siloosd }
@@ -192,8 +195,8 @@ jobs:
           MOVING: ${{ needs.plan.outputs.moving }}
         run: |
           # SiloOS after the control plane: a machine following :master or
-          # :latest pulls the silo and silo-caddy of the same tag.
-          for image in silo-bot silo-mcp-stdio silo-drive silo-egress silo-caddy silo silo-os; do
+          # :latest pulls the silo, silo-caddy and silo-embed of the same tag.
+          for image in silo-bot silo-mcp-stdio silo-drive silo-egress silo-caddy silo-embed silo silo-os; do
             sources=""
             for digest in digests/"$image"/*; do
               sources="$sources $REGISTRY/$image@sha256:$(basename "$digest")"

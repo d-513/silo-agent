@@ -15,6 +15,7 @@ const sources = [
   { value: "silo", label: msg("Silo") },
   { value: "silodb", label: msg("Database") },
   { value: "silocaddy", label: msg("HTTPS (Caddy)") },
+  { value: "siloembed", label: msg("Embedder") },
   { value: "updates", label: msg("Updates") },
   { value: "siloosd", label: msg("Host daemon") },
   { value: "system", label: msg("System warnings") },

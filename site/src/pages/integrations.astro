@@ -16,7 +16,7 @@ const byID = new Map(providers.map((p) => [p.id, p]));
 const GROUPS = [
   { title: "Your plan", ids: ["chatgpt", "claude"], text: "Sign in with the ChatGPT or Claude plan you already pay for, instead of pasting a key. For your own use, not a team's." },
   { title: "Labs and gateways", ids: ["openrouter", "openai", "anthropic"], text: "The model makers' own APIs with prompt caching and fast mode, and OpenRouter: hundreds of models behind one key." },
-  { title: "Your own server", ids: ["local"], text: "Anything OpenAI-compatible you host. Silo connects to it; it never hosts a model itself." },
+  { title: "Your own server", ids: ["local", "siloembed"], text: "Anything OpenAI-compatible you host: Silo connects to it. The one model Silo runs itself is the Silo Embedder, a small multilingual embedding model on the CPU, which SiloOS starts so memories and document search work with no key." },
   { title: "Fast inference", ids: ["groq", "cerebras"], text: "Open models with a very short time to the first word, for the voice of a call." },
   { title: "Decisions", ids: ["typesafe"], text: "Models that answer typed questions with probabilities instead of writing: the approval gate, the output filter, code that judges many items." },
   { title: "Voices and hearing", ids: ["deepgram", "elevenlabs", "cartesia", "inworld", "soniox", "assemblyai"], text: "Transcription that streams while you speak, and voices that stay connected for a whole call." },

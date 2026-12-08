@@ -47,6 +47,7 @@ var logSources = map[string][]string{
 	"silo":      {"_SYSTEMD_USER_UNIT=silo.service", "+", "CONTAINER_NAME=silo"},
 	"silodb":    {"_SYSTEMD_USER_UNIT=silodb.service", "+", "CONTAINER_NAME=silodb"},
 	"silocaddy": {"_SYSTEMD_USER_UNIT=silocaddy.service", "+", "CONTAINER_NAME=silocaddy"},
+	"siloembed": {"_SYSTEMD_USER_UNIT=siloembed.service", "+", "CONTAINER_NAME=siloembed"},
 	"siloosd":   {"_SYSTEMD_UNIT=siloosd.service"},
 	// Matches on one field are either-or: siloosd runs the jobs, ostree
 	// finishes a staged image on the way down.
@@ -57,7 +58,7 @@ var logSources = map[string][]string{
 func (s *Server) ReadLogs(ctx context.Context, req *connect.Request[v1.ReadLogsRequest]) (*connect.Response[v1.ReadLogsResponse], error) {
 	match, ok := logSources[req.Msg.GetSource()]
 	if !ok {
-		return nil, invalid("The source is silo, silodb, silocaddy, siloosd, updates or system.")
+		return nil, invalid("The source is silo, silodb, silocaddy, siloembed, siloosd, updates or system.")
 	}
 	n := int(req.Msg.GetLines())
 	if n <= 0 {

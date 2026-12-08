@@ -16,7 +16,7 @@ import { KINDS, byID, providers, says, type KindID, type Provider } from "../lib
 // the generalists between Embeddings and Text, the text models at the top,
 // the voices down the right, the image makers down the left. A provider
 // added to the registry and not named here joins at the end.
-const ORDER = ["local", "openai", "openrouter", "anthropic", "claude", "chatgpt", "cerebras", "groq", "typesafe", "assemblyai", "soniox", "deepgram", "elevenlabs", "cartesia", "inworld", "fal", "replicate", "bfl", "stability", "google", "xai"];
+const ORDER = ["local", "siloembed", "openai", "openrouter", "anthropic", "claude", "chatgpt", "cerebras", "groq", "typesafe", "assemblyai", "soniox", "deepgram", "elevenlabs", "cartesia", "inworld", "fal", "replicate", "bfl", "stability", "google", "xai"];
 const ring = [...ORDER.filter((id) => byID.has(id)).map((id) => byID.get(id)!), ...providers.filter((p) => !ORDER.includes(p.id))];
 
 const SHORT: Record<string, string> = { claude: "Claude Code", chatgpt: "ChatGPT", bfl: "BFL", stability: "Stability" };
@@ -133,7 +133,7 @@ const groups = [
   },
   { title: "OpenRouter", ids: ["openrouter"], text: "One key for hundreds of models, and every kind of model Silo uses." },
   { title: "OpenAI and Anthropic", ids: ["openai", "anthropic"], text: "Their own APIs, with prompt caching and fast mode where the model has it." },
-  { title: "Your own server", ids: ["local"], text: "Ollama, vLLM, LocalAI or anything OpenAI-compatible. Silo connects to it; it hosts no model itself." },
+  { title: "Your own server", ids: ["local", "siloembed"], text: "Ollama, vLLM, LocalAI or anything OpenAI-compatible: Silo connects to it. The one model Silo runs itself is a small embedder for memories and document search, on SiloOS's own CPU." },
   { title: "Fast talkers", ids: ["groq", "cerebras"], text: "Open models that answer a voice call in a fraction of a second." },
   { title: "Voices and hearing", ids: ["deepgram", "elevenlabs", "cartesia", "inworld", "soniox", "assemblyai"], text: "Transcription that streams as you speak and voices that stay connected for a call." },
   { title: "Images", ids: ["fal", "replicate", "bfl", "stability", "google", "xai"], text: "Make and edit pictures from a prompt, straight into the Bot's files." },

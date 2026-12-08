@@ -110,6 +110,10 @@ providers:
   # local:
   #   base_url: http://localai:8080/v1
   #   realtime: openai          # transcribes live over the Realtime API (speaches for Speaches)
+  # Silo's own embedder (the silo-embed image: llama.cpp with a small
+  # multilingual model, CPU only). SiloOS runs it and names it by itself.
+  # siloembed:
+  #   base_url: http://siloembed:8080/v1   # then embedding_model: siloembed/granite-embedding-97m-multilingual-r2
   # Claude on a Claude subscription, through the Claude Code program on this
   # server (Admin → Settings → Models → Providers → Claude Agent: Sign in).
   # For your own use only: not for several people, not for unattended Bots.

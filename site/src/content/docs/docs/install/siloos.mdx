@@ -5,7 +5,7 @@ description: Install the operating system that runs Silo and nothing else.
 
 import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 
-SiloOS is a bootable image that runs Silo and nothing else: the control plane, its database and Caddy for HTTPS, under one unprivileged user on rootless Podman. The system is read-only and updates as a whole image, with the previous one kept to roll back to.
+SiloOS is a bootable image that runs Silo and nothing else: the control plane, its database, Caddy for HTTPS and a small embedding model for memories and Knowledge, under one unprivileged user on rootless Podman. The system is read-only and updates as a whole image, with the previous one kept to roll back to.
 
 It runs as a VM (QEMU/KVM, Proxmox, VMware, Hyper-V, Incus, the large clouds) or on bare metal, on AMD64 and ARM64. Each hypervisor's guest agent is built in.
 
@@ -205,14 +205,16 @@ The OS and Silo are one release: each SiloOS version runs the control plane, Bot
 
 ## Run it from the console
 
-**Admin → SiloOS** holds the host name, the network, updates, power and logs. A network change undoes itself unless you confirm it in time, so one that cuts you off does not strand the machine.
+**Admin → SiloOS** holds the host name, the network, updates, optional services, power and logs. A network change undoes itself unless you confirm it in time, so one that cuts you off does not strand the machine.
+
+Memories and Knowledge search work from the first boot: the machine runs [the Silo Embedder](/docs/config/models/#the-silo-embedder) on its CPU and names it as the default embedding model. Every other model is yours to choose under **Admin → Settings → Models**, this one included. If you embed elsewhere, switch the embedder off under **Admin → SiloOS → Optional services**: it stops and stays off across restarts and updates.
 
 HTTPS is under **Admin → Settings → HTTPS**: the issuer, a DNS provider for wildcard certificates, and the root certificate of Silo's own authority to install on your devices.
 
 With a shell, `siloctl` works the services:
 
 ```sh
-siloctl status           # silo, silodb, silocaddy
+siloctl status           # silo, silodb, silocaddy, siloembed
 siloctl logs silo        # the journal, followed
 siloctl restart silo     # after editing /etc/silo/silo.env
 sudo bootc status        # the image this machine runs, and the next one
