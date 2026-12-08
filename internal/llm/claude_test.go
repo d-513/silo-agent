@@ -255,6 +255,34 @@ func TestClaudeAnswersCallsInOrderWithWhatCameMeanwhile(t *testing.T) {
 	}
 }
 
+// A screenshot a tool's result came with is part of that result. Written to
+// the binary as a user message while its turn is open, the model is told the
+// human sent a new message.
+func TestClaudeShownPixelsRideOnTheirResult(t *testing.T) {
+	c := fakeClaude(t)
+	req := Request{Model: "opus", Tools: echoTool, Conversation: "chat1", Messages: []Message{user("Test_Two")}}
+	a1, _ := claudeTurn(t, c, req)
+	if len(a1.ToolCalls) != 2 {
+		t.Fatalf("calls: %+v", a1.ToolCalls)
+	}
+	req.Messages = append(req.Messages, a1,
+		Message{Role: RoleTool, ToolCallID: a1.ToolCalls[0].ID, Text: "one"},
+		Message{Role: RoleTool, ToolCallID: a1.ToolCalls[1].ID, Text: "two"},
+		Message{Role: RoleUser, Text: "the screen", Images: []Image{{Mime: "image/jpeg", Data: []byte("jpg")}}, ShownBy: a1.ToolCalls[0].ID},
+	)
+	a2, _ := claudeTurn(t, c, req)
+	if a2.Text != "result: one + the screen[image] | two" {
+		t.Fatalf("reply: %q", a2.Text)
+	}
+	// Once the pixels are no longer sent the turn reads as a line, and the
+	// session goes on.
+	req.Messages[len(req.Messages)-1] = user("You saw this screenshot; the image is not kept.")
+	req.Messages = append(req.Messages, a2, user("Test_Dump"))
+	if d := claudeDump(t, c, req); d.Resumed || len(d.History) != 2 {
+		t.Fatalf("the session should have gone on, with no message for the pixels: resumed=%v history=%q", d.Resumed, d.History)
+	}
+}
+
 func TestClaudeEndTurnLeavesNothingWaiting(t *testing.T) {
 	c := fakeClaude(t)
 	req := Request{Model: "opus", Tools: echoTool, Conversation: "chat1", Messages: []Message{user(`Test_Call_echo {"text":"q"}`)}}

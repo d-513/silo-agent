@@ -427,9 +427,10 @@ func (p *claudeProc) userMessage(text string, images []Image) error {
 	})
 }
 
-// answer gives a parked tool call its result. last ends the binary's turn
-// there, with no further model call.
-func (p *claudeProc) answer(ctx context.Context, toolUseID, text string, last bool) error {
+// answer gives a parked tool call its result, with the pixels it came with
+// (shown: each one's line, then its image, as MCP content). last ends the
+// binary's turn there, with no further model call.
+func (p *claudeProc) answer(ctx context.Context, toolUseID, text string, shown []Message, last bool) error {
 	call, err := p.waitParked(ctx, toolUseID)
 	if err != nil {
 		return err
@@ -437,7 +438,20 @@ func (p *claudeProc) answer(ctx context.Context, toolUseID, text string, last bo
 	if text == "" {
 		text = "(no output)"
 	}
-	result := map[string]any{"content": []map[string]any{{"type": "text", "text": text}}}
+	content := []map[string]any{{"type": "text", "text": text}}
+	for _, m := range shown {
+		if m.Text != "" {
+			content = append(content, map[string]any{"type": "text", "text": m.Text})
+		}
+		for _, img := range m.Images {
+			mime := img.Mime
+			if mime == "" {
+				mime = "image/png"
+			}
+			content = append(content, map[string]any{"type": "image", "data": img.Data, "mimeType": mime})
+		}
+	}
+	result := map[string]any{"content": content}
 	if last {
 		result["_meta"] = map[string]any{"claude/endTurn": true}
 	}

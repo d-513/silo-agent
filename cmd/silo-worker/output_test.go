@@ -71,6 +71,13 @@ func TestCleanOutput(t *testing.T) {
 	if got := cleanOutput(plain); got != plain {
 		t.Fatalf("plain output changed: %q", got)
 	}
+	// A window title draws nothing; one that never ends is left alone.
+	if got := cleanOutput("a\x1b]0;me@host\ab\x1b]2;t\x1b\\c\n\x1b]0;\a"); got != "abc\n" {
+		t.Fatalf("title sequences kept: %q", got)
+	}
+	if open := "a\x1b]0;never ends"; cleanOutput(open) != open {
+		t.Fatalf("an unfinished sequence changed: %q", cleanOutput(open))
+	}
 }
 
 // An output under the budget is the model's as it is; one over it is a

@@ -179,12 +179,36 @@ func (w *worker) click(ctx context.Context, c *v1.ClickCmd) (string, error) {
 	return fmt.Sprintf("clicked %d,%d %s", x, y, btn), nil
 }
 
+// errNoFocus refuses a key or text that no window would receive: on a bare
+// desktop xdotool sends it to nobody and reports success.
+var errNoFocus = errors.New("no window has the keyboard focus, so nothing would receive this and it was not sent: look at the screen, then open or click a window first")
+
+// needFocus is errNoFocus when no window has the keyboard. Openbox can go on
+// naming a window that has closed, so the window is asked its name. Only
+// xdotool's own "no" counts: a check that could not run refuses nothing.
+func (w *worker) needFocus(ctx context.Context) error {
+	c := exec.CommandContext(ctx, "xdotool", "getactivewindow", "getwindowname")
+	c.Dir = w.workspace
+	c.Env = w.childEnv("")
+	if !envHas(c.Env, "DISPLAY=") {
+		c.Env = append(c.Env, "DISPLAY="+display)
+	}
+	var exit *exec.ExitError
+	if err := c.Run(); errors.As(err, &exit) && ctx.Err() == nil {
+		return errNoFocus
+	}
+	return nil
+}
+
 func (w *worker) typeText(ctx context.Context, text string) (string, error) {
 	if text == "" {
 		return "", errors.New("text required")
 	}
 	if looksLikeChord(text) {
 		return w.key(ctx, text)
+	}
+	if err := w.needFocus(ctx); err != nil {
+		return "", err
 	}
 	if err := w.xdotool(ctx, "type", "--clearmodifiers", "--delay", "1", "--", text); err != nil {
 		return "", err
@@ -195,6 +219,9 @@ func (w *worker) typeText(ctx context.Context, text string) (string, error) {
 func (w *worker) key(ctx context.Context, name string) (string, error) {
 	chord, err := normalizeKey(name)
 	if err != nil {
+		return "", err
+	}
+	if err := w.needFocus(ctx); err != nil {
 		return "", err
 	}
 	args := []string{"key"}

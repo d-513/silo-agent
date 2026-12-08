@@ -51,6 +51,11 @@ type claudePlan struct {
 	fresh   bool
 	results map[string]string
 	users   []Message
+	// shown is the pixels a parked call's result came with, by call id: they
+	// are handed over inside that result. Written as a user message while
+	// the binary's turn is open, the binary would tell the model the human
+	// had sent them.
+	shown map[string][]Message
 }
 
 // plan reads a request's history against the session's.
@@ -69,11 +74,14 @@ func (s *claudeSession) plan(msgs []Message) claudePlan {
 	for len(rest) > 0 && rest[0].Role == RoleAssistant {
 		rest = rest[1:]
 	}
-	p := claudePlan{results: map[string]string{}}
+	p := claudePlan{results: map[string]string{}, shown: map[string][]Message{}}
 	for _, m := range rest {
+		_, parked := p.results[m.ShownBy]
 		switch {
 		case m.Role == RoleTool && len(p.users) == 0:
 			p.results[m.ToolCallID] = m.Text
+		case m.Role == RoleUser && len(m.Images) > 0 && parked:
+			p.shown[m.ShownBy] = append(p.shown[m.ShownBy], m)
 		case m.Role == RoleUser:
 			p.users = append(p.users, m)
 		default:
@@ -185,7 +193,7 @@ func (s *claudeSession) deliver(ctx context.Context, req Request, plan claudePla
 		}
 	}
 	for _, id := range s.pending {
-		if err := p.answer(ctx, id, plan.results[id], false); err != nil {
+		if err := p.answer(ctx, id, plan.results[id], plan.shown[id], false); err != nil {
 			return err
 		}
 	}
@@ -241,7 +249,7 @@ func (s *claudeSession) endTurn(ctx context.Context, req Request) error {
 	p := s.proc
 	p.drain()
 	for i, id := range s.pending {
-		if err := p.answer(ctx, id, plan.results[id], i == len(s.pending)-1); err != nil {
+		if err := p.answer(ctx, id, plan.results[id], nil, i == len(s.pending)-1); err != nil {
 			return giveUp()
 		}
 	}

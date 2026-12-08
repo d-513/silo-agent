@@ -325,7 +325,8 @@ func (w *worker) jobOutput(j *bgJob, s string) {
 			}
 			continue
 		}
-		segs := strings.Split(line, "\r")
+		// A line that only tells a terminal something is no line.
+		segs := strings.Split(dropOSC(line), "\r")
 		seg := ""
 		for k := len(segs) - 1; k >= 0; k-- {
 			if strings.TrimSpace(segs[k]) != "" {
