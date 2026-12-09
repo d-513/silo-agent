@@ -21,7 +21,7 @@ export function rowVerb(state: RowState, outcome: string | undefined, live: stri
 
 // While streaming, keep the newest lines in view: the body is capped and pinned
 // to its bottom, with the top fading out once it overflows.
-function LiveTail({ live, children }: { live: boolean; children: ReactNode }) {
+export function LiveTail({ live, children }: { live: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [clipped, setClipped] = useState(false);
   useLayoutEffect(() => {

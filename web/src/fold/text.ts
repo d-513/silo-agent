@@ -105,17 +105,24 @@ export const thinking: Handler = (out, e, key) => {
 export const chunk: Handler = (out, e, key) => {
   closeThinking(out, e.at);
   const last = out[out.length - 1];
-  if (last?.type === "assistant") {
+  if (last?.type === "assistant" && last.streaming) {
     (last.bounds ??= [0]).push(last.text.length);
     last.text += e.body;
+    if (e.runId) last.runId = e.runId;
+  } else if (last?.type === "assistant" && (!e.runId || !last.runId || last.runId === e.runId)) {
+    const sep = last.text && e.body && !/\s$/.test(last.text) && !/^\s/.test(e.body) ? "\n\n" : "";
+    (last.bounds ??= [0]).push(last.text.length + sep.length);
+    last.text += sep + e.body;
     last.streaming = true;
+    if (e.runId) last.runId = e.runId;
   } else {
-    out.push({ key, type: "assistant", text: e.body, streaming: true, bounds: [0] });
+    out.push({ key, type: "assistant", text: e.body, streaming: true, bounds: [0], runId: e.runId });
   }
 };
 
-// The finished reply (or a delivered section): it settles a streaming block, or
-// is a block of its own when it has text.
+// The finished reply (or a delivered section): it settles a streaming block,
+// merges consecutive sections of the same run so a single reply never splits
+// in two, or starts a new block when it has text.
 export const assistant: Handler = (out, e, key) => {
   closeThinking(out, e.at);
   const last = out[out.length - 1];
@@ -123,7 +130,30 @@ export const assistant: Handler = (out, e, key) => {
     last.text = e.body || last.text;
     last.streaming = false;
     last.bounds = undefined;
-  } else if (e.body.trim()) {
-    out.push({ key, type: "assistant", text: e.body });
+    if (e.runId) last.runId = e.runId;
+    return;
   }
+  // A section_live arrives after the tool-call event that interrupted its turn;
+  // settle that turn's streaming reply in place rather than duplicating it
+  // after the tool row.
+  if (e.kind === "section_live") {
+    for (let j = out.length - 1; j >= 0; j--) {
+      const b = out[j];
+      if (b.type === "user") break;
+      if (b.type === "assistant" && b.streaming && (!e.runId || !b.runId || b.runId === e.runId)) {
+        b.text = e.body || b.text;
+        b.streaming = false;
+        b.bounds = undefined;
+        if (e.runId) b.runId = e.runId;
+        return;
+      }
+    }
+  }
+  if (!e.body.trim()) return;
+  if (last?.type === "assistant" && (!e.runId || !last.runId || last.runId === e.runId)) {
+    last.text = last.text ? `${last.text}\n\n${e.body}` : e.body;
+    if (e.runId) last.runId = e.runId;
+    return;
+  }
+  out.push({ key, type: "assistant", text: e.body, runId: e.runId });
 };

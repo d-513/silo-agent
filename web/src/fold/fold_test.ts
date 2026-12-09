@@ -245,3 +245,45 @@ console.log("fold offers ok");
   if (tt.length !== 2 || tt[0].type !== "thinking" || tt[0].text !== "one") throw new Error(`an earlier turn's thinking was rewritten: ${JSON.stringify(tt)}`);
 }
 console.log("fold done/thinking ok");
+
+// Consecutive sections in the same run merge into one assistant reply instead
+// of splitting a message in the middle; section_live after a tool call settles
+// that turn's streaming reply in place rather than duplicating it.
+{
+  const R = { runId: "r1" };
+  const live = foldEvents([
+    { ...ev("chunk", "First part\n<section_send />\nSecond part"), ...R },
+    { ...ev("section", "First part"), ...R },
+    { ...ev("section", "Second part"), ...R },
+  ]);
+  if (live.length !== 1 || live[0].type !== "assistant" || live[0].text !== "First part\n\nSecond part" || live[0].streaming) {
+    throw new Error(`split live sections: ${JSON.stringify(live)}`);
+  }
+
+  const replayed = foldEvents([
+    { ...ev("section", "First part"), ...R },
+    { ...ev("section", "Second part"), ...R },
+  ]);
+  if (replayed.length !== 1 || replayed[0].type !== "assistant" || replayed[0].text !== "First part\n\nSecond part") {
+    throw new Error(`split replayed sections: ${JSON.stringify(replayed)}`);
+  }
+
+  const midTool = foldEvents([
+    { ...ev("chunk", "Checking..."), ...R },
+    { ...ev("tool", '{"path":"a.txt"}', "read"), ...R },
+    { ...ev("section_live", "Checking..."), ...R },
+    { ...ev("tool_result", "ok", "read"), ...R },
+  ]);
+  const replies = midTool.filter((b) => b.type === "assistant");
+  if (replies.length !== 1 || replies[0].type !== "assistant" || replies[0].text !== "Checking..." || replies[0].streaming) {
+    throw new Error(`section_live duplicated reply: ${JSON.stringify(midTool)}`);
+  }
+
+  // Separate runs stay separate replies.
+  const twoRuns = foldEvents([
+    { ...ev("assistant", "One"), runId: "r1" },
+    { ...ev("assistant", "Two"), runId: "r2" },
+  ]);
+  if (twoRuns.length !== 2) throw new Error(`merged across runs: ${JSON.stringify(twoRuns)}`);
+}
+console.log("fold sections ok");

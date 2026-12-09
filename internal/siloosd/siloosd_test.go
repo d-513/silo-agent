@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -335,6 +336,11 @@ not json
 }
 
 func TestSocketAnswersOnlyAllowedUIDs(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		// Peer credentials are read with SO_PEERCRED, so anywhere else every
+		// caller is refused, as siloosd runs on SiloOS alone.
+		t.Skip("peer credentials are read on Linux only")
+	}
 	dir, err := os.MkdirTemp("", "siloosd") // short: a unix socket path is limited to 108 bytes
 	if err != nil {
 		t.Fatal(err)

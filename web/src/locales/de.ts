@@ -1201,6 +1201,8 @@ const de: Record<string, string> = {
   "by you": "von dir",
   "Thought for {{seconds}}s": "{{seconds}} s nachgedacht",
   "Thought": "Nachgedacht",
+  "{{count}} steps": "{{count}} Schritte",
+  "Updated artifacts": "Artefakte aktualisiert",
   "Compacting context": "Kontext wird verdichtet",
   "Context compacted": "Kontext verdichtet",
   "Compaction did not finish": "Verdichtung wurde nicht abgeschlossen",

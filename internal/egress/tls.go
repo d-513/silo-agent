@@ -66,21 +66,79 @@ func readClientHello(r io.Reader) (raw []byte, sni string, err error) {
 
 // sniFromClientHello reads the server_name extension out of a ClientHello body.
 func sniFromClientHello(b []byte) string {
-	p := 2 + 32 // legacy_version + random
+	sni := ""
+	eachExtension(b, func(et uint16, d []byte) {
+		if et == extServerName && len(d) >= 5 {
+			if nl := int(binary.BigEndian.Uint16(d[3:])); 5+nl <= len(d) {
+				sni = string(d[5 : 5+nl])
+			}
+		}
+	})
+	return sni
+}
+
+// extALPN is the ALPN extension's type.
+const extALPN = 0x0010
+
+// alpnFromClientHello reads the protocols a ClientHello body offers, in its
+// order.
+func alpnFromClientHello(b []byte) []string {
+	var out []string
+	eachExtension(b, func(et uint16, d []byte) {
+		if et != extALPN || len(d) < 2 {
+			return
+		}
+		d = d[2:]
+		for len(d) > 0 {
+			n := int(d[0])
+			if 1+n > len(d) {
+				return
+			}
+			out = append(out, string(d[1:1+n]))
+			d = d[1+n:]
+		}
+	})
+	return out
+}
+
+// helloBody is the ClientHello message body inside raw (the records as read).
+func helloBody(raw []byte) []byte {
+	var hs []byte
+	for len(raw) >= 5 {
+		n := int(binary.BigEndian.Uint16(raw[3:5]))
+		if 5+n > len(raw) {
+			break
+		}
+		hs = append(hs, raw[5:5+n]...)
+		raw = raw[5+n:]
+	}
+	if len(hs) < 4 || hs[0] != handshakeHello {
+		return nil
+	}
+	hlen := int(hs[1])<<16 | int(hs[2])<<8 | int(hs[3])
+	if 4+hlen > len(hs) {
+		return nil
+	}
+	return hs[4 : 4+hlen]
+}
+
+// eachExtension calls f for every extension of a ClientHello body.
+func eachExtension(b []byte, f func(et uint16, data []byte)) {
+	p := 2 + 32
 	if p >= len(b) {
-		return ""
+		return
 	}
-	p += 1 + int(b[p]) // session id
+	p += 1 + int(b[p])
 	if p+2 > len(b) {
-		return ""
+		return
 	}
-	p += 2 + int(binary.BigEndian.Uint16(b[p:])) // cipher suites
+	p += 2 + int(binary.BigEndian.Uint16(b[p:]))
 	if p >= len(b) {
-		return ""
+		return
 	}
-	p += 1 + int(b[p]) // compression methods
+	p += 1 + int(b[p])
 	if p+2 > len(b) {
-		return ""
+		return
 	}
 	extLen := int(binary.BigEndian.Uint16(b[p:]))
 	p += 2
@@ -90,87 +148,130 @@ func sniFromClientHello(b []byte) string {
 		el := int(binary.BigEndian.Uint16(b[p+2:]))
 		p += 4
 		if p+el > end {
-			break
+			return
 		}
-		if et == extServerName {
-			d := b[p : p+el]
-			if len(d) >= 5 {
-				nl := int(binary.BigEndian.Uint16(d[3:]))
-				if 5+nl <= len(d) {
-					return string(d[5 : 5+nl])
-				}
-			}
-		}
+		f(et, b[p:p+el])
 		p += el
 	}
-	return ""
 }
 
-// mirrorSpec turns the client's ClientHello into a spec the gateway can send
-// upstream, keeping the client's fingerprint except where the gateway speaks
-// differently: ALPN offers only http/1.1 (all the gateway relays), in the
-// extension's own place, and ALPS goes, since it carries HTTP/2 settings for a
-// protocol no longer offered. A hello that offers ALPS without the ALPN it
-// belongs to is no browser's, which is what bot walls look for. The SNI is
-// filled from host by the caller.
-func mirrorSpec(raw []byte, host string) *utls.ClientHelloSpec {
-	var spec *utls.ClientHelloSpec
-	if s, err := (&utls.Fingerprinter{}).RawClientHello(raw); err == nil {
-		spec = s
-	} else {
-		// An unusual hello: a Chrome one is the closest thing to a browser.
-		if s, err := utls.UTLSIdToSpec(utls.HelloChrome_Auto); err == nil {
-			spec = &s
-		}
-	}
-	if spec == nil {
+// mirrorSpec turns the client's ClientHello into the spec the gateway sends
+// upstream: the client's own hello, extension for extension and in its order,
+// with fresh keys and randoms. ALPN and ALPS stay as the client offered them,
+// because the gateway relays whichever protocol the origin picks (see
+// Proxy.mitm). A pre-shared key becomes a real one from the client's own
+// session cache (the box's ticket is the gateway's and means nothing to the
+// origin), left out while there is none, as a client's first visit has none.
+//
+// only, when set, narrows ALPN to that one protocol and drops ALPS when it is
+// not h2: a connection whose box side already settled on HTTP/1.1 makes its
+// later origin connections the same way.
+//
+// It answers nil when utls cannot read the hello even taking unknown
+// extensions as they are; the caller then sends a plain Go hello, never a
+// browser's it did not see.
+func mirrorSpec(raw []byte, only string) *utls.ClientHelloSpec {
+	spec, err := (&utls.Fingerprinter{AllowBluntMimicry: true, RealPSKResumption: true}).RawClientHello(raw)
+	if err != nil || spec == nil {
 		return nil
 	}
-	out := *spec
 	exts := make([]utls.TLSExtension, 0, len(spec.Extensions))
 	for _, e := range spec.Extensions {
-		switch e.(type) {
+		switch e := e.(type) {
 		case *utls.ALPNExtension:
-			exts = append(exts, &utls.ALPNExtension{AlpnProtocols: []string{"http/1.1"}})
+			if only != "" {
+				exts = append(exts, &utls.ALPNExtension{AlpnProtocols: []string{only}})
+				continue
+			}
 		case *utls.ApplicationSettingsExtension, *utls.ApplicationSettingsExtensionNew:
-		default:
-			exts = append(exts, e)
+			if only != "" && only != "h2" {
+				continue
+			}
+		case *utls.UtlsPreSharedKeyExtension:
+			e.OmitEmptyPsk = true
 		}
+		exts = append(exts, e)
 	}
-	out.Extensions = exts
-	return &out
+	spec.Extensions = exts
+	return spec
 }
 
-// dialTLS opens a TLS connection to host that mirrors the client's hello, and
-// verifies the origin's certificate against roots (nil: the system's). The
-// box only ever sees the gateway's certificate, so this is the one place the
-// origin is checked at all; skipping it would hand the real value of every
-// surrogate to whoever answers on the way.
-func dialTLS(conn net.Conn, host string, spec *utls.ClientHelloSpec, roots *x509.CertPool) (*utls.UConn, error) {
-	cfg := &utls.Config{ServerName: host, RootCAs: roots, NextProtos: []string{"http/1.1"}}
-	uconn := utls.UClient(conn, cfg, utls.HelloCustom)
+// originHello is what a TLS connection to an origin is made with: the client's
+// hello (nil when it came over plain HTTP, or could not be read), the
+// protocol to narrow ALPN to, and the client's session cache.
+type originHello struct {
+	hello []byte
+	only  string
+	cache utls.ClientSessionCache
+	roots *x509.CertPool
+}
+
+// dialTLS opens a TLS connection to host that mirrors the client's hello and
+// verifies the origin's certificate (roots nil: the system's). The box only
+// ever sees the gateway's certificate, so this is the one place the origin is
+// checked at all; skipping it would hand the real value of every surrogate to
+// whoever answers on the way.
+//
+// The spec is built for this handshake and never kept: applying one writes
+// the handshake's public keys into its key_share extension, and utls makes no
+// private key for a share that already has data, so a reused spec fails every
+// handshake after the first with "local error: tls: internal error".
+//
+// It answers the protocol the origin chose: h2, http/1.1, or "" (none, which
+// is HTTP/1.1). Anything else is not something the gateway relays.
+func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, error) {
+	// A hello with no pre-shared key resumes nothing, even when the cache
+	// holds a ticket for the origin: the client would not have resumed.
+	// (utls panics here otherwise.)
+	cfg := &utls.Config{ServerName: host, RootCAs: o.roots, ClientSessionCache: o.cache,
+		PreferSkipResumptionOnNilExtension: true}
+	var spec *utls.ClientHelloSpec
+	if o.hello != nil {
+		spec = mirrorSpec(o.hello, o.only)
+	}
+	var uconn *utls.UConn
+	if spec != nil {
+		uconn = utls.UClient(conn, cfg, utls.HelloCustom)
+		if err := uconn.ApplyPreset(spec); err != nil {
+			spec = nil
+		} else {
+			uconn.SetSNI(host)
+		}
+	}
 	if spec == nil {
-		uconn = utls.UClient(conn, cfg, utls.HelloChrome_Auto)
-	} else if err := uconn.ApplyPreset(spec); err != nil {
-		uconn = utls.UClient(conn, cfg, utls.HelloChrome_Auto)
-	} else {
-		uconn.SetSNI(host)
+		// A hello utls cannot read, or none: Go's own, honestly, offering
+		// what the client offered.
+		switch {
+		case o.only != "":
+			cfg.NextProtos = []string{o.only}
+		case o.hello != nil:
+			cfg.NextProtos = alpnFromClientHello(helloBody(o.hello))
+		default:
+			cfg.NextProtos = []string{"http/1.1"}
+		}
+		uconn = utls.UClient(conn, cfg, utls.HelloGolang)
 	}
 	if err := uconn.Handshake(); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	// A mirrored hello can name an ALPN or a version the gateway does not
-	// speak; HTTP/1.1 is all it relays.
-	if p := uconn.ConnectionState().NegotiatedProtocol; p != "" && p != "http/1.1" {
-		return nil, fmt.Errorf("the origin chose %s", p)
+	p := uconn.ConnectionState().NegotiatedProtocol
+	if p != "" && p != "http/1.1" && p != "h2" {
+		return nil, "", fmt.Errorf("the origin chose %s", p)
 	}
-	return uconn, nil
+	return uconn, p, nil
 }
 
 // serverTLSConfig serves the box a certificate minted for the SNI it asked
-// for. It speaks HTTP/1.1 (no ALPN) so the gateway's HTTP handling fits.
-func serverTLSConfig(ca *CA) *tls.Config {
+// for, offering only proto: what the origin chose from the box's own list, so
+// the box speaks to the gateway what it would have spoken to the origin. ""
+// offers no ALPN, which is HTTP/1.1.
+func serverTLSConfig(ca *CA, proto string) *tls.Config {
+	var next []string
+	if proto != "" {
+		next = []string{proto}
+	}
 	return &tls.Config{
+		NextProtos: next,
 		GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
 			host := NormHost(hello.ServerName)
 			if host == "" {

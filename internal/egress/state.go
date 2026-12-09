@@ -240,15 +240,21 @@ func (b *botState) leak(s, host string, secure bool) (name string, insecure bool
 func (b *botState) swapHeaders(h http.Header, host string) {
 	for k, vs := range h {
 		for i, v := range vs {
-			for _, sg := range b.surrogates {
-				if _, ok := sg.hosts.match(host); ok && strings.Contains(v, sg.surrogate) {
-					v = strings.ReplaceAll(v, sg.surrogate, sg.real)
-				}
-			}
-			vs[i] = v
+			vs[i] = b.swapHeader(v, host)
 		}
 		h[k] = vs
 	}
+}
+
+// swapHeader is one header value with every surrogate in it that may go to
+// host written over by its real value.
+func (b *botState) swapHeader(v, host string) string {
+	for _, sg := range b.surrogates {
+		if _, ok := sg.hosts.match(host); ok && strings.Contains(v, sg.surrogate) {
+			v = strings.ReplaceAll(v, sg.surrogate, sg.real)
+		}
+	}
+	return v
 }
 
 // bodySwaps is how a request body to host is rewritten on its way out: a

@@ -637,37 +637,6 @@ func TestProxyPassesInterimAnswersOn(t *testing.T) {
 	}
 }
 
-// Every request on a kept-alive connection makes its own handshake to the
-// origin, and each needs fresh keys. The hello spec used to be built once per
-// connection and reused: applying it writes the handshake's public keys into
-// it, utls then makes no private key for the next one, and every request
-// after the first failed with "local error: tls: internal error", so a page
-// loaded and its styles and scripts did not.
-func TestProxyKeepAliveMakesAFreshHandshakeEachTime(t *testing.T) {
-	a := testApply(t)
-	ca, err := LoadCA(a.CaCert, a.CaKey)
-	if err != nil {
-		t.Fatal(err)
-	}
-	origin, _ := originServe(t, ca, func(_ *http.Request, _ []byte, w io.Writer) {
-		_, _ = io.WriteString(w, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
-	})
-	addr, _, _ := mitmProxy(t, a, origin)
-	tc := tlsVia(t, addr, "origin.test", ca)
-	br := bufio.NewReader(tc)
-	for i := range 4 {
-		_, _ = fmt.Fprintf(tc, "GET /%d HTTP/1.1\r\nHost: origin.test\r\n\r\n", i)
-		resp, err := http.ReadResponse(br, nil)
-		if err != nil {
-			t.Fatalf("request %d: %v", i, err)
-		}
-		body, _ := io.ReadAll(resp.Body)
-		if resp.StatusCode != 200 || string(body) != "ok" {
-			t.Fatalf("request %d on one connection: %d %q", i, resp.StatusCode, body)
-		}
-	}
-}
-
 // connectProxy is a ModeProxy door in front of origin that records the address
 // each origin dial asked for.
 func connectProxy(t *testing.T, a *v1.EgressApply, origin net.Listener) (string, *CA, <-chan string) {

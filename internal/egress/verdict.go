@@ -96,26 +96,8 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 		return Verdict{Block: true, Reason: "blocked_host", Detail: "no host to reach"}
 	}
 	c := req.Client
-
-	// Blocked outright: the lists first, then the threat feeds, then an
-	// address that would reach inside the operator's network.
-	if why, ok := g.State.blocked(c, host); ok {
-		return Verdict{Block: true, Reason: "blocked_host", Detail: why}
-	}
-	if g.Feeds != nil {
-		if id, ok := g.Feeds.Host(host); ok {
-			return Verdict{Block: true, Reason: "threat_list", Detail: "on threat list " + id}
-		}
-	}
-	if v, ok := g.checkAddrs(ctx, c, host, req.Port); ok {
+	if v := g.CheckHost(ctx, c, host, req.Port, req.Proto); v.Block {
 		return v
-	}
-	// A web request to a port browsers refuse (mail, ssh, databases) is a way
-	// to speak another protocol through the HTTP door; that is what the
-	// Other-protocols switch is for.
-	if (req.Proto == "http" || req.Proto == "https") && badPort(req.Port) && !g.State.OtherProtocols(c) {
-		return Verdict{Block: true, Reason: "other_protocols",
-			Detail: fmt.Sprintf("port %d is not for web traffic; the Bot's owner can turn on Other protocols", req.Port)}
 	}
 
 	// A surrogate headed anywhere but its hosts is a leak: the real value
@@ -164,6 +146,41 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 	}
 	if g.Rep != nil && g.Rep.Beacon(c, host) {
 		return Verdict{Flag: true, Reason: "beaconing", Detail: "calling " + host + " on a steady clock"}
+	}
+	return Allow
+}
+
+// CheckHost is the part of Check that needs only where a flow goes: the
+// lists, the threat feeds, an address inside the operator's network, a port
+// browsers refuse. It blocks or allows, never flags, and counts nothing, so
+// it can be asked once for a connection before any request is read.
+func (g *Guard) CheckHost(ctx context.Context, c *Client, host string, port int, proto string) Verdict {
+	if g == nil || g.State == nil {
+		return Allow
+	}
+	host = NormHost(host)
+	if host == "" {
+		return Verdict{Block: true, Reason: "blocked_host", Detail: "no host to reach"}
+	}
+	// Blocked outright: the lists first, then the threat feeds, then an
+	// address that would reach inside the operator's network.
+	if why, ok := g.State.blocked(c, host); ok {
+		return Verdict{Block: true, Reason: "blocked_host", Detail: why}
+	}
+	if g.Feeds != nil {
+		if id, ok := g.Feeds.Host(host); ok {
+			return Verdict{Block: true, Reason: "threat_list", Detail: "on threat list " + id}
+		}
+	}
+	if v, ok := g.checkAddrs(ctx, c, host, port); ok {
+		return v
+	}
+	// A web request to a port browsers refuse (mail, ssh, databases) is a way
+	// to speak another protocol through the HTTP door; that is what the
+	// Other-protocols switch is for.
+	if (proto == "http" || proto == "https") && badPort(port) && !g.State.OtherProtocols(c) {
+		return Verdict{Block: true, Reason: "other_protocols",
+			Detail: fmt.Sprintf("port %d is not for web traffic; the Bot's owner can turn on Other protocols", port)}
 	}
 	return Allow
 }

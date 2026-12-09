@@ -7,6 +7,8 @@ import type { AgentLink } from "./links";
 import { foldEvents, lastReplyFailed, type Attachment, type Block, type Ev, type Quote } from "./fold";
 import { EmptyThread } from "./thread/EmptyThread";
 import type { State } from "./stack.ts";
+import { ActivityGroup } from "./thread/ActivityGroup";
+import { groupBlocks } from "./thread/groupBlocks";
 import { isBotScratch } from "./thread/Present";
 import { renderBlock, type BlockCtx } from "./thread/renderBlock";
 import { useConnectorMarks } from "./thread/toolIcons";
@@ -98,18 +100,21 @@ export function Thread({
     if (el) fromBottom.current = el.scrollHeight - el.scrollTop;
     void paging?.loadEarlier();
   };
+  const items = groupBlocks(blocks);
   let lastUser: Extract<Block, { type: "user" }> | undefined;
-  for (let i = blocks.length - 1; i >= 0; i--) {
-    const b = blocks[i];
-    if (b.type === "user") {
-      lastUser = b;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind === "block" && it.block.type === "user") {
+      lastUser = it.block;
       break;
     }
   }
   let lastAssistantKey: string | undefined;
-  for (let i = blocks.length - 1; i >= 0 && blocks[i].type !== "user"; i--) {
-    if (blocks[i].type === "assistant") {
-      lastAssistantKey = blocks[i].key;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind === "block" && it.block.type === "user") break;
+    if (it.kind === "block" && it.block.type === "assistant") {
+      lastAssistantKey = it.block.key;
       break;
     }
   }
@@ -158,9 +163,20 @@ export function Thread({
   };
 
   // Consecutive thinking / tool / receipt rows stack tight; everything else
-  // keeps the thread's breathing room.
+  // keeps the thread's breathing room. Runs of 2+ activity steps fold into one
+  // live ActivityGroup row.
   let prevRow: boolean | undefined;
-  const rows = blocks.map((b) => {
+  const rows = items.map((item) => {
+    if (item.kind === "group") {
+      const gap = gapAfter(prevRow, true);
+      prevRow = true;
+      return (
+        <div key={item.key} className={`min-w-0 ${gap} ${scroll.rises(item.key)}`}>
+          <ActivityGroup blocks={item.blocks} ctx={ctx} />
+        </div>
+      );
+    }
+    const b = item.block;
     const node = renderBlock(b, ctx);
     if (!node) return null;
     const row = isActivity(b);

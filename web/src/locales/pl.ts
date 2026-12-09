@@ -1255,6 +1255,8 @@ const pl: Record<string, string> = {
   "by you": "przez Ciebie",
   "Thought for {{seconds}}s": "Myślał przez {{seconds}} s",
   "Thought": "Przemyślane",
+  "{{count}} steps": "{{count}} kroków",
+  "Updated artifacts": "Zaktualizowano artefakty",
   "Compacting context": "Kompaktowanie kontekstu",
   "Context compacted": "Kontekst skompaktowany",
   "Compaction did not finish": "Kompaktowanie nie zostało dokończone",

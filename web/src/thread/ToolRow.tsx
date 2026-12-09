@@ -108,7 +108,7 @@ export function ToolRow({
 // RunTail is a running command's line: its newest output (in place of the
 // command, which the row shows once it ends), its progress, and its clock,
 // or how long it has been quiet once that is long enough to matter.
-function RunTail({ run }: { run: RunInfo }) {
+export function RunTail({ run }: { run: RunInfo }) {
   const now = useNow(true);
   const quiet = quietFor(now, run.startedAt, run.lastOutAt);
   const p = progressWord(run.progress);
@@ -132,7 +132,7 @@ function RunTail({ run }: { run: RunInfo }) {
 
 // ProgressLine is the 2px bar under a running command's row, as the
 // Taskboard's: emerald on the pressed track.
-function ProgressLine({ share }: { share: number }) {
+export function ProgressLine({ share }: { share: number }) {
   return (
     <div className="mx-2 h-[2px] overflow-hidden rounded-full bg-pressed" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
       <div className="h-full bg-emerald transition-[width] duration-[260ms] ease-quiet motion-reduce:transition-none" style={{ width: `${share * 100}%` }} />

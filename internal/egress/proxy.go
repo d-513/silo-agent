@@ -15,8 +15,10 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -40,8 +42,10 @@ const (
 
 // Proxy is the HTTP door: an explicit HTTP proxy (absolute-URI and CONNECT), a
 // transparent listener on 80, and a transparent MITM on 443. Every request is
-// judged, surrogates are swapped, and the origin is re-originated with a hello
-// that mirrors the client's.
+// judged, surrogates are swapped, and the origin is reached the way the box
+// would have reached it: its own TLS hello, its own protocol (HTTP/2 relayed
+// frame by frame, see h2.go), its own header lines, one origin connection for
+// each of its connections.
 type Proxy struct {
 	// Client finds who a connection belongs to from its two ends.
 	Client func(remote, local netip.Addr) *Client
@@ -53,16 +57,15 @@ type Proxy struct {
 	// Dial opens a plain TCP connection to the origin; nil is the guarded
 	// dial.
 	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
-	// DialTLS wraps a raw connection in TLS for a decrypted origin. Tests
-	// replace it with a stdlib client; the default mirrors the client's hello
-	// and verifies the origin against Roots.
-	DialTLS func(raw net.Conn, host string, spec *utls.ClientHelloSpec) (net.Conn, error)
 	// Roots verify the origins; nil is the system's.
 	Roots *x509.CertPool
 	// report records a block or a flag; Traffic sums every request (pass
 	// included) into the per-minute rows.
 	report  func(c *Client, host string, v Verdict, up, down int64)
 	Traffic func(c *Client, host string, up, down int64, verdict string)
+
+	cacheMu sync.Mutex
+	caches  map[string]utls.ClientSessionCache
 }
 
 // verdictName is the traffic-row label for a verdict: block, flag, or "" for a
@@ -84,28 +87,6 @@ func (p *Proxy) dial(ctx context.Context, g *Guard, network, addr string) (net.C
 	return g.Dial(ctx, network, addr)
 }
 
-// dialTLS makes the TLS connection to the origin, mirroring hello (the box's
-// own ClientHello; nil for a request that came over plain HTTP).
-//
-// The spec is built anew for every handshake and never kept: applying one
-// writes the handshake's public keys into its key_share extension, and utls
-// generates no private key for a share that already has data. A spec reused
-// for the next request on a kept-alive connection therefore failed every
-// handshake after the first with "local error: tls: internal error": a page's
-// HTML loaded and its styles, scripts and API calls did not.
-func (p *Proxy) dialTLS(raw net.Conn, host string, hello []byte) (net.Conn, error) {
-	var spec *utls.ClientHelloSpec
-	if hello != nil {
-		spec = mirrorSpec(hello, host)
-	}
-	_ = raw.SetDeadline(time.Now().Add(helloTimeout))
-	defer func() { _ = raw.SetDeadline(time.Time{}) }()
-	if p.DialTLS != nil {
-		return p.DialTLS(raw, host, spec)
-	}
-	return dialTLS(raw, host, spec, p.Roots)
-}
-
 // Serve accepts connections until ctx ends, running each through one of the
 // three doors.
 func (p *Proxy) Serve(ctx context.Context, ln net.Listener, mode string) error {
@@ -119,8 +100,18 @@ func (p *Proxy) Serve(ctx context.Context, ln net.Listener, mode string) error {
 		}
 		go func() {
 			defer conn.Close()
+			defer survive("a connection")
 			_ = p.conn(ctx, conn, mode)
 		}()
+	}
+}
+
+// survive ends a goroutine that panicked with a line in the log instead of the
+// whole gateway: a library meeting a hello or a frame it did not expect must
+// cost that connection, not every Bot's network.
+func survive(what string) {
+	if v := recover(); v != nil {
+		log.Printf("egress: %s ended in a panic: %v\n%s", what, v, debug.Stack())
 	}
 }
 
@@ -157,45 +148,114 @@ func (p *Proxy) conn(ctx context.Context, conn net.Conn, mode string) error {
 	}
 	// A transparent listener only ever sees origin-form requests, but the
 	// same loop handles a proxy's absolute-URI ones.
-	return p.serveHTTP(ctx, conn, bufio.NewReader(conn), c, "", 0, nil)
+	return p.serveHTTP(ctx, &h1conn{client: conn, br: bufio.NewReader(conn), c: c})
 }
 
-// serveHTTP serves requests off br, answering on client. tlsHost, when set, is
-// the decrypted origin every request goes to (a MITM session); otherwise each
-// request names its own.
-func (p *Proxy) serveHTTP(ctx context.Context, client net.Conn, br *bufio.Reader, c *Client, tlsHost string, port int, hello []byte) error {
+// h1conn is one box connection served as HTTP/1.1, and the origin connection
+// it keeps.
+type h1conn struct {
+	client net.Conn
+	br     *bufio.Reader
+	c      *Client
+	// tlsHost, when set, is the decrypted origin every request goes to (a
+	// MITM session), at defPort, reached with the box's hello. Otherwise each
+	// request names its own host, defPort its default port when set.
+	tlsHost string
+	defPort int
+	hello   []byte
+	up      *originConn
+	// failErr is why the MITM session's origin could not be reached when the
+	// box connected (at failStage): every request is answered with it.
+	failStage string
+	failErr   error
+}
+
+// closeUp drops the origin connection.
+func (h *h1conn) closeUp() {
+	if h.up != nil {
+		h.up.Close()
+		h.up = nil
+	}
+}
+
+// origin is the connection a request to host:port goes over: the one kept
+// while it is that origin's and still open, else a new one. fresh skips the
+// kept one (a request sent again after it was found closed).
+func (h *h1conn) origin(ctx context.Context, p *Proxy, g *Guard, host string, port int, secure, fresh bool) (*originConn, string, error) {
+	if h.up != nil {
+		u := h.up
+		if !fresh && u.host == host && u.port == port && u.secure == secure && u.resume() {
+			return u, "", nil
+		}
+		h.closeUp()
+	}
+	if h.failErr != nil {
+		return nil, h.failStage, h.failErr
+	}
+	hello, only := []byte(nil), ""
+	if h.tlsHost != "" {
+		// The box settled on HTTP/1.1 with the gateway: a later connection
+		// asks the origin for that alone.
+		hello, only = h.hello, "http/1.1"
+	}
+	u, stage, err := p.dialOrigin(ctx, g, h.c, host, port, secure, hello, only)
+	if err != nil {
+		return nil, stage, err
+	}
+	h.up = u
+	return u, "", nil
+}
+
+// serveHTTP serves the box connection's requests one after another.
+func (p *Proxy) serveHTTP(ctx context.Context, h *h1conn) error {
+	defer h.closeUp()
 	for {
-		_ = client.SetReadDeadline(time.Now().Add(idleTimeout))
-		req, err := http.ReadRequest(br)
+		_ = h.client.SetReadDeadline(time.Now().Add(idleTimeout))
+		rr, err := readRawRequest(h.br)
 		if err != nil {
+			if errors.Is(err, errHeadTooLarge) {
+				writeAnswer(h.client, http.StatusRequestHeaderFieldsTooLarge, "bad_request", "Silo network filter: the request's headers are too large.")
+			}
 			return err
 		}
 		// A body may take as long as it takes; the slot cap bounds how many.
-		_ = client.SetReadDeadline(time.Time{})
-		done, err := p.handleRequest(ctx, client, br, c, req, tlsHost, port, hello)
+		_ = h.client.SetReadDeadline(time.Time{})
+		done, err := p.handleRequest(ctx, h, rr)
 		if err != nil || done {
 			return err
+		}
+		if h.up != nil {
+			// The origin closing the idle connection closes the box's too
+			// when the two are one (a MITM session), as it would have closed
+			// the box's own; elsewhere the next request makes another.
+			var gone func()
+			if h.tlsHost != "" {
+				gone = func() { _ = h.client.Close() }
+			}
+			h.up.watch(gone)
 		}
 	}
 }
 
 // handleRequest judges and forwards one request. It reports whether the
 // connection must end.
-func (p *Proxy) handleRequest(ctx context.Context, client net.Conn, br *bufio.Reader, c *Client, req *http.Request, tlsHost string, tlsPort int, hello []byte) (bool, error) {
+func (p *Proxy) handleRequest(ctx context.Context, h *h1conn, rr *rawRequest) (bool, error) {
+	req := rr.req
 	if req.Method == http.MethodConnect {
-		if tlsHost != "" {
-			writeBlock(client, "bad_request", "CONNECT inside a decrypted connection is not served.")
+		if h.tlsHost != "" {
+			writeBlock(h.client, "bad_request", "CONNECT inside a decrypted connection is not served.")
 			return true, nil
 		}
-		return p.handleConnect(ctx, client, br, c, req)
+		return p.handleConnect(ctx, h.client, h.br, h.c, req)
 	}
-	host, port, secure := tlsHost, tlsPort, tlsHost != ""
+	host, port, secure := h.tlsHost, h.defPort, h.tlsHost != ""
+	target := ""
 	if !secure {
 		switch {
 		case req.URL.Host == "": // transparent, or plain inside a CONNECT: origin-form
 			def := 80
-			if tlsPort != 0 {
-				def = tlsPort
+			if h.defPort != 0 {
+				def = h.defPort
 			}
 			host, port = hostPort(req.Host, def)
 		case req.URL.Scheme == "https":
@@ -205,27 +265,38 @@ func (p *Proxy) handleRequest(ctx context.Context, client net.Conn, br *bufio.Re
 		default:
 			host, port = hostPort(req.URL.Host, 80)
 		}
+		if req.URL.Host != "" {
+			target = req.URL.RequestURI()
+		}
 	}
 	if host == "" {
-		writeBlock(client, "bad_request", "The request names no host.")
+		writeBlock(h.client, "bad_request", "The request names no host.")
 		return true, nil
 	}
-	return p.forward(ctx, client, br, c, req, host, port, secure, hello)
+	return p.forward(ctx, h, rr, host, port, secure, target)
 }
 
 // forward sends one request on to host and its answer back. The body is never
 // held whole: its first payloadCap bytes are read for the verdict, and the
 // rest streams through the surrogate swaps, which end the upload if a stand-in
-// turns up where it must not go.
-func (p *Proxy) forward(ctx context.Context, client net.Conn, br *bufio.Reader, c *Client, req *http.Request, host string, port int, secure bool, hello []byte) (bool, error) {
-	if req.Header.Get("Expect") == "100-continue" {
+// turns up where it must not go. What goes out is the box's own request line
+// and header lines, changed only where the gateway must (see outHead).
+func (p *Proxy) forward(ctx context.Context, h *h1conn, rr *rawRequest, host string, port int, secure bool, target string) (bool, error) {
+	client, c, req := h.client, h.c, rr.req
+	expect := strings.EqualFold(req.Header.Get("Expect"), "100-continue")
+	if expect {
 		_, _ = io.WriteString(client, "HTTP/1.1 100 Continue\r\n\r\n")
-		req.Header.Del("Expect")
 	}
-	head, err := io.ReadAll(io.LimitReader(req.Body, payloadCap))
-	if err != nil {
-		writeAnswer(client, http.StatusBadRequest, "bad_request", "Silo network filter: the request body could not be read; the client stopped sending it.")
-		return true, nil
+	var head []byte
+	bodyDone := rr.body == nil
+	if rr.body != nil {
+		var err error
+		head, err = io.ReadAll(io.LimitReader(rr.body, payloadCap))
+		if err != nil {
+			writeAnswer(client, http.StatusBadRequest, "bad_request", "Silo network filter: the request body could not be read; the client stopped sending it.")
+			return true, nil
+		}
+		bodyDone = len(head) < payloadCap
 	}
 	g := p.Guard()
 	proto := "http"
@@ -249,68 +320,104 @@ func (p *Proxy) forward(ctx context.Context, client net.Conn, br *bufio.Reader, 
 	}
 	b := g.State.bot(c)
 	swapHost := secure && b.surrogateHost(host)
-	if swapHost {
-		b.swapHeaders(req.Header, host)
-		// The answer is read for the real value, which a compressed body
-		// would hide; ask for it plain.
-		req.Header.Del("Accept-Encoding")
-	}
-	for _, h := range []string{"Proxy-Connection", "Proxy-Authorization", "Keep-Alive"} {
-		req.Header.Del(h)
-	}
-
-	origin, err := p.dial(ctx, g, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
-	if err != nil {
-		p.failed(client, c, host, port, stageDial, err)
-		return true, nil
-	}
-	if secure {
-		tc, err := p.dialTLS(origin, host, hello)
-		if err != nil {
-			origin.Close()
-			p.failed(client, c, host, port, stageTLS, err)
-			return true, nil
-		}
-		origin = tc
-	}
-	defer origin.Close()
-
-	body := newReplacer(io.MultiReader(bytes.NewReader(head), req.Body), b.bodySwaps(host, secure))
-	sent := &countReader{r: body}
-	if req.ContentLength == 0 && len(req.TransferEncoding) == 0 {
-		req.Body = http.NoBody
-	} else {
-		req.Body = io.NopCloser(sent)
-	}
-	req.RequestURI = ""
-	req.URL.Scheme = ""
-	req.URL.Host = ""
-	req.Host = host
+	hostValue := host
 	if (secure && port != 443) || (!secure && port != 80) {
-		req.Host = net.JoinHostPort(host, strconv.Itoa(port))
+		hostValue = net.JoinHostPort(host, strconv.Itoa(port))
 	}
-	if err := req.Write(origin); err != nil {
-		if name := leakedFrom(body); name != "" {
-			lv := Verdict{Block: true, Reason: "surrogate_leak", Detail: "secret " + name + " tried to leave to " + host}
-			if !secure && b.allowedTo(name, host) {
-				lv = Verdict{Block: true, Reason: "surrogate_insecure", Detail: "secret " + name + " is only sent over HTTPS"}
+	out := outHead{
+		target: target,
+		host:   hostValue,
+		drop: func(name string) bool {
+			switch name {
+			case "proxy-connection", "proxy-authorization", "keep-alive":
+				return true
+			case "expect":
+				return expect
+			case "accept-encoding":
+				// The answer is read for the real value, which a compressed
+				// body would hide; ask for it plain.
+				return swapHost
 			}
-			p.reportVerdict(c, host, lv, sent.n, 0)
-			p.traffic(c, host, sent.n, 0, "block")
-			writeBlock(client, lv.Reason, lv.Detail)
+			return false
+		},
+	}
+	if swapHost {
+		out.value = func(v string) string { return b.swapHeader(v, host) }
+	}
+	swaps := b.bodySwaps(host, secure)
+
+	for attempt := 0; ; attempt++ {
+		up, stage, err := h.origin(ctx, p, g, host, port, secure, attempt > 0)
+		if err != nil {
+			p.failed(client, c, host, port, stage, err)
 			return true, nil
 		}
-		p.failed(client, c, host, port, stageSend, err)
-		return true, nil
-	}
-	if req.ContentLength < 0 {
-		if fv := g.Uploaded(c, host, sent.n-int64(len(head))); fv.Flag {
-			p.reportVerdict(c, host, fv, sent.n, 0)
+		reused := up.used
+		var rest io.Reader = bytes.NewReader(head)
+		if !bodyDone {
+			rest = io.MultiReader(rest, rr.body)
 		}
+		body := newReplacer(rest, swaps)
+		sent := &countReader{r: body}
+		if err := p.sendRequest(up, rr, out, sent, swaps); err != nil {
+			h.closeUp()
+			if name := leakedFrom(body); name != "" || errors.Is(err, errForbidden) {
+				if name == "" {
+					name = "in the trailer"
+				}
+				lv := Verdict{Block: true, Reason: "surrogate_leak", Detail: "secret " + name + " tried to leave to " + host}
+				if !secure && b.allowedTo(name, host) {
+					lv = Verdict{Block: true, Reason: "surrogate_insecure", Detail: "secret " + name + " is only sent over HTTPS"}
+				}
+				p.reportVerdict(c, host, lv, sent.n, 0)
+				p.traffic(c, host, sent.n, 0, "block")
+				writeBlock(client, lv.Reason, lv.Detail)
+				return true, nil
+			}
+			if reused && bodyDone && attempt == 0 && staleConn(err) {
+				continue
+			}
+			p.failed(client, c, host, port, stageSend, err)
+			return true, nil
+		}
+		up.used = true
+		if req.ContentLength < 0 && rr.body != nil {
+			if fv := g.Uploaded(c, host, sent.n-int64(len(head))); fv.Flag {
+				p.reportVerdict(c, host, fv, sent.n, 0)
+			}
+		}
+		done, down, retry, err := p.relayResponse(h, up, req, c, host, port, swapHost)
+		if retry {
+			h.closeUp()
+			if reused && bodyDone && attempt == 0 {
+				continue
+			}
+			p.failed(client, c, host, port, stageAnswer, io.ErrUnexpectedEOF)
+			return true, nil
+		}
+		p.traffic(c, host, sent.n, down, verdictName(v))
+		if done {
+			h.closeUp()
+		}
+		return done, err
 	}
-	done, down, err := p.relayResponse(client, br, origin, req, c, host, port, swapHost)
-	p.traffic(c, host, sent.n, down, verdictName(v))
-	return done, err
+}
+
+// sendRequest writes the request to the origin: its head as changed by out,
+// then body in the request's own framing.
+func (p *Proxy) sendRequest(up *originConn, rr *rawRequest, out outHead, body io.Reader, swaps []swap) error {
+	bw := bufio.NewWriterSize(up.conn, 32<<10)
+	if err := rr.writeHead(bw, out); err != nil {
+		return err
+	}
+	var b io.Reader
+	if rr.body != nil {
+		b = body
+	}
+	if err := rr.writeBody(bw, b, swaps); err != nil {
+		return err
+	}
+	return bw.Flush()
 }
 
 // failed answers the box for an origin that could not be reached or did not
@@ -333,15 +440,22 @@ func (p *Proxy) failed(client io.Writer, c *Client, host string, port int, stage
 // relayResponse streams the origin's answer back. For a host a surrogate goes
 // to, the real value is written back to the stand-in in its headers and body
 // (decoded first if the origin compressed it anyway). An upgrade (WebSocket)
-// becomes a splice once the 101 is through.
-func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn, req *http.Request, c *Client, host string, port int, swapHost bool) (bool, int64, error) {
-	obr := bufio.NewReader(origin)
+// becomes a splice once the 101 is through. retry reports an origin that had
+// closed the connection before answering anything, with nothing written to
+// the box: the request may be sent again on a new one.
+func (p *Proxy) relayResponse(h *h1conn, up *originConn, req *http.Request, c *Client, host string, port int, swapHost bool) (done bool, down int64, retry bool, err error) {
+	client := h.client
+	obr := up.br
 	cw := &countWriter{w: client}
 	// A site that takes the request and then says nothing would hold the box
 	// until its own client gave up, with no word of why. It has answerTimeout
 	// to start answering; once the headers are in nothing is timed, so a
 	// slow download or a long stream goes on.
-	_ = origin.SetReadDeadline(time.Now().Add(answerTimeout))
+	_ = up.conn.SetReadDeadline(time.Now().Add(answerTimeout))
+	if _, err := obr.Peek(1); err != nil && staleConn(err) {
+		_ = up.conn.SetReadDeadline(time.Time{})
+		return true, 0, true, nil
+	}
 	resp, err := http.ReadResponse(obr, req)
 	// An interim answer (103 Early Hints, a 100 the origin sent anyway) is
 	// passed on and the real one read after it: taking it for the answer
@@ -349,14 +463,14 @@ func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn
 	// box waiting for it on a connection the gateway thinks is done.
 	for err == nil && resp.StatusCode >= 100 && resp.StatusCode < 200 && resp.StatusCode != http.StatusSwitchingProtocols {
 		if err := writeInterim(cw, resp); err != nil {
-			return true, cw.n, err
+			return true, cw.n, false, err
 		}
 		resp, err = http.ReadResponse(obr, req)
 	}
-	_ = origin.SetReadDeadline(time.Time{})
+	_ = up.conn.SetReadDeadline(time.Time{})
 	if err != nil {
 		p.failed(client, c, host, port, stageAnswer, err)
-		return true, cw.n, nil
+		return true, cw.n, false, nil
 	}
 	defer resp.Body.Close()
 	// Alt-Svc offers HTTP/3 over UDP, which the gateway does not carry: a
@@ -371,14 +485,14 @@ func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn
 
 	if resp.StatusCode == http.StatusSwitchingProtocols {
 		if err := resp.Write(cw); err != nil {
-			return true, cw.n, err
+			return true, cw.n, false, err
 		}
-		var down io.Reader = obr
+		var dr io.Reader = obr
 		if swapHost {
-			down = newReplacer(obr, b.backSwaps())
+			dr = newReplacer(obr, b.backSwaps())
 		}
-		spliceRW(br, client, down, origin)
-		return true, cw.n, nil
+		spliceRW(h.br, client, dr, up.conn)
+		return true, cw.n, false, nil
 	}
 
 	if swapHost && hasBody(req, resp) {
@@ -386,7 +500,7 @@ func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn
 			dec, err := decoder(enc, resp.Body)
 			if err != nil {
 				writeAnswer(client, http.StatusBadGateway, "bad_answer", "Silo network filter: "+host+" answered in an encoding the filter cannot read ("+enc+"), so the answer cannot be passed on.")
-				return true, 0, nil
+				return true, 0, false, nil
 			}
 			resp.Body = io.NopCloser(dec)
 			resp.Header.Del("Content-Encoding")
@@ -404,7 +518,7 @@ func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn
 	head, pre, err := peekHead(resp.Body)
 	if err != nil && err != io.EOF {
 		p.failed(client, c, host, port, stageBody, err)
-		return true, 0, nil
+		return true, 0, false, nil
 	}
 	if v := g.CheckResponse(c, host, head, resp.Header.Get("Content-Type")); v.Flag {
 		p.reportVerdict(c, host, v, 0, 0)
@@ -412,9 +526,9 @@ func (p *Proxy) relayResponse(client net.Conn, br *bufio.Reader, origin net.Conn
 	resp.Body = io.NopCloser(pre)
 	resp.Close = resp.Close || req.Close
 	if err := resp.Write(cw); err != nil {
-		return true, cw.n, err
+		return true, cw.n, false, err
 	}
-	return resp.Close, cw.n, nil
+	return resp.Close, cw.n, false, nil
 }
 
 // writeInterim passes a 1xx answer on as it came: a status line and headers,
@@ -522,7 +636,7 @@ func (p *Proxy) handleConnect(ctx context.Context, client net.Conn, br *bufio.Re
 		return true, nil
 	}
 	if first[0] != recordHandshake {
-		return true, p.serveHTTP(ctx, client, br, c, "", port, nil)
+		return true, p.serveHTTP(ctx, &h1conn{client: client, br: br, c: c, defPort: port})
 	}
 	return true, p.mitm(ctx, client, br, nil, c, host, port)
 }
@@ -586,11 +700,29 @@ func (p *Proxy) mitm(ctx context.Context, client net.Conn, src io.Reader, raw []
 			host = hello
 		}
 	}
-	tlsConn := tls.Server(&prefixConn{Conn: client, r: clientReader(src, raw)}, serverTLSConfig(g.State.ca))
+	// The origin is reached before the box's handshake is answered, with the
+	// box's own hello: the box is then offered exactly the protocol the
+	// origin chose from its list, and speaks it to the gateway as it would
+	// have to the origin. A host the lists refuse is not reached at all, and
+	// one that cannot be reached is told to the box in words once it asks.
+	var up *originConn
+	var failStage string
+	var failErr error
+	if hv := g.CheckHost(ctx, c, host, port, "https"); !hv.Block {
+		up, failStage, failErr = p.dialOrigin(ctx, g, c, host, port, true, raw, "")
+	}
+	proto := ""
+	if up != nil {
+		proto = up.proto
+	}
+	tlsConn := tls.Server(&prefixConn{Conn: client, r: clientReader(src, raw)}, serverTLSConfig(g.State.ca, proto))
 	hctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	err := tlsConn.HandshakeContext(hctx)
 	cancel()
 	if err != nil {
+		if up != nil {
+			up.Close()
+		}
 		// The box refused the gateway's certificate (a stale CA after a
 		// rotation, a client with its own trust store): say so, because the
 		// box only sees a broken connection. A connection closed before the
@@ -602,7 +734,19 @@ func (p *Proxy) mitm(ctx context.Context, client net.Conn, src io.Reader, raw []
 		return err
 	}
 	_ = client.SetReadDeadline(time.Time{})
-	return p.serveHTTP(ctx, tlsConn, bufio.NewReader(tlsConn), c, host, port, raw)
+	if up != nil && up.proto == "h2" {
+		if tlsConn.ConnectionState().NegotiatedProtocol == "h2" {
+			return p.relayH2(ctx, tlsConn, up, c, host, port)
+		}
+		// Cannot happen with the box's own list, but an origin speaking
+		// HTTP/2 to a box speaking HTTP/1.1 cannot be relayed: the next
+		// request makes an HTTP/1.1 connection.
+		up.Close()
+		up = nil
+	}
+	h := &h1conn{client: tlsConn, br: bufio.NewReader(tlsConn), c: c, tlsHost: host, defPort: port,
+		hello: raw, up: up, failStage: failStage, failErr: failErr}
+	return p.serveHTTP(ctx, h)
 }
 
 // payloadOf is the text the shape checks read: the request line, its headers
@@ -712,10 +856,7 @@ func peekHead(r io.Reader) ([]byte, io.Reader, error) {
 // writeBlock answers a request the filter refused, with words the Box can act
 // on. It never disguises itself as the origin. reason is the verdict's.
 func writeBlock(w io.Writer, reason, detail string) {
-	msg := "Blocked by the Silo network filter."
-	if detail != "" {
-		msg += " " + detail
-	}
+	msg := blockText(detail)
 	if reason == "" {
 		reason = "blocked"
 	}

@@ -34,7 +34,8 @@
   "key": "chunk-4",
   "type": "assistant",
   "text": "Sure, on it.",
-  "streaming": false
+  "streaming": false,
+  "runId": "r1"
  },
  {
   "key": "tool_args_chunk-8",
@@ -158,12 +159,8 @@
  {
   "key": "section_live-35",
   "type": "assistant",
-  "text": "part one"
- },
- {
-  "key": "section-36",
-  "type": "assistant",
-  "text": "part twotail",
+  "text": "part one\n\npart two\n\ntail",
+  "runId": "r1",
   "streaming": false
  },
  {
@@ -339,7 +336,8 @@
   "key": "chunk-59",
   "type": "assistant",
   "text": "partial reply",
-  "streaming": false
+  "streaming": false,
+  "runId": "r2"
  },
  {
   "key": "done-60",

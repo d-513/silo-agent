@@ -48,7 +48,9 @@ func TestMain(m *testing.M) {
 }
 
 // containerYAML binds the CP on all interfaces so the Bot can reach it through
-// host.containers.internal, and points data_dir at a temp dir.
+// host.containers.internal, and points data_dir at a temp dir. The workers are
+// served on that one port (no worker_addr): the gateway's link otherwise goes
+// to the default :8081, where nothing of the test listens.
 func containerYAML(t *testing.T, dataDir string, port int) string {
 	dockerHost := os.Getenv("DOCKER_HOST")
 	if dockerHost == "" {
@@ -58,6 +60,7 @@ func containerYAML(t *testing.T, dataDir string, port int) string {
 data_dir: %q
 docker_host: %s
 cp_url: http://host.containers.internal:%d
+worker_addr: ""
 bot_image: %s
 model: dummy/echo
 model_title: dummy/echo

@@ -243,6 +243,21 @@ button {
   animation: silo-breathe 2.4s ease-in-out infinite;
 }
 
+/* Indeterminate 2px activity hairline under a running tool group when no total
+   is known: a calm emerald glide across the pressed track. */
+@keyframes silo-progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+.progress-sweep {
+  width: 30%;
+  animation: silo-progress-sweep 1.8s var(--ease-quiet) infinite;
+}
+
 @keyframes silo-ping {
   from {
     opacity: 0.55;
@@ -613,6 +628,7 @@ button {
   .silo-live .silo-md *::after,
   .ping,
   .shimmer-text,
+  .progress-sweep,
   .crest *,
   .drain,
   .spin,
