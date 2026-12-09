@@ -598,11 +598,20 @@ public func foldEvents(_ events: [Silo_V1_RunEvent], first: Int = 0) -> [Block] 
 /// Whether a conversation still has a run in flight: one that opened with a user message, a
 /// manual compaction, a subagent report or a retry and has not reached done or error.
 public func chatBusy(_ events: [Silo_V1_RunEvent]) -> Bool {
+    // An error closes a run until it reads another message; its done closes
+    // it for good (web fold/busy.ts).
     var open = Set<String>()
+    var ended = Set<String>()
     for event in events {
         guard !event.runID.isEmpty else { continue }
-        if ["user", "compacting", "subagent_report", "retrying"].contains(event.kind) { open.insert(event.runID) }
-        if event.kind == "done" || event.kind == "error" { open.remove(event.runID) }
+        if event.kind == "done" {
+            ended.insert(event.runID)
+            open.remove(event.runID)
+        } else if event.kind == "error" {
+            open.remove(event.runID)
+        } else if ["user", "compacting", "subagent_report", "retrying"].contains(event.kind), !ended.contains(event.runID) {
+            open.insert(event.runID)
+        }
     }
     return !open.isEmpty
 }

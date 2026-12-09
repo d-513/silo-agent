@@ -8,6 +8,7 @@ import type { Block, Ev } from "./types.ts";
 
 export * from "./types.ts";
 export { lastReplyFailed } from "./failed.ts";
+export { chatBusy, runEnded } from "./busy.ts";
 
 const handlers: Record<string, text.Handler> = {
   user: text.user,

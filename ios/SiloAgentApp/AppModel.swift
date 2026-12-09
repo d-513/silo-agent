@@ -1140,6 +1140,8 @@ final class AppModel {
                             seen.insert(event.id)
                             after = event.id
                         }
+                        // The end of the replay (synced) draws nothing.
+                        if event.kind == "synced" { continue }
                         if event.kind == "earlier" {
                             self.earlier = true
                             continue

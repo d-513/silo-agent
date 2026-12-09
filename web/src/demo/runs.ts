@@ -39,9 +39,16 @@ export async function* follow(chatId: string, after: string, signal: AbortSignal
   const set = subs.get(chatId) ?? new Set();
   subs.set(chatId, set);
   set.add(on);
+  // What was kept is all sent once the first batch is out (the control
+  // plane's synced), so the console draws the history in one go.
+  let synced = false;
   try {
     while (!signal.aborted) {
       while (queue.length) yield dress(queue.shift()!);
+      if (!synced) {
+        synced = true;
+        yield { chatId, kind: "synced" } as Ev;
+      }
       await new Promise<void>((r) => {
         wake = r;
         signal.addEventListener("abort", () => r(), { once: true });

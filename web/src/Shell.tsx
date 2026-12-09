@@ -70,7 +70,7 @@ export function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [wide, page]);
   return (
-    <div className="flex h-dvh overflow-hidden max-wide:flex-col">
+    <div className="flex h-[var(--app-h,100dvh)] overflow-hidden max-wide:flex-col">
       {page === "admin" ? null : wide ? (
         // Admin draws a sidebar of its own (AdminLayout).
         folded ? (

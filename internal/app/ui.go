@@ -668,6 +668,13 @@ func (a *App) StreamRun(ctx context.Context, req *connect.Request[v1.StreamRunRe
 			return err
 		}
 	}
+	// What was stored has all been sent: a client draws the history in one
+	// go from here instead of event by event.
+	if chatID != "" {
+		if err := stream.Send(&v1.RunEvent{ChatId: chatID, Kind: syncedKind}); err != nil {
+			return err
+		}
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -737,6 +744,11 @@ const pageTurns = 20
 // earlierKind is a transient event StreamRun opens with when the thread has
 // more before what it replays.
 const earlierKind = "earlier"
+
+// syncedKind is a transient event StreamRun sends once it has replayed what
+// was stored (on a reconnect, what came after the client's last event); what
+// follows is live.
+const syncedKind = "synced"
 
 // threadPage is where the page of the thread before beforeSeq (0: the end)
 // starts, and whether anything comes before it. A page starts on a human

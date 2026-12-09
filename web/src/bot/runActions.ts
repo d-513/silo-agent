@@ -21,7 +21,7 @@ type Ctx = {
   pick: ChatPick;
   setPick: (p: ChatPick) => void;
   draft: ComposerDraft;
-  run: { markSent: () => void; setSending: (v: boolean) => void; resync: () => void };
+  run: { markSent: (runId?: string) => void; setSending: (v: boolean) => void; resync: () => void };
   onError: (message: string) => void;
   // Open another chat of this Bot, or the empty New chat page.
   openChat: (chatId: string) => void;
@@ -110,7 +110,7 @@ export function runActions(c: Ctx) {
         confirmed,
       });
       if (res.command) return afterCommand(res, msg);
-      if (command) run.markSent();
+      if (command) run.markSent(res.runId);
       reloadBot(id);
       // The new chat is in the list before its page opens, so the sidebar
       // lights it and the composer shows its model.
@@ -145,7 +145,7 @@ export function runActions(c: Ctx) {
     void refreshChats();
     reloadBot(id);
     if (res.chatId && res.chatId !== chatId) return c.openChat(res.chatId);
-    if (res.runId) run.markSent();
+    if (res.runId) run.markSent(res.runId);
     if (res.command === "wipe") run.resync();
     const said = saidFor(res);
     if (said) c.onSaid({ text: said });

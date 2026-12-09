@@ -3,25 +3,11 @@ import { ui } from "./api";
 import type { RunEvent } from "./gen/silo/v1/ui_pb";
 import { isTransient } from "./errors";
 import { STREAM_RETRY_MS, streamRetryMs } from "./queryPolicy";
-import { type Ev, quotedFrom } from "./fold";
+import { chatBusy, type Ev, quotedFrom, runEnded } from "./fold";
 import { quoteFromProto } from "./quote/model";
 
 // window is the model's context size in tokens (0 when the server did not say).
 export type Usage = { input: number; output: number; cacheRead: number; cacheWrite: number; window: number };
-
-// chatBusy: a conversation is busy while any run that opened with a user
-// message (or a manual compaction, a subagent report, or a retry) has not
-// reached done or error.
-const opens = new Set(["user", "compacting", "subagent_report", "retrying"]);
-
-export function chatBusy(events: Ev[]): boolean {
-  const open = new Set<string>();
-  for (const ev of events) {
-    if (ev.runId && opens.has(ev.kind)) open.add(ev.runId);
-    if (ev.runId && (ev.kind === "done" || ev.kind === "error")) open.delete(ev.runId);
-  }
-  return open.size > 0;
-}
 
 type Handlers = {
   onApproval?: () => void;
@@ -52,8 +38,16 @@ function toEv(ev: RunEvent): Ev {
   };
 }
 
-// FLUSH_MS is how long streamed events gather before they are drawn: a frame.
+// FLUSH_MS is how long live events gather before they are drawn: a frame.
 const FLUSH_MS = 16;
+// REPLAY_MS is how long a replay gathers when the server never says it is
+// over (synced): an older control plane, or one that is slow to answer.
+const REPLAY_MS = 1500;
+// AWAY_MS is how long the page may be hidden before the stream is opened
+// again when it comes back: a phone suspends a hidden page's connections
+// without closing them, and the done of a reply that ended meanwhile would
+// never come.
+const AWAY_MS = 5000;
 
 // useRunStream is the one reader of a conversation's run log: it replays the
 // persisted events, follows the live bus, reconnects with after_event_id (no
@@ -97,18 +91,26 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     let dead = false;
     gen.current++;
     let ac = new AbortController();
+    // kicked says the current stream was closed on purpose to open it again
+    // at once (the page came back, the network did).
+    let kicked = false;
+    // wake cuts a back-off short.
+    let wake: (() => void) | undefined;
     let after = "";
     const seen = new Set<string>();
     setEvents([]);
     setSending(false);
     setEarlier(false);
     setPrepended(0);
-    // Events are committed a frame's worth at a time. A history replays as
-    // hundreds of events in a burst, and one render (and one scroll to the
-    // bottom) for each had a long chat crawl down the page as it opened.
+    // What the server replays (on opening, and after a reconnect) is held
+    // until it says the replay is over (synced) and drawn in one commit:
+    // drawn as it came, a long chat replayed its every streamed word down the
+    // page. Live events are committed a frame's worth at a time.
     let waiting: Ev[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let live = false;
     const flush = () => {
+      clearTimeout(timer);
       timer = undefined;
       const add = waiting;
       waiting = [];
@@ -118,16 +120,23 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     };
     const push = (ev: Ev) => {
       waiting.push(ev);
-      timer ??= setTimeout(flush, FLUSH_MS);
+      timer ??= setTimeout(flush, live ? FLUSH_MS : REPLAY_MS);
     };
     (async () => {
       // Reconnect quickly after a clean end, back off while the CP is down.
       let backoff = STREAM_RETRY_MS;
       while (!dead) {
         ac = new AbortController();
+        kicked = false;
+        live = false;
         try {
           for await (const ev of ui.streamRun({ botId, chatId, afterEventId: after }, { signal: ac.signal })) {
             backoff = STREAM_RETRY_MS;
+            if (ev.kind === "synced") {
+              live = true;
+              flush();
+              continue;
+            }
             if (ev.id) {
               if (seen.has(ev.id)) continue;
               seen.add(ev.id);
@@ -159,6 +168,8 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
               // cached events and replay from scratch.
               gen.current++;
               waiting = [];
+              clearTimeout(timer);
+              timer = undefined;
               setEvents([]);
               setSending(false);
               setEarlier(false);
@@ -178,6 +189,7 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
           // was missed, done included. A chat that is gone (deleted, or no
           // longer ours) is not asked again.
           if (dead) return;
+          if (kicked) continue;
           const next = streamRetryMs(e, backoff);
           if (next === false) {
             setSending(false);
@@ -186,13 +198,47 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
           backoff = next;
         }
         if (dead) return;
-        await new Promise((r) => setTimeout(r, backoff));
+        await new Promise<void>((r) => {
+          const t = setTimeout(r, backoff);
+          wake = () => {
+            clearTimeout(t);
+            r();
+          };
+        });
+        wake = undefined;
       }
     })();
+    // Back from being hidden a while, or back online: open the stream again
+    // from the last event, since the one held open may be dead without
+    // knowing it.
+    let hiddenAt = 0;
+    const kick = () => {
+      if (dead) return;
+      kicked = true;
+      ac.abort();
+      wake?.();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) kick();
+      hiddenAt = 0;
+    };
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) kick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", kick);
+    window.addEventListener("pageshow", onShow);
     return () => {
       dead = true;
       clearTimeout(timer);
       ac.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", kick);
+      window.removeEventListener("pageshow", onShow);
     };
   }, [botId, chatId, nonce]);
 
@@ -209,9 +255,12 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
   }, [streamed]);
 
   // markSent flags the next user event as this tab's own (it glides in) and
-  // shows the run as busy before the first event arrives.
-  const markSent = useCallback(() => {
+  // shows the run as busy before the first event arrives. Told after the
+  // fact which run it started, it leaves one that already ended alone: its
+  // events can beat the answer that names it.
+  const markSent = useCallback((runId?: string) => {
     sentAt.current = Date.now();
+    if (runId && runEnded(latest.current, runId)) return;
     setSending(true);
   }, []);
 

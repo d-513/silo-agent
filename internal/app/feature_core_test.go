@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"time"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -169,6 +170,49 @@ func TestChatSendAndStreamReplay(t *testing.T) {
 	}
 	if !sawUser || !sawDone {
 		t.Fatalf("kinds %v", kinds)
+	}
+}
+
+// A chat's stream says when it has sent what was stored (synced), on the first
+// look and on a reconnect, so a client draws the history in one go.
+func TestStreamRunSaysWhenReplayEnds(t *testing.T) {
+	h := apptest.New(t)
+	bot := h.CreateBot("Synced")
+	chat := h.FirstChat(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), chat, "Test_10_Input")
+	h.WaitRun(runID)
+
+	read := func(after string) (kinds []string, last string) {
+		ctx, cancel := context.WithTimeout(h.Ctx(), 5*time.Second)
+		defer cancel()
+		stream, err := h.Client.StreamRun(ctx, connect.NewRequest(&v1.StreamRunRequest{BotId: bot.GetId(), ChatId: chat, AfterEventId: after}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer stream.Close()
+		for stream.Receive() {
+			ev := stream.Msg()
+			kinds = append(kinds, ev.GetKind())
+			if ev.GetKind() == "synced" {
+				if ev.GetId() != "" {
+					t.Fatalf("synced carries an id %q", ev.GetId())
+				}
+				return kinds, last
+			}
+			if ev.GetId() != "" {
+				last = ev.GetId()
+			}
+		}
+		t.Fatalf("stream ended before synced: %v (kinds %v)", stream.Err(), kinds)
+		return nil, ""
+	}
+	kinds, last := read("")
+	if len(kinds) < 3 || kinds[len(kinds)-2] != "done" {
+		t.Fatalf("first look: %v, want the run up to done, then synced", kinds)
+	}
+	// A reconnect from the last event has nothing to replay but still says so.
+	if kinds, _ := read(last); len(kinds) != 1 {
+		t.Fatalf("reconnect: %v, want synced alone", kinds)
 	}
 }
 

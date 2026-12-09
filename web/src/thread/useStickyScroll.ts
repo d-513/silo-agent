@@ -1,13 +1,7 @@
-import { useEffect, useRef, useState, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type TouchEvent, type WheelEvent } from "react";
 import type { Block, Ev } from "../fold";
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-// A chat's opening history is over once nothing came for SETTLE_MS, and is
-// taken for over SETTLE_MAX_MS after it opened (a reply streaming as the chat
-// opens never rests).
-const SETTLE_MS = 500;
-const SETTLE_MAX_MS = 6000;
 
 // useStickyScroll keeps a thread glued to its newest item while the reader is at
 // the bottom, lets go the moment they scroll up, and says which items arrived
@@ -31,33 +25,25 @@ export function useStickyScroll({
   const lastTop = useRef(0);
   const conversation = useRef(chatId);
   const lastKey = useRef<string | undefined>(undefined);
-  const openedAt = useRef(Date.now());
   const arrived = useRef(new Map<string, boolean>());
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
-  // settled says the history a chat opens with is all drawn: it came to rest
-  // (nothing new for SETTLE_MS), or the chat has been open SETTLE_MAX_MS.
-  const settled = useRef(false);
-  const lastArrival = useRef(Date.now());
-  if (conversation.current !== chatId) {
-    openedAt.current = Date.now();
-    lastArrival.current = Date.now();
-    settled.current = false;
-    arrived.current = new Map();
+  // The history a chat opens with is drawn in one commit (useRunStream holds
+  // the replay until it is all there) and simply appears. What comes after
+  // it at the end rises in; a page of earlier messages put in front does not.
+  // Each key decides once.
+  if (conversation.current !== chatId || blocks.length === 0) arrived.current = new Map();
+  if (blocks.length > 0) {
+    const opening = arrived.current.size === 0;
+    let lastKnown = -1;
+    blocks.forEach((b, i) => {
+      if (arrived.current.has(b.key)) lastKnown = i;
+    });
+    blocks.forEach((b, i) => {
+      if (!arrived.current.has(b.key)) arrived.current.set(b.key, !opening && i > lastKnown);
+    });
   }
-  // History replays in a burst when a chat opens, a long one over seconds;
-  // only items that show up after it rise in. Each key decides once.
-  const rises = (key: string) => {
-    let v = arrived.current.get(key);
-    if (v === undefined) {
-      const now = Date.now();
-      // Not before anything was drawn: a slow first page is still history.
-      if (!settled.current && arrived.current.size > 0 && (now - lastArrival.current > SETTLE_MS || now - openedAt.current > SETTLE_MAX_MS)) settled.current = true;
-      v = settled.current;
-      arrived.current.set(key, v);
-    }
-    return v ? "rise" : "";
-  };
+  const rises = (key: string) => (arrived.current.get(key) ? "rise" : "");
 
   const scrollToBottom = (smooth: boolean) => {
     const el = containerRef.current;
@@ -67,7 +53,6 @@ export function useStickyScroll({
   };
 
   useEffect(() => {
-    lastArrival.current = Date.now();
     const switched = chatId !== conversation.current;
     const last = blocks[blocks.length - 1];
     const sent = last?.type === "user" && last.key !== lastKey.current && !!last.id && !!fresh?.has(last.id);
@@ -115,5 +100,18 @@ export function useStickyScroll({
     if (e.deltaY < 0) pinned.current = false;
   };
 
-  return { containerRef, innerRef, onScroll, onWheel, showScrollBottom, scrollToBottom, rises };
+  // A finger pulling the thread down (to read up) lets go at once, before
+  // the scroll it starts is reported: a reply streaming meanwhile would
+  // otherwise pull the thread back under the finger and its momentum.
+  const touchY = useRef(0);
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchY.current = e.touches[0]?.clientY ?? 0;
+  };
+  const onTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const y = e.touches[0]?.clientY ?? 0;
+    if (y > touchY.current + 2) pinned.current = false;
+    touchY.current = y;
+  };
+
+  return { containerRef, innerRef, onScroll, onWheel, onTouchStart, onTouchMove, showScrollBottom, scrollToBottom, rises };
 }

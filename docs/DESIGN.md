@@ -264,7 +264,7 @@ No bounce, and no overshoot beyond the settle curve.
 | Hover        | 160ms     | Background, color and ring changes.                                                                         |
 | State change | 200–280ms | Icon morphs, status word crossfade, tab underline slide, switch knob.                                       |
 | Fold         | 320ms     | Tool rows and "Thought" rows opening (`grid-template-rows: 0fr → 1fr`, contents fade in with a 60ms delay). |
-| Arrival      | 420ms     | New thread items rise 8px and fade in.                                                                      |
+| Arrival      | 420ms     | New thread items rise 8px and fade in. The history a chat opens with simply appears, all at once.          |
 | Glide        | 520ms     | A just-sent user message rises about 56px from the composer while scaling from .96 to 1.                    |
 | Breathe      | 2.4s loop | Working lamp opacity 1 → .4 → 1. This is the only ambient loop.                                             |
 

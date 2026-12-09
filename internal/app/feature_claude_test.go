@@ -110,8 +110,11 @@ func TestClaudeProviderRunsSilosTools(t *testing.T) {
 			t.Errorf("tools lack %s: %v", want, d.Tools)
 		}
 	}
-	// Its state is beside the rest of Silo's data.
-	if !strings.HasPrefix(d.Cwd, h.DataDir) || !strings.HasSuffix(d.Cwd, "/claude/work") {
+	// Its state is beside the rest of Silo's data (macOS's /tmp is a link to
+	// /private/tmp, which the process reports).
+	data, _ := filepath.EvalSymlinks(h.DataDir)
+	cwd, _ := filepath.EvalSymlinks(d.Cwd)
+	if !strings.HasPrefix(cwd, data) || !strings.HasSuffix(d.Cwd, "/claude/work") {
 		t.Fatalf("cwd %s, data dir %s", d.Cwd, h.DataDir)
 	}
 }

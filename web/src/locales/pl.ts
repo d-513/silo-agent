@@ -2604,6 +2604,7 @@ const pl: Record<string, string> = {
   "Shown on HTTPS when {{name}} is picked as the DNS provider.": "Widoczne w sekcji HTTPS, gdy jako dostawcę DNS wybrano {{name}}.",
   "inactive": "nieaktywne",
   "Show in {{section}}": "Pokaż w: {{section}}",
+  "The Bot's machine is down, so this file can't be shown. It appears here once the machine is back.": "Maszyna Bota nie działa, więc nie można pokazać tego pliku. Pojawi się tutaj, gdy maszyna wróci.",
 };
 
 export default pl;

@@ -108,6 +108,11 @@ final class FoldTests: XCTestCase {
     func testChatBusy() {
         XCTAssertTrue(chatBusy([ev("user")]))
         XCTAssertFalse(chatBusy([ev("user"), ev("done")]))
+        // A failed turn with a message waiting answers it in the same run.
+        XCTAssertTrue(chatBusy([ev("user"), ev("error"), ev("user")]))
+        // Nothing after a done opens its run again.
+        XCTAssertFalse(chatBusy([ev("user"), ev("done", "stopped"), ev("user")]))
+        XCTAssertTrue(chatBusy([ev("user"), ev("done"), ev("user", run: "r2")]))
     }
 }
 

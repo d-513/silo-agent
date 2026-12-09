@@ -57,6 +57,21 @@
   box-shadow: 0 0 0 2px var(--color-mark);
 }
 
+/* The page itself never scrolls or rubber-bands, as an app's window does not:
+   the app scrolls inside its own panes (the thread, a page), and a page with
+   no frame of its own (signing in) scrolls #root. viewport.ts keeps the app
+   the height of what is on screen. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#root {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: none;
+}
 html,
 body,
 #root {

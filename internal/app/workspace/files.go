@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect"
 	"gorm.io/gorm"
@@ -87,6 +88,9 @@ func (s *Service) ListFiles(ctx context.Context, req *connect.Request[v1.ListFil
 	return connect.NewResponse(out), nil
 }
 
+// readFileWait is how long a file preview waits on the worker.
+const readFileWait = 30 * time.Second
+
 func (s *Service) ReadFile(ctx context.Context, req *connect.Request[v1.ReadFileRequest]) (*connect.Response[v1.ReadFileResponse], error) {
 	b, err := access.Bot(ctx, s.db, req.Msg.GetBotId(), access.Use)
 	if err != nil {
@@ -96,8 +100,16 @@ func (s *Service) ReadFile(ctx context.Context, req *connect.Request[v1.ReadFile
 	if path == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("path required"))
 	}
-	f, err := s.Read(ctx, b.ID, path, 0)
+	// A preview never waits on the machine for long: a worker that went
+	// quiet would otherwise hold the request (and a browser's connection to
+	// the CP) open for good, while the thread waits on the same host.
+	rctx, cancel := context.WithTimeout(ctx, readFileWait)
+	defer cancel()
+	f, err := s.Read(rctx, b.ID, path, 0)
 	if err != nil {
+		if rctx.Err() != nil && ctx.Err() == nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the machine did not answer in time"))
+		}
 		return nil, err
 	}
 	content, data := "", f.Data

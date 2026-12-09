@@ -2488,6 +2488,7 @@ const de: Record<string, string> = {
   "Shown on HTTPS when {{name}} is picked as the DNS provider.": "Wird unter HTTPS angezeigt, wenn {{name}} als DNS-Anbieter gewählt ist.",
   "inactive": "inaktiv",
   "Show in {{section}}": "In {{section}} zeigen",
+  "The Bot's machine is down, so this file can't be shown. It appears here once the machine is back.": "Die Maschine des Bots läuft nicht, deshalb kann diese Datei nicht angezeigt werden. Sie erscheint hier, sobald die Maschine wieder da ist.",
 };
 
 export default de;

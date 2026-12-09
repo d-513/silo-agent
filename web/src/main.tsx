@@ -8,7 +8,10 @@ import { Devtools } from "./Devtools";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { bootLanguage } from "./i18n.ts";
 import { queryClient } from "./query";
+import { followViewport } from "./viewport";
 import "./index.css";
+
+followViewport();
 
 // The language this device last showed is loaded before the first paint, so a
 // Polish reader never sees a flash of English.

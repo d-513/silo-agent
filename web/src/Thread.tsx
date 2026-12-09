@@ -178,7 +178,9 @@ export function Thread({
       ref={scroll.containerRef}
       onScroll={scroll.onScroll}
       onWheel={scroll.onWheel}
-      className="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6"
+      onTouchStart={scroll.onTouchStart}
+      onTouchMove={scroll.onTouchMove}
+      className="relative min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-6"
     >
       <div ref={scroll.innerRef} className="mx-auto flex max-w-[720px] flex-col">
         {paging?.earlier && (
