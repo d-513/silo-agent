@@ -119,7 +119,7 @@ export function OfferGroup({ botId, offers }: { botId: string; offers: SetupOffe
   }
   return (
     <div className="space-y-2">
-      <div className={`grid gap-2.5 ${offers.length > 1 ? "sm:grid-cols-2" : "max-w-[460px]"}`}>
+      <div className={`grid gap-2.5 ${offers.length > 1 ? "sm:grid-cols-2" : ""}`}>
         {offers.map((o) => (
           <OfferCard key={o.id} botId={botId} offer={o} />
         ))}

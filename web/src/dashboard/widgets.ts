@@ -68,6 +68,9 @@ export function interval(sec: number): Span | null {
   return { n: Math.round(sec / 60), unit: "m" };
 }
 
+/** What a widget's body is drawn from: a widget on the board, or one a chat shows. */
+export type Drawn = { kind: string; specJson: string; dataJson: string; title?: string; rows?: number; big?: boolean; stateJson?: string; hasProbe?: boolean; dataAt?: string };
+
 export type Action = { id: string; label: string; kind: "run" | "hand"; row?: boolean; confirm?: boolean };
 
 export type WidgetHandlers = {

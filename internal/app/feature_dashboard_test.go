@@ -407,3 +407,68 @@ func TestDashboardCardsGradualUpsertSubmitDismiss(t *testing.T) {
 		t.Fatalf("expected memory from suppress_kind, got %+v", notes)
 	}
 }
+
+// A widget shown in a chat is one event there, the Dashboard's kind with the
+// data as given: no row on the board, no actions, and only where a person
+// reads the thread.
+func TestShowWidgetInChat(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_show1",
+		memCall("show_widget", `{"kind":"chart","title":"Signups\nthis week","source":"stripe","spec":{"type":"bar","actions":[{"id":"x","label":"Run","kind":"run","code":"1"}]},"data":{"points":[{"label":"Mon","value":3}]}}`),
+		memCall("show_widget", `{"kind":"checklist","title":"Todo","data":{"items":[]}}`),
+		dummy.Turn{Text: "there"},
+	)
+	h := apptest.New(t, apptest.WithChatTools())
+	id := h.CreateBot("Shower").GetId()
+	main := h.FirstChat(id)
+	run, _ := h.Send(id, main, "Test_show1_Input")
+	var results []string
+	for _, ev := range h.WaitRun(run) {
+		if ev.Kind == "tool_result" {
+			results = append(results, ev.Body)
+		}
+	}
+	if len(results) != 2 || !strings.Contains(results[0], `"shown":true`) || !strings.Contains(results[1], "a chat shows") {
+		t.Fatalf("results %q", results)
+	}
+	var shown []db.RunEvent
+	for _, ev := range h.ChatEvents(main) {
+		if ev.Kind == "widget" {
+			shown = append(shown, ev)
+		}
+	}
+	if len(shown) != 1 {
+		t.Fatalf("%d widget events, want 1", len(shown))
+	}
+	var w struct {
+		Kind, Title, Source string
+		Spec                map[string]any
+		Data                map[string]any
+	}
+	if err := json.Unmarshal([]byte(shown[0].Body), &w); err != nil {
+		t.Fatal(err)
+	}
+	if w.Kind != "chart" || w.Title != "Signups this week" || w.Source != "stripe" || w.Spec["type"] != "bar" || w.Data["points"] == nil {
+		t.Fatalf("shown %+v", w)
+	}
+	if _, has := w.Spec["actions"]; has {
+		t.Fatal("a widget in a chat kept its actions")
+	}
+	if n := len(listDashboard(t, h, id).GetWidgets()); n != 0 {
+		t.Fatalf("%d widgets on the board, want none", n)
+	}
+	// A call that belongs to no chat has nowhere to draw.
+	if res := pyCall(t, h, id, "", "bot", "widget_show", `{"kind":"stat","title":"Mail","data":{"value":3}}`); !strings.Contains(res.GetError(), "nobody reads") {
+		t.Fatalf("orphan call: %+v", res)
+	}
+	// The next run reads the history as before: the event is the thread's.
+	run, _ = h.Send(id, main, "and again")
+	h.WaitRun(run)
+	for _, req := range dummy.Completed() {
+		for _, m := range req.Messages {
+			if strings.Contains(m.Text, `"points"`) {
+				t.Fatalf("the widget's event was replayed to the model: %q", m.Text)
+			}
+		}
+	}
+}

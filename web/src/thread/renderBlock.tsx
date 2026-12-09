@@ -2,6 +2,7 @@ import type { AgentLink } from "../links";
 import { RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ArtifactCard, ArtifactUpdateRow, type Artifact } from "../Artifact";
+import { WidgetSnapshot } from "../dashboard/Widget";
 import type { Attachment, Block, Quote } from "../fold";
 import { Boundary, CallMark, Compaction, InterviewMark, Receipt, Thinking } from "./ActivityRows";
 import { LeadNote, Opened, Reply, RunMark, SubagentReport, UserBubble } from "./Bubbles";
@@ -209,6 +210,9 @@ export function renderBlock(b: Block, c: BlockCtx): ReactNode {
         onSave={c.onSaveSkill ? (a) => c.onSaveSkill?.(a) : undefined}
       />
     );
+  }
+  if (b.type === "widget") {
+    return <WidgetSnapshot w={b.widget} />;
   }
   if (b.type === "artifact_update") {
     return <ArtifactUpdateRow title={b.title} version={b.version} />;

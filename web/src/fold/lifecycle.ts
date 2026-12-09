@@ -1,6 +1,6 @@
 import { closeThinking, runOk, runningCompaction } from "./find.ts";
 import type { Handler } from "./text.ts";
-import type { ArtifactPreview, ArtifactVersion } from "./types.ts";
+import type { ArtifactPreview, ArtifactType, ArtifactVersion, ShownWidget } from "./types.ts";
 import { t } from "../i18n.ts";
 
 // Handlers for what happens to the run itself: compaction, its end, artifact
@@ -64,6 +64,29 @@ export const done: Handler = (out, e, key) => {
   if (e.body === "stopped") out.push({ key, type: "receipt", decision: "stopped", title: t("this run"), target: "", runId: e.runId });
 };
 
+// A widget drawn in the chat: the body is {kind, title, source, spec, data}.
+export const widget: Handler = (out, e, key) => {
+  closeThinking(out, e.at);
+  let body: unknown;
+  try {
+    body = JSON.parse(e.body || "{}");
+  } catch {
+    /* ignore */
+  }
+  const w = shownOf(body);
+  if (w) out.push({ key, type: "widget", widget: w, runId: e.runId });
+};
+
+/** A widget's snapshot ({kind, title, source, spec, data}) as the thread draws it: a chat's widget event, or a kept widget's artifact preview. */
+export function shownOf(v: unknown): ShownWidget | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const body = v as Record<string, unknown>;
+  const str = (x: unknown) => (typeof x === "string" ? x : "");
+  const json = (x: unknown) => JSON.stringify(x && typeof x === "object" ? x : {});
+  if (!str(body.kind)) return undefined;
+  return { kind: str(body.kind), title: str(body.title), source: str(body.source), specJson: json(body.spec), dataJson: json(body.data) };
+}
+
 // An artifact card. Every emit of a path is a version of the same card
 // (artifact_id): the card stays where it first appeared and gains the
 // version, and a quiet row marks where the update happened. The same version
@@ -80,11 +103,12 @@ export const artifact: Handler = (out, e, key) => {
   const path = str(body.path);
   const name = str(body.name);
   if (!path && !name && !str(body.artifact_id)) return;
-  const kind = body.type === "app" ? "app" : body.type === "skill" ? "skill" : "file";
+  const kind: ArtifactType = body.type === "app" ? "app" : body.type === "skill" ? "skill" : body.type === "widget" ? "widget" : "file";
   // A card from before versions: one version, keyed by its path.
   const artifactId = str(body.artifact_id) || `path:${path || name}`;
   const n = typeof body.version === "number" && body.version > 0 ? body.version : 1;
-  const preview = body.preview && typeof body.preview === "object" ? (body.preview as ArtifactPreview) : undefined;
+  const raw = body.preview && typeof body.preview === "object" ? (body.preview as Record<string, unknown>) : undefined;
+  const preview: ArtifactPreview | undefined = raw ? { text: str(raw.text) || undefined, image: str(raw.image) || undefined, more: raw.more === true, widget: shownOf(raw.widget) } : undefined;
   const version: ArtifactVersion = {
     n,
     name,

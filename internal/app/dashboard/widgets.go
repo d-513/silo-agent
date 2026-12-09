@@ -36,6 +36,7 @@ var Kinds = map[string]string{
 	"progress":  "s",
 	"ideas":     "m",
 	"app":       "m",
+	MapKind:     "l",
 }
 
 // kindNames are the widget kinds, sorted.
@@ -353,6 +354,9 @@ func (s *Service) putWidget(ctx context.Context, bot *db.Bot, runID string, args
 		if err != nil {
 			return "", err
 		}
+		if err := checkData(w.Kind, data); err != nil {
+			return "", err
+		}
 		s.setData(w, data)
 	}
 
@@ -460,6 +464,9 @@ func (s *Service) setWidget(botID string, args map[string]any) (string, error) {
 			return "", fmt.Errorf("data is over %d bytes", dataMax)
 		}
 		data = string(b)
+	}
+	if err := checkData(w.Kind, data); err != nil {
+		return "", err
 	}
 	changed := s.setData(w, data)
 	if err := s.db.Model(&db.DashboardWidget{}).Where("id = ?", w.ID).UpdateColumns(dataColumns(w)).Error; err != nil {

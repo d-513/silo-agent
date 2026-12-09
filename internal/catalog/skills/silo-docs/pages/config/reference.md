@@ -84,6 +84,9 @@ Every key, its default, and the page that explains it. A key's environment varia
 | `changes.max_file_mb` | `8` | Largest file kept by content |
 | `changes.keep_days` | `30` | How long snapshots are kept |
 | `artifacts.max_mb` | `2048` | Artifact store per Bot |
+| `maps.tiles` | `https://tiles.openfreemap.org/planet` | Where map tiles come from; `off` for none |
+| `maps.glyphs` | OpenFreeMap's fonts | Where a map's lettering comes from; `off` for none |
+| `maps.cache_mb` | `512` | Disk for fetched map tiles |
 | `tools.expose_completion` | none | Python tools also offered as chat tools |
 | `onboarding.prompt` | the built-in one | A new Bot's interview |
 

@@ -27,6 +27,7 @@ import (
 	"silo.agent/internal/app/artifact"
 	"silo.agent/internal/app/audit"
 	"silo.agent/internal/app/automation"
+	"silo.agent/internal/app/basemap"
 	"silo.agent/internal/app/changes"
 	"silo.agent/internal/app/channel"
 	"silo.agent/internal/app/command"
@@ -274,6 +275,7 @@ type App struct {
 	Dashboard *dashboard.Service
 	Tunnels   *tunnels.Service
 	Mail      *mailbox.Service
+	Maps      *basemap.Service
 	Models    *models.Service
 	Approval  *approval.Service
 	Filter    *filter.Service
@@ -338,6 +340,7 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 	a.Proactivity = proactivity.New(a.DB, a.Automations)
 	a.Skills = skill.New(a.DB, a.Hub, a.cfg, a.Workspace)
 	a.Artifacts = artifact.New(a.DB, a.cfg, a.Workspace, a.Skills, a)
+	a.Artifacts.Widgets = dashboard.ReadShown
 	a.Channels = channel.New(a.DB, a.cfg, a, a, a.Mask, a.Workspace, a.Voice)
 	a.Channels.Refused = func(ch *db.Channel, who string) {
 		var bot db.Bot
@@ -378,6 +381,7 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 	a.Dashboard = dashboard.New(a.DB, a, a.Memory, a.Automations, a.Feed)
 	a.Tunnels = tunnels.New(a.DB, a.Hub, a.cfg, a)
 	a.Mail = mailbox.New(a.DB, a.cfg, a, a, a.Workspace)
+	a.Maps = basemap.New(a.DB, a.cfg)
 	a.Accounts = account.New(a.DB, a.cfg, a)
 	a.Accounts.Changed = func() { go a.SiloOS.CheckFirstPassword(context.Background()) }
 	a.Admin = admin.New(a.DB, a.Store, a.cfg, a.Models, a.Voice, a.Accounts.OIDCRedirectURL)
@@ -416,6 +420,7 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 		// The SMTP listener follows mail.* without a restart.
 		a.Mail.Sync()
 		go tickLoop(a.stopAutomations, mailbox.Tick, func(time.Time) { a.Mail.Sync() })
+		go tickLoop(a.stopAutomations, basemap.Tick, func(time.Time) { a.Maps.Sweep() })
 		go a.prefetchImages()
 		go tickLoop(a.stopAutomations, imageTick, func(time.Time) {
 			if a.cfg().PullPolicy() == config.PullAlways {
@@ -756,6 +761,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/tunnels/auth", a.Tunnels.ServeAuth)
 	mux.HandleFunc(caddy.AskPath, a.SiloOS.ServeAsk)
 	mux.HandleFunc(mailbox.RawPath, a.Mail.ServeRaw)
+	mux.HandleFunc(basemap.Path, a.Maps.ServeHTTP)
 	mux.HandleFunc(channel.HookPath, a.Channels.ServeHook)
 	mux.HandleFunc(account.OIDCStartPath, a.Accounts.ServeOIDCStart)
 	mux.HandleFunc(account.OIDCCallbackPath, a.Accounts.ServeOIDCCallback)

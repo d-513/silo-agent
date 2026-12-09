@@ -42,6 +42,22 @@ For drives there is a journal instead: the names and sizes of what was written, 
 | --- | --- | --- |
 | `artifacts.max_mb` | `2048` | Each Bot's disk budget for the versions of what it handed over, in MB (1 to 102400). Past it, the oldest versions go first. |
 
+## Maps
+
+A Bot can draw a map, on its Dashboard or in a chat: places, routes, areas and connections over a basemap in Silo's own colours. The map is drawn in your browser, but the browser never asks the tile host for anything. The control plane fetches each tile and each range of lettering, keeps it under `<data_dir>/maps`, and hands it on at `/maps/…` to signed-in people only, so the tile host sees one server and never who looked at what.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `maps.tiles` | `https://tiles.openfreemap.org/planet` | A TileJSON address, or a tile address with `{z}`, `{x}` and `{y}`. The tiles are vector tiles in the OpenMapTiles layout. `off` fetches nothing: maps are then drawn on a plain outline of the world's land. |
+| `maps.glyphs` | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf` | Where the lettering comes from. It has to serve Noto Sans Regular, Bold and Italic. `off` draws maps without names. |
+| `maps.cache_mb` | `512` | Disk the fetched tiles may take, in MB. Past it, the ones untouched longest go first, once an hour. |
+
+The default is [OpenFreeMap](https://openfreemap.org), a free public service of OpenStreetMap data that asks for no key. It is somebody else's server: for a deployment that should depend on nobody, run a tile server of your own (OpenFreeMap publishes how to host its own) and name it here. A change takes effect at once; a browser keeps tiles it already has for up to a week.
+
+What a map shows is the Bot's data, and it never leaves Silo. The **Open in** links beside a place or a route (Google Maps, Apple Maps, Waze, OpenStreetMap) are plain links: nothing is sent to any of them until someone presses one.
+
+Not covered: satellite imagery, tiles in another layout than OpenMapTiles, raster tiles, and a tile server that needs a key in a header (a key in the address works).
+
 ## Context and runs
 
 | Key | Default | What it does |

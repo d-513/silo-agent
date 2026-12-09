@@ -416,7 +416,16 @@ type claudeStream struct {
 	calls []string
 	stop  string
 	usage claudeUsage
+	// slipped are the blocks of the message being read that call one of
+	// Silo's tools by its bare name (see claudeProc.slip); slips counts them
+	// over the turn.
+	slipped map[int]bool
+	slips   int
 }
+
+// claudeSlipsMax is how many bare-named calls one turn may make before it is
+// stopped.
+const claudeSlipsMax = 3
 
 func (st *claudeStream) Event() Event { return st.cur }
 func (st *claudeStream) Err() error   { return st.err }
@@ -545,11 +554,26 @@ func (st *claudeStream) event(raw json.RawMessage) {
 	switch ev.Type {
 	case "message_start":
 		st.usage, st.stop = ev.Message.Usage, ""
+		st.slipped = nil
 	case "content_block_start":
 		if ev.Block.Type != "tool_use" {
 			return
 		}
 		name, ok := strings.CutPrefix(ev.Block.Name, claudeToolPrefix)
+		if !ok && st.p.slip(ev.Block.Name) {
+			// One of Silo's tools without its prefix: the binary refuses
+			// it and the model calls again. Nothing of it reaches the
+			// loop; a model that keeps at it fails the turn.
+			if st.slips++; st.slips > claudeSlipsMax {
+				st.fail(fmt.Errorf("Claude kept calling %s without its prefix (%s%s); the turn was stopped", ev.Block.Name, claudeToolPrefix, ev.Block.Name))
+				return
+			}
+			if st.slipped == nil {
+				st.slipped = map[int]bool{}
+			}
+			st.slipped[ev.Index] = true
+			return
+		}
 		if !ok {
 			st.p.alien(ev.Block.Name)
 			st.fail(fmt.Errorf("Claude Code reached for a tool that is not Silo's (%s); the turn was stopped", ev.Block.Name))
@@ -564,7 +588,7 @@ func (st *claudeStream) event(raw json.RawMessage) {
 		case "thinking_delta":
 			st.out = append(st.out, Event{Kind: EventReasoning, Text: ev.Delta.Thinking})
 		case "input_json_delta":
-			if ev.Delta.JSON != "" {
+			if ev.Delta.JSON != "" && !st.slipped[ev.Index] {
 				st.out = append(st.out, Event{Kind: EventToolCallDelta, Index: ev.Index, Text: ev.Delta.JSON})
 			}
 		}

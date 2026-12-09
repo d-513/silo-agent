@@ -42,6 +42,7 @@ const handlers: Record<string, text.Handler> = {
   compaction: lifecycle.compaction,
   done: lifecycle.done,
   artifact: lifecycle.artifact,
+  widget: lifecycle.widget,
   error: lifecycle.error,
 };
 

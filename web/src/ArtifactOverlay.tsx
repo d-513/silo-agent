@@ -1,4 +1,6 @@
-import { AppWindow, Download, FolderTree, GitCompare, Link2, X } from "lucide-react";
+import { Body } from "./dashboard/kinds";
+import { obj } from "./dashboard/widgets";
+import { AppWindow, Download, FolderTree, GitCompare, LayoutDashboard, Link2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ui } from "./api";
 import { AppFrame, downloadArtifact, SharePanel, VersionSwitch, versionOf, type Artifact } from "./Artifact";
@@ -97,7 +99,7 @@ export function ArtifactOverlay({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-none bg-hatch ring-1 ring-on-hatch/10 wide:rounded-[10px]">
         <div className="flex shrink-0 items-center gap-2 border-b border-on-hatch/10 px-3 py-2 text-on-hatch">
           <span className="text-on-hatch/70">
-            <TypeIcon name={v.name || artifact.path} dir={tree && !app} size={18} />
+            {artifact.artifactType === "widget" ? <LayoutDashboard size={18} /> : <TypeIcon name={v.name || artifact.path} dir={tree && !app} size={18} />}
           </span>
           <span className="min-w-0 flex-1 truncate text-small font-medium">{artifact.title}</span>
           {header}
@@ -109,6 +111,15 @@ export function ArtifactOverlay({
             <AppFrame key={v.n} botId={botId} artifactId={artifact.artifactId} n={v.n} title={artifact.title} className="h-full flex-1" />
           ) : tree ? (
             <FileBrowser key={v.n} source={source} chrome="hatch" initialFile={app ? v.entry || "index.html" : "SKILL.md"} />
+          ) : v.preview?.widget && !(diff && prev) ? (
+            // A kept widget is drawn; its file is what Changes shows and Download hands over.
+            <div
+              className={`@container min-h-0 flex-1 bg-surface text-ink ${
+                v.preview.widget.kind === "map" ? "flex flex-col overflow-hidden p-3" : "overflow-auto p-4"
+              }`}
+            >
+              <Body w={{ ...v.preview.widget, title: artifact.title, rows: 2, big: true }} data={obj(v.preview.widget.dataJson)} acts={[]} />
+            </div>
           ) : (
             <div className={`flex min-h-0 flex-1 flex-col bg-surface text-ink ${pdf ? "overflow-hidden" : "overflow-auto p-4"}`}>
               <FileVersion botId={botId} a={a} diffWith={diff && prev ? prev.n : 0} full />

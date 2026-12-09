@@ -1,11 +1,14 @@
-import { AppWindow, Check, ChevronLeft, ChevronRight, Download, Globe, History, Link2, Maximize2, Play, ScrollText, Trash2 } from "lucide-react";
+import { AppWindow, Check, LayoutDashboard, ChevronLeft, ChevronRight, Download, Globe, History, Link2, Maximize2, Play, ScrollText, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ui } from "./api";
 import { btnClass } from "./Btn";
 import { fail } from "./errors";
 import { ArmedButton, CopyButton, useArmed } from "./Feedback";
 import { extOf, kindLabel } from "./fileKind";
+import { Body } from "./dashboard/kinds";
+import { obj } from "./dashboard/widgets";
 import type { ArtifactBlock, ArtifactType, ArtifactVersion } from "./fold";
+import { shownOf } from "./fold/lifecycle";
 import { fmtBytes } from "./format";
 import type { ArtifactItem } from "./gen/silo/v1/ui_pb";
 import { t } from "./i18n.ts";
@@ -27,7 +30,7 @@ export function versionOf(a: Pick<Artifact, "versions">, n: number): ArtifactVer
 // itemToBlock turns a listed ArtifactItem into the card block the thread and
 // inspector use.
 export function itemToBlock(item: ArtifactItem): ArtifactBlock {
-  const kind: ArtifactType = item.type === "app" ? "app" : item.type === "skill" ? "skill" : "file";
+  const kind: ArtifactType = item.type === "app" ? "app" : item.type === "skill" ? "skill" : item.type === "widget" ? "widget" : "file";
   const versions: ArtifactVersion[] = item.versions.map((v) => ({
     n: v.n,
     name: v.name,
@@ -38,8 +41,8 @@ export function itemToBlock(item: ArtifactItem): ArtifactBlock {
     entry: v.entry || undefined,
     runId: v.runId || undefined,
     preview:
-      v.previewText || v.previewImage
-        ? { text: v.previewText || undefined, image: v.previewImage || undefined, more: v.previewMore }
+      v.previewText || v.previewImage || v.previewWidget
+        ? { text: v.previewText || undefined, image: v.previewImage || undefined, more: v.previewMore, widget: widgetOf(v.previewWidget) }
         : undefined,
   }));
   return {
@@ -53,6 +56,15 @@ export function itemToBlock(item: ArtifactItem): ArtifactBlock {
     saved: item.saved > 0 ? item.saved : undefined,
     runId: versions[versions.length - 1]?.runId,
   };
+}
+
+function widgetOf(json: string) {
+  if (!json) return undefined;
+  try {
+    return shownOf(JSON.parse(json));
+  } catch {
+    return undefined;
+  }
 }
 
 // A card from before versions has no id the server knows.
@@ -90,10 +102,10 @@ export async function downloadArtifact(botId: string, a: Artifact): Promise<stri
 // Type badge for cards: the extension in a small well (PDFs are vermilion), a
 // scroll for a skill, a window for an app.
 export function TypeBadge({ name, kind }: { name: string; kind?: ArtifactType }) {
-  if (kind === "skill" || kind === "app") {
+  if (kind === "skill" || kind === "app" || kind === "widget") {
     return (
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-well text-ink-2">
-        {kind === "skill" ? <ScrollText size={18} /> : <AppWindow size={18} />}
+        {kind === "skill" ? <ScrollText size={18} /> : kind === "app" ? <AppWindow size={18} /> : <LayoutDashboard size={18} />}
       </span>
     );
   }
@@ -138,8 +150,9 @@ function subtitle(a: Artifact, v: ArtifactVersion): string {
   const parts: string[] = [];
   if (a.artifactType === "skill") parts.push(a.saved === v.n ? t("Skill \u00b7 saved to your skills") : t("Skill"));
   else if (a.artifactType === "app") parts.push(t("App"));
+  else if (a.artifactType === "widget") parts.push([t("Widget"), v.preview?.widget?.source].filter(Boolean).join(" \u00b7 "));
   else parts.push(kindLabel(v.name || a.path));
-  if (v.size) parts.push(fmtBytes(v.size));
+  if (v.size && a.artifactType !== "widget") parts.push(fmtBytes(v.size));
   if (a.versions.length < 2 && v.n > 1) parts.push(`v${v.n}`);
   return parts.join(" \u00b7 ");
 }
@@ -156,7 +169,6 @@ export function ArtifactCard({
   botId,
   block,
   autoRun,
-  fullWidth,
   onOpen,
   onSave,
   onDelete,
@@ -165,7 +177,6 @@ export function ArtifactCard({
   block: ArtifactBlock;
   // The newest app in the thread runs without a click.
   autoRun?: boolean;
-  fullWidth?: boolean;
   onOpen: (a: Artifact) => void;
   onSave?: (a: Artifact) => void;
   onDelete?: () => void;
@@ -181,7 +192,7 @@ export function ArtifactCard({
   const saved = skill && block.saved === v.n;
   const legacy = isLegacy(block.artifactId);
   return (
-    <div className={`group w-full ${fullWidth ? "" : "max-w-[420px] "}overflow-hidden rounded-card bg-surface shadow-card transition-[box-shadow,transform] duration-[200ms] ease-quiet hover:-translate-y-px hover:shadow-float motion-reduce:hover:translate-y-0`}>
+    <div className={`group w-full overflow-hidden rounded-card bg-surface shadow-card transition-[box-shadow,transform] duration-[200ms] ease-quiet ${block.artifactType === "widget" ? "" : "hover:-translate-y-px "}hover:shadow-float motion-reduce:hover:translate-y-0`}>
       <div className="flex items-center gap-3 p-3">
         <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpen(a)} disabled={legacy}>
           <TypeBadge name={v.name || block.path} kind={block.artifactType} />
@@ -224,7 +235,12 @@ export function ArtifactCard({
           </ArmedButton>
         ) : null}
       </div>
-      {v.preview?.image || v.preview?.text ? (
+      {v.preview?.widget ? (
+        // The widget as it stood for this version, drawn as the Dashboard draws it.
+        <div className="@container min-w-0 px-3.5 pb-3">
+          <Body w={{ ...v.preview.widget, title: block.title }} data={obj(v.preview.widget.dataJson)} acts={[]} />
+        </div>
+      ) : v.preview?.image || v.preview?.text ? (
         <button type="button" className="block w-full text-left" onClick={() => onOpen(a)} disabled={legacy}>
           <Preview v={v} skill={skill} />
         </button>

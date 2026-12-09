@@ -42,8 +42,13 @@ export type Ev = {
   createdAt?: string;
 };
 
+// A widget as a chat shows it: what the Dashboard draws a widget's body from,
+// frozen.
+export type ShownWidget = { kind: string; title: string; source: string; specJson: string; dataJson: string };
+
 // An artifact card's look at one version, made when it was pinned.
-export type ArtifactPreview = { text?: string; image?: string; more?: boolean };
+// widget: a kept widget's snapshot, which its card draws.
+export type ArtifactPreview = { text?: string; image?: string; more?: boolean; widget?: ShownWidget };
 
 // One emit of an artifact. pinned: its bytes are kept as they were; not
 // pinned (over the size caps), the card shows the live file and note says why.
@@ -61,7 +66,7 @@ export type ArtifactVersion = {
   runId?: string;
 };
 
-export type ArtifactType = "file" | "skill" | "app";
+export type ArtifactType = "file" | "skill" | "app" | "widget";
 
 // A card: every version the Bot handed over at one path in this chat, oldest
 // first. saved is the skill version the human saved.
@@ -165,6 +170,9 @@ export type Block =
   // (/clear), or `count` messages were deleted for good (/wipe).
   | { key: string; type: "boundary"; kind: "cleared" | "wiped"; count: number; createdAt?: string }
   | ArtifactBlock
+  // A widget the Bot drew in the chat (show_widget): a Dashboard kind with
+  // its data as it was then. Nothing refreshes it and it has no actions.
+  | { key: string; type: "widget"; widget: ShownWidget; runId?: string }
   // Where a voice call began and ended; `seconds` is how long it ran.
   | { key: string; type: "call"; edge: "start" | "end"; seconds: number; createdAt?: string }
   // A later emit of a card further up: the card shows it, this row says so.

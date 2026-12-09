@@ -10,6 +10,7 @@ import (
 	"time"
 
 	v1 "silo.agent/gen/silo/v1"
+	"silo.agent/internal/app/artifact"
 	"silo.agent/internal/app/run"
 	"silo.agent/internal/app/tool"
 	"silo.agent/internal/app/workspace"
@@ -305,4 +306,23 @@ func jsonLooksComplete(s string) bool {
 	}
 	var v any
 	return json.Unmarshal([]byte(s), &v) == nil
+}
+
+// KeepWidget is show_widget's keep: the snapshot is written to the Bot's
+// workspace and handed over through the artifact tool as a widget, under the
+// artifact rule, so it is a card with versions like any other artifact.
+func (a *App) KeepWidget(ctx context.Context, bot *db.Bot, runID, rel, title string, body []byte) (string, error) {
+	if !strings.HasSuffix(strings.ToLower(rel), artifact.WidgetSuffix) {
+		rel += artifact.WidgetSuffix
+	}
+	if err := a.Workspace.Put(ctx, bot.ID, rel, body); err != nil {
+		return "", fmt.Errorf("keeping the widget needs the machine: %w", err)
+	}
+	args, _ := json.Marshal(map[string]any{"path": rel, "title": title, "kind": artifact.TypeWidget})
+	note, err := a.Artifacts.Tool(ctx, bot, runID, string(args))
+	if err != nil {
+		return "", err
+	}
+	out, _ := json.Marshal(map[string]any{"shown": true, "kept": rel, "title": title, "note": note})
+	return string(out), nil
 }

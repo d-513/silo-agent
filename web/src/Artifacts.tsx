@@ -107,7 +107,6 @@ export function ArtifactsPane({
                 <ArtifactCard
                   botId={botId}
                   block={itemToBlock(item)}
-                  fullWidth
                   onOpen={onInspectArtifact}
                   onSave={onSaveSkill}
                   onDelete={() => void remove(item.id)}

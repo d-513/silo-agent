@@ -26,7 +26,7 @@ const claudeWarning = "For your own use only. This runs Claude on a Claude subsc
 const (
 	// claudeTools: the binary lists each tool under its MCP server's name,
 	// and Silo's prompt names them bare.
-	claudeTools = "Your tools are listed with the prefix `" + claudeToolPrefix + "`: `" + claudeToolPrefix + "read` is the `read` this prompt speaks of, and the same for every tool it names."
+	claudeTools = "Your tools are listed with the prefix `" + claudeToolPrefix + "`: `" + claudeToolPrefix + "read` is the `read` this prompt speaks of, and the same for every tool it names. Always call a tool by its listed name, prefix included: the bare name is not a tool and the call fails."
 	// claudeEnvironment: the binary adds a note on its own process (the
 	// control plane's directory, platform and date), which is not the Bot's.
 	claudeEnvironment = "A note headed Environment in this conversation (a working directory, a platform, an operating system, today's date) describes the program that relays your messages, not your machine. Your machine, its files and its clock are as this prompt says, and the time is the one on the human's newest message."
@@ -373,10 +373,12 @@ func claudeSeed(msgs []Message) (string, []Image) {
 				}
 				for _, tc := range m.ToolCalls {
 					names[tc.ID] = tc.Name
-					b.WriteString("## you called " + tc.Name + "\n" + tc.Arguments + "\n\n")
+					// Named as the model must call it: a bare name in the
+					// record is one it copies.
+					b.WriteString("## you called " + claudeToolPrefix + tc.Name + "\n" + tc.Arguments + "\n\n")
 				}
 			case RoleTool:
-				b.WriteString("## result of " + names[m.ToolCallID] + "\n" + m.Text + "\n\n")
+				b.WriteString("## result of " + claudeToolPrefix + names[m.ToolCallID] + "\n" + m.Text + "\n\n")
 			}
 			images = append(images, m.Images...)
 		}

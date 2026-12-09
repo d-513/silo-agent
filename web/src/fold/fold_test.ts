@@ -54,6 +54,15 @@ if (card.type !== "artifact" || card.versions.length !== 2 || card.versions[1].s
 const upd = versions[versions.length - 1];
 if (upd.type !== "artifact_update" || upd.version !== 2 || upd.artifactId !== "f1") throw new Error("update row");
 
+// A widget the Bot drew in the chat is a block of its own, with its data as JSON.
+const shown = foldEvents([
+  { kind: "widget", body: JSON.stringify({ kind: "chart", title: "Signups", spec: { type: "bar" }, data: { points: [{ label: "Mon", value: 3 }] } }), tool: "" },
+  { kind: "widget", body: "not json", tool: "" },
+]);
+if (shown.length !== 1 || shown[0].type !== "widget" || shown[0].widget.kind !== "chart" || shown[0].widget.source !== "" || JSON.parse(shown[0].widget.specJson).type !== "bar" || !shown[0].widget.dataJson.includes("Mon")) {
+  throw new Error(`widget fold ${JSON.stringify(shown)}`);
+}
+
 // A quote rides on the user block.
 const quoted = foldEvents([{ kind: "user", body: "why?", tool: "", quotes: [{ source: "message", ref: "reply", label: "", text: "because", locator: "" }] }]);
 if (quoted[0].type !== "user" || quoted[0].quotes?.[0].text !== "because") throw new Error("quote fold");
@@ -287,3 +296,15 @@ console.log("fold done/thinking ok");
   if (twoRuns.length !== 2) throw new Error(`merged across runs: ${JSON.stringify(twoRuns)}`);
 }
 console.log("fold sections ok");
+
+// A kept widget is an artifact card whose versions carry what to draw.
+{
+  const kept = foldEvents([
+    { kind: "artifact", body: JSON.stringify({ type: "widget", artifact_id: "w1", version: 1, name: "s.widget.json", title: "Sightings", path: "reports/s.widget.json", pinned: true, preview: { widget: { kind: "map", title: "Sightings", source: "osint", spec: {}, data: { layers: [] } } } }), tool: "" },
+    { kind: "artifact", body: JSON.stringify({ type: "widget", artifact_id: "w1", version: 2, name: "s.widget.json", title: "Sightings", path: "reports/s.widget.json", pinned: true, preview: { widget: { kind: "map", title: "Sightings", spec: {}, data: { layers: [1] } } } }), tool: "" },
+  ] as never);
+  const c = kept.find((b) => b.type === "artifact");
+  if (!c || c.type !== "artifact" || c.artifactType !== "widget" || c.versions.length !== 2 || c.versions[0].preview?.widget?.kind !== "map" || c.versions[0].preview.widget.source !== "osint" || c.versions[1].preview?.widget?.dataJson !== '{"layers":[1]}') {
+    throw new Error(`kept widget card: ${JSON.stringify(c)}`);
+  }
+}

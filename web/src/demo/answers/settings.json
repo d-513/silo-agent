@@ -526,6 +526,24 @@
    "envName": "SILO_MAIL__TLS_KEY"
   },
   {
+   "key": "maps.tiles",
+   "value": "https://tiles.openfreemap.org/planet",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAPS__TILES"
+  },
+  {
+   "key": "maps.glyphs",
+   "value": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAPS__GLYPHS"
+  },
+  {
+   "key": "maps.cache_mb",
+   "value": "512",
+   "source": "CONFIG_SOURCE_DEFAULT",
+   "envName": "SILO_MAPS__CACHE_MB"
+  },
+  {
    "key": "outbound.block_private",
    "source": "CONFIG_SOURCE_DEFAULT",
    "envName": "SILO_OUTBOUND__BLOCK_PRIVATE",

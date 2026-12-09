@@ -54,6 +54,9 @@ type Host interface {
 	host.Runs
 	host.Emitter
 	run.Engine
+	// KeepWidget writes a shown widget's snapshot to the Bot's workspace at
+	// rel and hands it over as a widget artifact; it answers the tool's words.
+	KeepWidget(ctx context.Context, bot *db.Bot, runID, rel, title string, body []byte) (string, error)
 	// EndTurn ends the run after its current turn's tool calls.
 	EndTurn(runID string)
 	// Online reports whether the Bot's worker is connected. The Dashboard

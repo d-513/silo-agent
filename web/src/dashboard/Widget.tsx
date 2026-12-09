@@ -9,7 +9,7 @@ import { t } from "../i18n.ts";
 import { apart } from "../links";
 import { Tip } from "../Tip";
 import { Body, HandTip } from "./kinds";
-import { type Action, type Cols, type Span, type WidgetHandlers, actions as actionsOf, age, checked, interval, items, obj, receipt as receiptOf, span, text } from "./widgets";
+import { type Action, type Cols, type Drawn, type Span, type WidgetHandlers, actions as actionsOf, age, checked, interval, items, obj, receipt as receiptOf, span, text } from "./widgets";
 
 export type { WidgetHandlers };
 
@@ -177,9 +177,10 @@ function ChecklistCount({ w }: { w: DashboardWidget }) {
   return <span className="font-mono text-label text-ink-3">{`${on}/${all.length}`}</span>;
 }
 
-// WidgetSnapshot is a widget as it stood when a chat quoted it: the same
-// body drawn read-only, with no actions and nothing to press.
-export function WidgetSnapshot({ w }: { w: DashboardWidget }) {
+// WidgetSnapshot is a widget as it stood when a chat quoted it, or one the
+// Bot drew in the chat: the same body drawn read-only, with no actions and
+// nothing to press.
+export function WidgetSnapshot({ w }: { w: Drawn & { title: string; source: string } }) {
   return (
     <div className="@container min-w-0 rounded-card bg-surface px-3.5 pt-2.5 pb-3 shadow-card">
       <header className="mb-2 flex h-6 min-w-0 items-center gap-2">

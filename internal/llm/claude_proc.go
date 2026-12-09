@@ -628,6 +628,19 @@ func (p *claudeProc) alien(name string) {
 	p.kill()
 }
 
+// slip says name is one of Silo's own tools written without the server's
+// prefix: Silo's prompts name them bare, so a model sometimes calls one so.
+// The binary has no tool of that name and runs nothing; the model is told
+// and calls it again. Any other name is foreign.
+func (p *claudeProc) slip(name string) bool {
+	for _, t := range p.tools {
+		if t.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *claudeProc) alienTool() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -654,6 +667,10 @@ func (p *claudeProc) request(l claudeLine) {
 				input = json.RawMessage(`{}`)
 			}
 			_ = p.reply(l.RequestID, map[string]any{"behavior": "allow", "updatedInput": input})
+			return
+		}
+		if p.slip(req.ToolName) {
+			_ = p.reply(l.RequestID, map[string]any{"behavior": "deny", "message": "No tool is named " + req.ToolName + ". Call it by its listed name, " + claudeToolPrefix + req.ToolName + "."})
 			return
 		}
 		_ = p.reply(l.RequestID, map[string]any{"behavior": "deny", "message": "This tool is not available here."})

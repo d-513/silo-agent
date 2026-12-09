@@ -47,6 +47,8 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, name string, arg
 		return s.setWidget(bot.ID, args)
 	case "remove_widget":
 		return s.removeWidget(bot.ID, toolarg.Str(args, "key"))
+	case "show_widget":
+		return s.showWidget(ctx, bot, runID, args)
 	}
 	return "", fmt.Errorf("unknown tool %s", name)
 }

@@ -50,6 +50,9 @@ type Preview struct {
 	Text  string `json:"text,omitempty"`
 	Image string `json:"image,omitempty"`
 	More  bool   `json:"more,omitempty"`
+	// Widget is a widget artifact's snapshot ({kind, title, source, spec,
+	// data}), which the card draws without asking the Bot's machine.
+	Widget json.RawMessage `json:"widget,omitempty"`
 }
 
 type pinned struct {

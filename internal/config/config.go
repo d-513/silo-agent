@@ -388,6 +388,8 @@ type Config struct {
 	Artifacts  Artifacts           `koanf:"artifacts"`
 	Mail       Mail                `koanf:"mail"`
 	Outbound   Outbound            `koanf:"outbound"`
+	// Maps configures the basemap of map widgets.
+	Maps Maps `koanf:"maps"`
 	// Reader configures the page reader (web_read).
 	Reader Reader `koanf:"reader"`
 	Tools  Tools  `koanf:"tools"`
@@ -771,6 +773,9 @@ var fieldDefs = []fieldMeta{
 	{Key: "mail.max_size_mb"},
 	{Key: "mail.tls_cert"},
 	{Key: "mail.tls_key"},
+	{Key: "maps.tiles"},
+	{Key: "maps.glyphs"},
+	{Key: "maps.cache_mb"},
 	{Key: "outbound.block_private", Type: "bool"},
 	{Key: "outbound.allow"},
 	{Key: "auth.password", Type: "bool"},

@@ -448,6 +448,48 @@ def set_widget(key: str, data: dict, merge: bool = False) -> dict:
     return call("bot", "widget_set", {"key": key, "data": data, "merge": merge})
 
 
+def show_widget(kind: str, title: str, data: dict, *, spec: dict | None = None, source: str | None = None, keep: str | None = None) -> dict:
+    """Draw a widget in this chat, once, with `data` as given.
+
+    `kind` is stat, chart, list, table, timeline, status, progress or map, with
+    the Dashboard's data shapes (`spec={"type": "bar"}` for a bar chart). It is
+    not kept current and is not on the Dashboard. Only a chat the human reads
+    in Silo shows one.
+
+    By default it lives only in this chat. `keep="reports/sightings"` also
+    keeps it as an artifact: the snapshot is written to that workspace path
+    (as `.widget.json`) and the card has versions, a place on the Artifacts
+    page and a download. Showing again with the same `keep` adds a version.
+    Keep what took work or will be come back to; a passing chart needs none.
+    """
+    args: dict = {"kind": kind, "title": title, "data": data}
+    if spec is not None:
+        args["spec"] = spec
+    if source is not None:
+        args["source"] = source
+    if keep is not None:
+        args["keep"] = keep
+    return call("bot", "widget_show", args)
+
+
+def map_links(points: list[dict], mode: str | None = None) -> dict:
+    """Links that open a place or a route in the map apps people have.
+
+    `points` is one {"lat", "lon", "label"?} for a place, or a route's stops in
+    order; `mode` is "drive" (default), "walk", "cycle" or "transit". Answers
+    {"kind", "links": {"google_maps", "apple_maps", "waze", "openstreetmap",
+    "note"}} and "google_maps_mobile" when a route has more stops than a
+    phone's browser takes. An app that cannot show it is left out. Each app
+    plans its own way between the stops: send the stops, not the line. Use
+    these instead of writing a map address by hand, anywhere the human reads
+    you: a chat, a channel, a Feed post.
+    """
+    args: dict = {"points": points}
+    if mode is not None:
+        args["mode"] = mode
+    return call("bot", "map_links", args)
+
+
 def remove_widget(key: str) -> dict:
     """Take a widget off the Dashboard."""
     return call("bot", "widget_remove", {"key": key})

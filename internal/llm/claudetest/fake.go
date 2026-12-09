@@ -8,6 +8,8 @@
 //	Test_Two                  call echo twice in one turn, one after the other
 //	Test_Dump                 answer with what it was given, as JSON (Dump)
 //	Test_Alien                reach for a tool that is not the host's
+//	Test_Bare                 call echo without its server's prefix, be told
+//	                          there is no such tool, then call it rightly
 //	Test_Fail                 end the turn with an error
 //	Test_Slow                 write half a reply and wait
 //	anything else             "echo: <the message>"
@@ -476,6 +478,16 @@ func (s *session) turn(text string) {
 		finish(s.calls([]call{{id + "a", "mcp__silo__echo", `{"text":"first"}`}, {id + "b", "mcp__silo__echo", `{"text":"second"}`}}))
 	case cmd == "Test_Alien":
 		finish(s.calls([]call{{id, "Bash", `{"command":"id"}`}}))
+	case cmd == "Test_Bare":
+		// The real binary answers a name it does not know itself, without
+		// asking anyone, and gives the model another go.
+		s.start()
+		s.event(line{"type": "content_block_start", "index": 0, "content_block": line{"type": "tool_use", "id": id + "x", "name": "echo", "input": line{}}})
+		s.event(line{"type": "content_block_delta", "index": 0, "delta": line{"type": "input_json_delta", "partial_json": `{"text":"bare"}`}})
+		s.event(line{"type": "content_block_stop", "index": 0})
+		s.stop("tool_use")
+		s.send(line{"type": "user", "message": line{"role": "user", "content": []line{{"type": "tool_result", "tool_use_id": id + "x", "is_error": true, "content": "Error: No such tool available: echo"}}}})
+		finish(s.calls([]call{{id, "mcp__silo__echo", `{"text":"right"}`}}))
 	case cmd == "Test_Fail":
 		s.result("API Error: 500 boom", true)
 	case cmd == "Test_Slow":

@@ -25,7 +25,7 @@ func versionProto(v *db.ArtifactVersion) *v1.ArtifactVersion {
 	if v.Preview != "" {
 		var p Preview
 		if json.Unmarshal([]byte(v.Preview), &p) == nil {
-			out.PreviewText, out.PreviewImage, out.PreviewMore = p.Text, p.Image, p.More
+			out.PreviewText, out.PreviewImage, out.PreviewMore, out.PreviewWidget = p.Text, p.Image, p.More, string(p.Widget)
 		}
 	}
 	return out

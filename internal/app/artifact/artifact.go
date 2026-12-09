@@ -45,7 +45,19 @@ type Service struct {
 	skills *skill.Service
 	host   Host
 	cache  blobCache
+	// Widgets reads a widget file: its title and the snapshot its card draws,
+	// or why it is not one. The Dashboard owns what a widget is; the App sets
+	// this when it wires the two.
+	Widgets func(raw []byte) (title string, shown []byte, err error)
 }
+
+// WidgetSuffix ends the name of a widget's file; such a file is a widget
+// artifact unless the call says file.
+const WidgetSuffix = ".widget.json"
+
+// widgetMax is the largest widget file: its snapshot rides in the thread's
+// event and on the version's row.
+const widgetMax = 96 << 10
 
 func New(gdb *gorm.DB, cfg func() config.Config, ws *workspace.Service, sk *skill.Service, h Host) *Service {
 	return &Service{db: gdb, cfg: cfg, ws: ws, skills: sk, host: h}
@@ -56,6 +68,9 @@ const (
 	TypeFile  = "file"
 	TypeSkill = "skill"
 	TypeApp   = "app"
+	// TypeWidget is a Dashboard widget as it stood: a .widget.json file whose
+	// card is drawn as the widget.
+	TypeWidget = "widget"
 )
 
 // Info is the JSON carried in an `artifact` RunEvent: one version of a card.
@@ -131,9 +146,9 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, argsJSON string)
 	}
 	kind := strings.ToLower(strings.TrimSpace(a.Kind))
 	switch kind {
-	case "", TypeFile, TypeSkill, TypeApp:
+	case "", TypeFile, TypeSkill, TypeApp, TypeWidget:
 	default:
-		return "", errors.New("kind is file, skill or app")
+		return "", errors.New("kind is file, skill, app or widget")
 	}
 	if _, err := s.host.AuthorizeAction(ctx, bot, runID, security.Artifact, "emit", argsJSON, ""); err != nil {
 		return "", err
@@ -162,6 +177,21 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, argsJSON string)
 		s.release(ctx, bot.ID, p.ID)
 		return "", err
 	}
+	var shown *Preview
+	title := a.Title
+	if typ == TypeWidget {
+		// A widget's card is drawn from the file, so the file is read and
+		// held to what a shown widget may be before anything is recorded.
+		t, w, err := s.widget(ctx, bot.ID, p)
+		if err != nil {
+			s.release(ctx, bot.ID, p.ID)
+			return "", err
+		}
+		shown = &Preview{Widget: w}
+		if strings.TrimSpace(title) == "" {
+			title = t
+		}
+	}
 	network := a.Network && typ == TypeApp
 	if network {
 		if _, err := s.host.AuthorizeAction(ctx, bot, runID, security.Artifact, "app_network", argsJSON, ""); err != nil {
@@ -189,7 +219,10 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, argsJSON string)
 			info.Name = peek.Name
 		}
 	}
-	info.Title = titleOr(a.Title, info.Name)
+	if shown != nil {
+		info.Preview = shown
+	}
+	info.Title = titleOr(title, info.Name)
 	art, ver, err := s.record(bot.ID, chatID, runID, info, p.ID)
 	if err != nil {
 		return "", err
@@ -234,7 +267,38 @@ func cardType(kind, rel string, p pinned) (typ, entry string, err error) {
 	if kind == TypeApp {
 		return "", "", errors.New("an app artifact is an .html file or a folder holding index.html")
 	}
+	if kind == TypeWidget || (kind == "" && isWidget(rel)) {
+		return TypeWidget, "", nil
+	}
 	return TypeFile, "", nil
+}
+
+// isWidget reports a path named as a kept widget's file.
+func isWidget(rel string) bool {
+	return strings.HasSuffix(strings.ToLower(rel), WidgetSuffix)
+}
+
+// widget reads a pinned widget file and answers its title and the snapshot
+// its card draws.
+func (s *Service) widget(ctx context.Context, botID string, p pinned) (string, json.RawMessage, error) {
+	if s.Widgets == nil {
+		return "", nil, errors.New("widget artifacts are not available")
+	}
+	if p.Kind != "file" || p.ID == "" {
+		return "", nil, errors.New("a widget artifact is one small JSON file: {kind, title, data, spec?, source?}")
+	}
+	if p.Size > widgetMax {
+		return "", nil, fmt.Errorf("a widget file is at most %d KB", widgetMax>>10)
+	}
+	raw, err := s.blob(ctx, botID, p.ID)
+	if err != nil {
+		return "", nil, err
+	}
+	title, w, err := s.Widgets(raw)
+	if err != nil {
+		return "", nil, fmt.Errorf("not a widget: %w", err)
+	}
+	return title, w, nil
 }
 
 func (s *Service) skillMeta(ctx context.Context, botID string, entries []entry) (skills.Meta, error) {
@@ -265,6 +329,9 @@ func ack(info Info) string {
 			net = "with network access"
 		}
 		return "showed " + info.Name + " as a live app in the thread" + v + ", sandboxed " + net + "." + note
+	}
+	if info.Type == TypeWidget {
+		return "showed the widget “" + info.Title + "” in the thread and kept it as an artifact" + v + " at " + info.Path + ". Showing it again with the same keep adds the next version to the same card." + note
 	}
 	return "showed " + info.Name + " as a downloadable artifact" + v + "." + note
 }

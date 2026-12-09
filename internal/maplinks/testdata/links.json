@@ -1,0 +1,329 @@
+[
+  {
+    "name": "a place",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      }
+    ],
+    "mode": "",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/search/?api=1\u0026query=52.2297%2C21.0122",
+      "apple_maps": "https://maps.apple.com/?ll=52.2297,21.0122\u0026q=Warszawa%20Centralna",
+      "waze": "https://waze.com/ul?ll=52.2297%2C21.0122\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/?mlat=52.2297\u0026mlon=21.0122#map=16/52.2297/21.0122"
+    }
+  },
+  {
+    "name": "a place with no label, south-west",
+    "stops": [
+      {
+        "lat": -33.86882,
+        "lon": -151.2093001
+      }
+    ],
+    "mode": "",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/search/?api=1\u0026query=-33.86882%2C-151.2093",
+      "apple_maps": "https://maps.apple.com/?ll=-33.86882,-151.2093\u0026q=-33.86882%2C-151.2093",
+      "waze": "https://waze.com/ul?ll=-33.86882%2C-151.2093\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/?mlat=-33.86882\u0026mlon=-151.2093#map=16/-33.86882/-151.2093"
+    }
+  },
+  {
+    "name": "a label that needs escaping",
+    "stops": [
+      {
+        "lat": 0,
+        "lon": 0,
+        "label": "Café “Miś” \u0026 co/+"
+      }
+    ],
+    "mode": "",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/search/?api=1\u0026query=0%2C0",
+      "apple_maps": "https://maps.apple.com/?ll=0,0\u0026q=Caf%C3%A9%20%E2%80%9CMi%C5%9B%E2%80%9D%20%26%20co%2F%2B",
+      "waze": "https://waze.com/ul?ll=0%2C0\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/?mlat=0\u0026mlon=0#map=16/0/0"
+    }
+  },
+  {
+    "name": "driving, two stops",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "drive",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026travelmode=driving",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=d",
+      "waze": "https://waze.com/ul?ll=50.0647%2C19.945\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945"
+    }
+  },
+  {
+    "name": "walking with a stop",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 51.7592,
+        "lon": 19.456
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "walking",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026waypoints=51.7592%2C19.456\u0026travelmode=walking",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=w",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945",
+      "note": "Apple Maps, Waze and OpenStreetMap go from the start to the end only."
+    }
+  },
+  {
+    "name": "cycling",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "cycle",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026travelmode=bicycling",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_bike\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945"
+    }
+  },
+  {
+    "name": "transit",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 51.7592,
+        "lon": 19.456
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "transit",
+    "max_via": 3,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026waypoints=51.7592%2C19.456\u0026travelmode=transit",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=r",
+      "note": "Apple Maps, Waze and OpenStreetMap go from the start to the end only."
+    }
+  },
+  {
+    "name": "twelve stops on a desktop",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 51.9,
+        "lon": 20.9
+      },
+      {
+        "lat": 51.75,
+        "lon": 20.82
+      },
+      {
+        "lat": 51.6,
+        "lon": 20.74
+      },
+      {
+        "lat": 51.45,
+        "lon": 20.66
+      },
+      {
+        "lat": 51.3,
+        "lon": 20.58
+      },
+      {
+        "lat": 51.15,
+        "lon": 20.5
+      },
+      {
+        "lat": 51,
+        "lon": 20.42
+      },
+      {
+        "lat": 50.85,
+        "lon": 20.34
+      },
+      {
+        "lat": 50.7,
+        "lon": 20.26
+      },
+      {
+        "lat": 50.55,
+        "lon": 20.18
+      },
+      {
+        "lat": 50.4,
+        "lon": 20.1
+      },
+      {
+        "lat": 50.25,
+        "lon": 20.02
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "",
+    "max_via": 9,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026waypoints=51.9%2C20.9%7C51.75%2C20.82%7C51.6%2C20.74%7C51.3%2C20.58%7C51.15%2C20.5%7C51%2C20.42%7C50.7%2C20.26%7C50.55%2C20.18%7C50.25%2C20.02\u0026travelmode=driving",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=d",
+      "waze": "https://waze.com/ul?ll=50.0647%2C19.945\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945",
+      "note": "Google Maps takes 9 stops between the ends here: 3 of 12 are left out. Apple Maps, Waze and OpenStreetMap go from the start to the end only."
+    }
+  },
+  {
+    "name": "twelve stops on a phone",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 51.9,
+        "lon": 20.9
+      },
+      {
+        "lat": 51.75,
+        "lon": 20.82
+      },
+      {
+        "lat": 51.6,
+        "lon": 20.74
+      },
+      {
+        "lat": 51.45,
+        "lon": 20.66
+      },
+      {
+        "lat": 51.3,
+        "lon": 20.58
+      },
+      {
+        "lat": 51.15,
+        "lon": 20.5
+      },
+      {
+        "lat": 51,
+        "lon": 20.42
+      },
+      {
+        "lat": 50.85,
+        "lon": 20.34
+      },
+      {
+        "lat": 50.7,
+        "lon": 20.26
+      },
+      {
+        "lat": 50.55,
+        "lon": 20.18
+      },
+      {
+        "lat": 50.4,
+        "lon": 20.1
+      },
+      {
+        "lat": 50.25,
+        "lon": 20.02
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "drive",
+    "max_via": 3,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026waypoints=51.9%2C20.9%7C51.15%2C20.5%7C50.25%2C20.02\u0026travelmode=driving",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=d",
+      "waze": "https://waze.com/ul?ll=50.0647%2C19.945\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945",
+      "note": "Google Maps takes 3 stops between the ends here: 9 of 12 are left out. Apple Maps, Waze and OpenStreetMap go from the start to the end only."
+    }
+  },
+  {
+    "name": "two stops between, one allowed",
+    "stops": [
+      {
+        "lat": 52.2297,
+        "lon": 21.0122,
+        "label": "Warszawa Centralna"
+      },
+      {
+        "lat": 51.7592,
+        "lon": 19.456
+      },
+      {
+        "lat": 51,
+        "lon": 19.5
+      },
+      {
+        "lat": 50.0647,
+        "lon": 19.945,
+        "label": "Kraków"
+      }
+    ],
+    "mode": "drive",
+    "max_via": 1,
+    "want": {
+      "google_maps": "https://www.google.com/maps/dir/?api=1\u0026origin=52.2297%2C21.0122\u0026destination=50.0647%2C19.945\u0026waypoints=51%2C19.5\u0026travelmode=driving",
+      "apple_maps": "https://maps.apple.com/?saddr=52.2297,21.0122\u0026daddr=50.0647,19.945\u0026dirflg=d",
+      "waze": "https://waze.com/ul?ll=50.0647%2C19.945\u0026navigate=yes",
+      "openstreetmap": "https://www.openstreetmap.org/directions?engine=fossgis_osrm_car\u0026route=52.2297%2C21.0122%3B50.0647%2C19.945",
+      "note": "Google Maps takes 1 stops between the ends here: 1 of 2 are left out. Apple Maps, Waze and OpenStreetMap go from the start to the end only."
+    }
+  }
+]

@@ -7,6 +7,7 @@ import (
 	"silo.agent/internal/skills"
 
 	v1 "silo.agent/gen/silo/v1"
+	"silo.agent/internal/app/basemap"
 	"silo.agent/internal/app/memory"
 	"silo.agent/internal/app/proactivity"
 	"silo.agent/internal/app/tool"
@@ -511,7 +512,7 @@ func (a *App) toolDefs() []tool.Def {
 			Params: tool.Object(map[string]any{
 				"path":    map[string]any{"type": "string"},
 				"title":   map[string]any{"type": "string", "description": "display title (defaults to the file, skill or folder name)"},
-				"kind":    map[string]any{"type": "string", "enum": []string{"file", "skill", "app"}, "description": "override the auto-detected type"},
+				"kind":    map[string]any{"type": "string", "enum": []string{"file", "skill", "app", "widget"}, "description": "override the auto-detected type (widget: a .widget.json snapshot, as show_widget keeps one)"},
 				"network": map[string]any{"type": "boolean", "description": "an app only: let it load from and talk to the internet"},
 			}, "path"),
 			Connector: security.Artifact, Action: "emit",
@@ -651,7 +652,7 @@ func (a *App) toolDefs() []tool.Def {
 			Description: "Create or update a Dashboard widget by key: kind, title, size, spec, and either a probe (Python that sets `result` to the widget's data; the control plane re-runs it every `every` with no model) or data you push with set_widget. A new probe runs at once and its data or error is returned. Code in a probe or a run action goes through the python.run rule once, here.",
 			Params: tool.Object(map[string]any{
 				"key":      map[string]any{"type": "string", "description": "stable key, lowercase"},
-				"kind":     map[string]any{"type": "string", "description": "note, stat, chart, list, table, timeline, status, checklist, progress or app"},
+				"kind":     map[string]any{"type": "string", "description": "note, stat, chart, list, table, timeline, status, checklist, progress, map or app"},
 				"title":    map[string]any{"type": "string"},
 				"source":   map[string]any{"type": "string", "description": "where the data comes from, a word or two"},
 				"size":     map[string]any{"type": "string", "description": "s, m or l"},
@@ -685,6 +686,36 @@ func (a *App) toolDefs() []tool.Def {
 				"key": map[string]any{"type": "string"},
 			}, "key"),
 			Connector: security.Bot, Action: "widget_remove",
+			ExposePython: true,
+			Run:          dashboard,
+		},
+		{
+			Name:        "map_links",
+			Description: "The links that open a place (one point) or a route through the points, in order, in Google Maps, Apple Maps, Waze and OpenStreetMap, made from the coordinates. Each app plans its own way between the stops. Answers {kind, links: {google_maps, apple_maps, waze, openstreetmap, note}}, and google_maps_mobile when a route has more stops than a phone's browser takes.",
+			Params: tool.Object(map[string]any{
+				"points": map[string]any{"type": "array", "description": "one place, or a route's stops in order", "items": map[string]any{"type": "object", "properties": map[string]any{
+					"lat": map[string]any{"type": "number"}, "lon": map[string]any{"type": "number"}, "label": map[string]any{"type": "string"},
+				}}},
+				"mode": map[string]any{"type": "string", "description": "drive (default), walk, cycle or transit"},
+			}, "points"),
+			Connector: security.Bot, Action: "map_links",
+			ExposePython: true,
+			Run: text(func(_ context.Context, c *tool.Call) (string, error) {
+				return basemap.LinksTool(c.Args)
+			}),
+		},
+		{
+			Name:        "show_widget",
+			Description: "Draw a widget in this chat, once, with the data given: the Dashboard's drawing of a stat, chart, list, table, timeline, status, progress or map. It is not kept current and is not on the Dashboard. With keep it is also an artifact, kept with versions; without, it lives only in this chat.",
+			Params: tool.Object(map[string]any{
+				"kind":   map[string]any{"type": "string", "description": "stat, chart, list, table, timeline, status, progress or map"},
+				"title":  map[string]any{"type": "string"},
+				"data":   map[string]any{"type": "object", "description": "data in the kind's shape"},
+				"spec":   map[string]any{"type": "object", "description": "kind settings, such as a chart's type"},
+				"source": map[string]any{"type": "string", "description": "where the data comes from, a word or two"},
+				"keep":   map[string]any{"type": "string", "description": "a workspace path to keep it at as an artifact, like reports/sightings; the same path again adds a version"},
+			}, "kind", "title", "data"),
+			Connector: security.Bot, Action: "widget_show",
 			ExposePython: true,
 			Run:          dashboard,
 		},

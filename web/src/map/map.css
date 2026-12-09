@@ -1,0 +1,52 @@
+/* MapLibre's own controls, re-inked: they ship with fixed light colors. */
+.silo-map .maplibregl-map {
+  font-family: inherit;
+}
+.silo-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: -2px;
+}
+.silo-map .maplibregl-ctrl-group {
+  background: var(--color-surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
+}
+.silo-map .maplibregl-ctrl-group button {
+  width: 28px;
+  height: 28px;
+}
+.silo-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-line);
+}
+.silo-map .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--color-well);
+}
+[data-theme="dark"] .silo-map .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.silo-map .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  color: var(--color-ink-3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 16px;
+}
+.silo-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.silo-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  border-radius: 10px;
+  min-height: 20px;
+}
+.silo-map .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+}
+[data-theme="dark"] .silo-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.silo-map .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  color: var(--color-on-ink);
+  font-size: 13px;
+  padding: 16px;
+}

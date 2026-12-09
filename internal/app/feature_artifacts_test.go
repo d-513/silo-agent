@@ -41,8 +41,9 @@ type cardInfo struct {
 	Network    bool   `json:"network"`
 	Entry      string `json:"entry"`
 	Preview    *struct {
-		Text  string `json:"text"`
-		Image string `json:"image"`
+		Text   string          `json:"text"`
+		Image  string          `json:"image"`
+		Widget json.RawMessage `json:"widget"`
 	} `json:"preview"`
 }
 
@@ -525,5 +526,68 @@ func TestQuotesReachTheModel(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("the quote was not replayed")
+	}
+}
+
+// A widget shown with keep is an artifact: the snapshot is a file in the
+// workspace, its card carries what to draw, and showing it again under the
+// same name is the next version. Without keep nothing is kept.
+func TestShownWidgetIsKeptOnlyWhenAsked(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_keepw",
+		dummy.Turn{ToolCalls: []llm.ToolCall{
+			{ID: "k1", Name: "show_widget", Arguments: `{"kind":"stat","title":"Passing","data":{"value":1}}`},
+			{ID: "k2", Name: "show_widget", Arguments: `{"kind":"map","title":"Sightings","keep":"reports/sightings","spec":{"actions":[{"id":"x","kind":"run","code":"1"}]},"data":{"layers":[{"type":"points","items":[{"lat":52.2,"lon":21.0,"label":"Warsaw"}]}]}}`},
+			{ID: "k3", Name: "show_widget", Arguments: `{"kind":"map","title":"Sightings, updated","keep":"reports/sightings","data":{"layers":[{"type":"points","items":[{"lat":52.2,"lon":21.0},{"lat":54.35,"lon":18.65}]}]}}`},
+			writeCall("bad.widget.json", `{"kind":"checklist","title":"Todo","data":{"items":[]}}`),
+			artifactCall(`{"path":"bad.widget.json"}`),
+			writeCall("hand.widget.json", `{"kind":"stat","title":"By hand","data":{"value":7}}`),
+			artifactCall(`{"path":"hand.widget.json"}`),
+		}},
+		dummy.Turn{Text: "done"},
+	)
+	h := apptest.New(t, apptest.WithChatTools())
+	bot := h.CreateBot("Keeper")
+	w := h.StartWorker(bot.GetId())
+	chat := h.FirstChat(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), chat, "Test_keepw_Input")
+	var results []string
+	widgets := 0
+	for _, ev := range h.WaitRun(runID) {
+		switch ev.Kind {
+		case "tool_result":
+			results = append(results, ev.Body)
+		case "widget":
+			widgets++
+		}
+	}
+	if widgets != 1 {
+		t.Fatalf("%d widget events, want 1: the kept ones are artifact cards", widgets)
+	}
+	if len(results) != 7 || !strings.Contains(results[1], `"kept":"reports/sightings.widget.json"`) || !strings.Contains(results[4], "not a widget") {
+		t.Fatalf("results %q", results)
+	}
+	got := cards(t, h, runID)
+	if len(got) != 3 || got[0].Type != "widget" || got[0].ArtifactID != got[1].ArtifactID || got[1].Version != 2 || got[1].Title != "Sightings, updated" || got[2].Type != "widget" || got[2].Title != "By hand" {
+		t.Fatalf("cards = %+v", got)
+	}
+	if got[0].Preview == nil || !strings.Contains(string(got[0].Preview.Widget), `"Warsaw"`) || strings.Contains(string(got[0].Preview.Widget), "actions") {
+		t.Fatalf("v1 preview = %+v", got[0].Preview)
+	}
+	if b, err := os.ReadFile(filepath.Join(w.Workspace, "reports", "sightings.widget.json")); err != nil || !strings.Contains(string(b), `"kind":"map"`) {
+		t.Fatalf("the kept file: %q, %v", b, err)
+	}
+	list, err := h.Client.ListArtifacts(h.Ctx(), connect.NewRequest(&v1.ListArtifactsRequest{BotId: bot.GetId()}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept *v1.ArtifactItem
+	for _, it := range list.Msg.GetArtifacts() {
+		if it.GetPath() == "reports/sightings.widget.json" {
+			kept = it
+		}
+	}
+	if kept == nil || kept.GetType() != "widget" || len(kept.GetVersions()) != 2 || !strings.Contains(kept.GetVersions()[0].GetPreviewWidget(), `"Warsaw"`) {
+		t.Fatalf("listed = %+v", list.Msg.GetArtifacts())
 	}
 }

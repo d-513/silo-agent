@@ -3800,6 +3800,8 @@ message ArtifactVersion {
   string preview_image = 11;
   bool preview_more = 12;
   string run_id = 13;
+  // A widget artifact's snapshot as JSON: {kind, title, source, spec, data}.
+  string preview_widget = 14;
 }
 
 message ArtifactItem {

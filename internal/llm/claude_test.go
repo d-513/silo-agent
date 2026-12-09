@@ -177,6 +177,42 @@ func TestClaudeNeverRunsAForeignTool(t *testing.T) {
 	}
 }
 
+// Silo's prompts name its tools bare, so a model sometimes calls one without
+// the binary's prefix. That is a slip, not a foreign tool: the binary runs
+// nothing for it, the model is told and calls it rightly, and the turn goes on.
+func TestClaudeBareToolNameIsASlip(t *testing.T) {
+	c := fakeClaude(t)
+	req := Request{Model: "opus", Tools: echoTool, Conversation: "chat1", Messages: []Message{user("Test_Bare")}}
+	a1, _ := claudeTurn(t, c, req)
+	if len(a1.ToolCalls) != 1 || a1.ToolCalls[0].Name != "echo" || a1.ToolCalls[0].Arguments != `{"text":"right"}` {
+		t.Fatalf("only the call made rightly reaches the loop: %+v", a1.ToolCalls)
+	}
+	req.Messages = append(req.Messages, a1, Message{Role: RoleTool, ToolCallID: a1.ToolCalls[0].ID, Text: "pong"})
+	a2, _ := claudeTurn(t, c, req)
+	if a2.Text != "result: pong" {
+		t.Fatalf("reply: %+v", a2)
+	}
+	if s := claudeSessions.get(c.conf, "chat1"); s.dirty {
+		t.Fatal("a slip should not cost the session")
+	}
+}
+
+// A new session is told the history as text. Its calls are named as the model
+// must call them, or it copies the bare names from the record.
+func TestClaudeSeedNamesToolsAsTheyAreCalled(t *testing.T) {
+	text, _ := claudeSeed([]Message{
+		user("hi"),
+		{Role: RoleAssistant, ToolCalls: []ToolCall{{ID: "c1", Name: "echo", Arguments: `{"text":"a"}`}}},
+		{Role: RoleTool, ToolCallID: "c1", Text: "a"},
+		user("again"),
+	})
+	for _, want := range []string{"## you called mcp__silo__echo\n", "## result of mcp__silo__echo\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the record lacks %q:\n%s", want, text)
+		}
+	}
+}
+
 func TestClaudeResumesAfterRestart(t *testing.T) {
 	c := fakeClaude(t)
 	req := Request{Model: "opus", Conversation: "chat1", Messages: []Message{user("hello")}}
@@ -220,7 +256,7 @@ func TestClaudeStartsAgainFromSilosHistory(t *testing.T) {
 		t.Fatalf("history: %q", d.History)
 	}
 	seed := d.History[0]
-	for _, want := range []string{"<record>", "## user\nsummary of before", "## you called echo\n{\"text\":\"x\"}", "## result of echo\nx-result", "## you\necho: hello", "</record>\n\nand now Test_Dump"} {
+	for _, want := range []string{"<record>", "## user\nsummary of before", "## you called mcp__silo__echo\n{\"text\":\"x\"}", "## result of mcp__silo__echo\nx-result", "## you\necho: hello", "</record>\n\nand now Test_Dump"} {
 		if !strings.Contains(seed, want) {
 			t.Errorf("seed lacks %q:\n%s", want, seed)
 		}

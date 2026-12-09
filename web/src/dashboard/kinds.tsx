@@ -1,14 +1,14 @@
 import { Check } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { ArmedButton, Spinner } from "../Feedback";
-import type { DashboardWidget } from "../gen/silo/v1/ui_pb";
 import { clockTime } from "../format";
 import { locale, t } from "../i18n.ts";
 import { apart } from "../links";
+import { MapBody } from "../map/MapWidget";
 import { Md } from "../Md";
 import { Tip } from "../Tip";
 import { IdeaList, ideasOf } from "./Ideas";
-import { type Action, type WidgetHandlers, bars, checked, items, nowSplit, num, numeric, obj, safeUrl, sparkPoints, text, toggle, tone } from "./widgets";
+import { type Action, type Drawn, type WidgetHandlers, bars, checked, items, nowSplit, num, numeric, obj, safeUrl, sparkPoints, text, toggle, tone } from "./widgets";
 
 // The body of each widget kind, drawn from the data the Bot gave it. Every
 // kind reads what it can and shows nothing for what it cannot.
@@ -28,7 +28,7 @@ export function HandTip({ hand, children }: { hand: boolean; children: ReactElem
 const inert: WidgetHandlers = { onSelect: () => {}, onRefresh: async () => {}, onState: () => {}, onAction: async () => {} };
 
 // Body draws a widget's kind. With no handlers it is read-only.
-export function Body({ w, data, acts, handlers }: { w: DashboardWidget; data: Record<string, unknown>; acts: Action[]; handlers?: WidgetHandlers }) {
+export function Body({ w, data, acts, handlers }: { w: Drawn; data: Record<string, unknown>; acts: Action[]; handlers?: WidgetHandlers }) {
   if (!w.dataAt && Object.keys(data).length === 0) {
     return <p className="text-meta text-ink-3">{w.hasProbe ? t("Waiting for the first refresh.") : t("Nothing here yet.")}</p>;
   }
@@ -57,6 +57,8 @@ export function Body({ w, data, acts, handlers }: { w: DashboardWidget; data: Re
       return <Progress data={data} />;
     case "ideas":
       return <IdeaList ideas={ideasOf(data)} />;
+    case "map":
+      return <MapBody data={data} title={w.title} rows={w.rows} big={w.big} />;
   }
   return null;
 }
@@ -340,9 +342,9 @@ function StatusList({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function Checklist({ w, data, onState }: { w: DashboardWidget; data: Record<string, unknown>; onState?: (s: string) => void }) {
+function Checklist({ w, data, onState }: { w: Drawn; data: Record<string, unknown>; onState?: (s: string) => void }) {
   const rows = items(data.items);
-  const on = new Set(checked(w.stateJson));
+  const on = new Set(checked(w.stateJson ?? ""));
   if (!rows.length) return <p className="text-meta text-ink-3">{t("Nothing here.")}</p>;
   return (
     <ul>
@@ -356,7 +358,7 @@ function Checklist({ w, data, onState }: { w: DashboardWidget; data: Record<stri
               role="checkbox"
               aria-checked={done}
               disabled={!onState}
-              onClick={() => onState?.(toggle(w.stateJson, id))}
+              onClick={() => onState?.(toggle(w.stateJson ?? "", id))}
               className="flex min-h-[30px] w-full items-center gap-2.5 py-1 text-left"
             >
               <span

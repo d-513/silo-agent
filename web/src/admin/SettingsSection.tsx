@@ -14,6 +14,7 @@ import { SearchSources, SearchTry } from "./SearchHealth";
 import { AdminHead, Block, Group, Groups } from "./kit";
 import {
   ARTIFACTS_NOTE,
+  MAPS_NOTE,
   AUTH_NOTE,
   HTTPS_NOTE,
   BOOTSTRAP_NOTE,
@@ -71,6 +72,7 @@ const pages: Record<SectionId, () => React.ReactNode> = {
       <FormGroup title={t("Runs")} note={t(RUNS_NOTE)} id="runs" />
       <FormGroup title={t("Workspace changes")} note={t(CHANGES_NOTE)} id="changes" />
       <FormGroup title={t("Artifacts")} note={t(ARTIFACTS_NOTE)} id="artifacts" />
+      <FormGroup title={t("Maps")} note={t(MAPS_NOTE)} id="maps" />
       <FormGroup title={t("Output filter")} note={t(FILTER_NOTE)} id="filter" />
     </>
   ),

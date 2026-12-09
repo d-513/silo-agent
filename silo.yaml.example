@@ -153,6 +153,17 @@ providers:
 # tunnels:
 #   enabled: true
 
+# Maps: a Bot's map widgets are drawn over tiles the control plane fetches,
+# caches under <data_dir>/maps and serves to signed-in people at /maps/, so the
+# tile host never sees who looks at what. The default is OpenFreeMap (free,
+# public, no key); name your own OpenMapTiles-layout tile server to depend on
+# nobody, or "off" to draw maps on a plain outline of the world.
+# Env: SILO_MAPS__TILES, SILO_MAPS__GLYPHS, SILO_MAPS__CACHE_MB
+# maps:
+#   tiles: https://tiles.openfreemap.org/planet
+#   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf"
+#   cache_mb: 512
+
 # Mail: every Bot gets a receive-only address <name>@<domain>, served by an
 # SMTP listener in this control plane. Point the domain's MX record here and
 # get port 25 to `addr`. Nothing is ever sent. In development any domain works

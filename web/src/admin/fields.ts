@@ -20,6 +20,9 @@ export const LABELS: Record<string, string> = {
   "content.host": msg("Domain suffix"),
   "content.scheme": msg("Link scheme"),
   "artifacts.max_mb": msg("Artifact store per Bot (MB)"),
+  "maps.tiles": msg("Map tiles"),
+  "maps.glyphs": msg("Map lettering"),
+  "maps.cache_mb": msg("Map cache (MB)"),
   "mail.enabled": msg("Mail"),
   "mail.domain": msg("Mail domain"),
   "mail.addr": msg("SMTP listen address"),
@@ -94,6 +97,9 @@ export const LABELS: Record<string, string> = {
 };
 
 export const HINTS: Record<string, string> = {
+  "maps.tiles": msg("A TileJSON address or a tile address with {z}/{x}/{y}, of vector tiles in the OpenMapTiles layout. Set it to off to draw maps on a plain outline of the world and fetch nothing."),
+  "maps.glyphs": msg("Where the lettering on a map comes from, with {fontstack} and {range}; it has to carry Noto Sans. Set it to off for maps without names."),
+  "maps.cache_mb": msg("Disk the control plane may fill with map tiles it fetched, under the data folder. The oldest go first."),
   worker_addr: msg("A second port that serves only what a Bot's machine and a connector's sidecar call. The network filter forwards them here, so nothing behind the filter can open the console. It must be reachable where the Control plane URL's host is, and needs no TLS. Empty turns it off: the filter then forwards to the main port. Restart required."),
   cp_network: msg("Only when Silo itself runs as a container on a network of your container engine: its name. The network filter's gateway and the drive sidecars join it and reach Silo by the name in Control plane URL, so Silo's port need not be open on the host. Empty when Silo runs on the host. SiloOS sets it."),
   "caddy.upstream": msg("Where that Caddy reaches Silo, as host:port. Empty means this machine, on Silo's listen port. Set it when Caddy is a container of its own, and name Caddy's address in Trusted proxies. SiloOS sets it."),
@@ -179,6 +185,8 @@ export const HINTS: Record<string, string> = {
 };
 
 export const PLACEHOLDERS: Record<string, string> = {
+  "maps.tiles": "https://tiles.openfreemap.org/planet",
+  "maps.glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   "caddy.admin": "unix//run/caddy/admin.sock",
   "caddy.dns_resolvers": "1.1.1.1, 8.8.8.8",
   "voice.opus_library": "libopus.so.0",
@@ -227,6 +235,9 @@ export const TUNNELS_NOTE =
 export const ARTIFACTS_NOTE =
   msg("Each artifact a Bot hands over is pinned as it was, on the Bot's own disk beside the workspace, so a card never changes under the human. Deleting a chat forgets its artifacts.");
 
+export const MAPS_NOTE =
+  msg("A Bot's map widgets are drawn in the browser over map tiles. The console never asks the tile host itself: the control plane fetches each tile, keeps it, and hands it on, so the host sees one server and never who is looking at what. The default is OpenFreeMap, a free public service of OpenStreetMap data; point it at your own tile server to depend on nobody.");
+
 export const VOICE_CALL_NOTE = msg("Read aloud and calls. A call is held in a chat: what you say and what the Bot answers are written there as text, and audio is never kept.");
 
 export const VOICE_NETWORK_NOTE = msg("A call's audio travels over WebRTC to the control plane on its own port, beside the web address. Behind a firewall, publish the UDP port; the TCP port is the fallback.");
@@ -266,6 +277,7 @@ export function groupOf(key: string) {
   if (key.startsWith("tunnels.")) return "tunnels";
   if (key.startsWith("content.")) return "content";
   if (key.startsWith("artifacts.")) return "artifacts";
+  if (key.startsWith("maps.")) return "maps";
   if (key.startsWith("mail.")) return "mail";
   if (key.startsWith("context.")) return "context";
   if (key.startsWith("runs.")) return "runs";

@@ -27570,20 +27570,22 @@ func (x *SaveSkillResponse) GetName() string {
 // the Bot's artifact store; gone: they were, and the store's budget evicted
 // them. An unpinned version (over the size caps) reads the live file.
 type ArtifactVersion struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	N             int32                  `protobuf:"varint,1,opt,name=n,proto3" json:"n,omitempty"`
-	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Size          int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
-	Pinned        bool                   `protobuf:"varint,5,opt,name=pinned,proto3" json:"pinned,omitempty"`
-	Gone          bool                   `protobuf:"varint,6,opt,name=gone,proto3" json:"gone,omitempty"`
-	Network       bool                   `protobuf:"varint,7,opt,name=network,proto3" json:"network,omitempty"`
-	Entry         string                 `protobuf:"bytes,8,opt,name=entry,proto3" json:"entry,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	PreviewText   string                 `protobuf:"bytes,10,opt,name=preview_text,json=previewText,proto3" json:"preview_text,omitempty"`
-	PreviewImage  string                 `protobuf:"bytes,11,opt,name=preview_image,json=previewImage,proto3" json:"preview_image,omitempty"`
-	PreviewMore   bool                   `protobuf:"varint,12,opt,name=preview_more,json=previewMore,proto3" json:"preview_more,omitempty"`
-	RunId         string                 `protobuf:"bytes,13,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	N            int32                  `protobuf:"varint,1,opt,name=n,proto3" json:"n,omitempty"`
+	Kind         string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Name         string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Size         int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	Pinned       bool                   `protobuf:"varint,5,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	Gone         bool                   `protobuf:"varint,6,opt,name=gone,proto3" json:"gone,omitempty"`
+	Network      bool                   `protobuf:"varint,7,opt,name=network,proto3" json:"network,omitempty"`
+	Entry        string                 `protobuf:"bytes,8,opt,name=entry,proto3" json:"entry,omitempty"`
+	CreatedAt    string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	PreviewText  string                 `protobuf:"bytes,10,opt,name=preview_text,json=previewText,proto3" json:"preview_text,omitempty"`
+	PreviewImage string                 `protobuf:"bytes,11,opt,name=preview_image,json=previewImage,proto3" json:"preview_image,omitempty"`
+	PreviewMore  bool                   `protobuf:"varint,12,opt,name=preview_more,json=previewMore,proto3" json:"preview_more,omitempty"`
+	RunId        string                 `protobuf:"bytes,13,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// A widget artifact's snapshot as JSON: {kind, title, source, spec, data}.
+	PreviewWidget string `protobuf:"bytes,14,opt,name=preview_widget,json=previewWidget,proto3" json:"preview_widget,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -27705,6 +27707,13 @@ func (x *ArtifactVersion) GetPreviewMore() bool {
 func (x *ArtifactVersion) GetRunId() string {
 	if x != nil {
 		return x.RunId
+	}
+	return ""
+}
+
+func (x *ArtifactVersion) GetPreviewWidget() string {
+	if x != nil {
+		return x.PreviewWidget
 	}
 	return ""
 }
@@ -34877,7 +34886,7 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	"artifactId\x12\x18\n" +
 	"\aversion\x18\x05 \x01(\x05R\aversion\"'\n" +
 	"\x11SaveSkillResponse\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\xd8\x02\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\xff\x02\n" +
 	"\x0fArtifactVersion\x12\f\n" +
 	"\x01n\x18\x01 \x01(\x05R\x01n\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -34893,7 +34902,8 @@ const file_silo_v1_ui_proto_rawDesc = "" +
 	" \x01(\tR\vpreviewText\x12#\n" +
 	"\rpreview_image\x18\v \x01(\tR\fpreviewImage\x12!\n" +
 	"\fpreview_more\x18\f \x01(\bR\vpreviewMore\x12\x15\n" +
-	"\x06run_id\x18\r \x01(\tR\x05runId\"\xe6\x02\n" +
+	"\x06run_id\x18\r \x01(\tR\x05runId\x12%\n" +
+	"\x0epreview_widget\x18\x0e \x01(\tR\rpreviewWidget\"\xe6\x02\n" +
 	"\fArtifactItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x14\n" +
