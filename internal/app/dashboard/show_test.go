@@ -50,9 +50,19 @@ func TestReadShown(t *testing.T) {
 	if err != nil || title != "Mail" || strings.Contains(string(w), "actions") || !strings.Contains(string(w), `"unit":"new"`) {
 		t.Fatalf("%q %s %v", title, w, err)
 	}
-	for _, bad := range []string{`nope`, `{"kind":"checklist","title":"x","data":{"items":[]}}`, `{"kind":"stat","data":{"value":1}}`, `{"kind":"stat","title":"x"}`, `{"kind":"map","title":"x","data":{"layers":[{"type":"points","items":[{"lat":152,"lon":21}]}]}}`} {
+	for _, bad := range []string{`nope`, `{"kind":"checklist","title":"x","data":{"items":[]}}`, `{"kind":"stat","data":{"value":1}}`, `{"kind":"stat","title":"x"}`, `{"kind":"map","title":"x","data":{"layers":[{"type":"points","items":[{"lat":152,"lon":21}]}]}}`, `{"kind":"kv","title":"x","data":{"items":[]}}`, `{"kind":"breakdown","title":"x","data":{"items":[{"label":"A","value":-1}]}}`, `{"kind":"compare","title":"x","data":{"options":[{"name":"Only one"}],"rows":[{"label":"Price","values":["$10"]}]}}`} {
 		if _, _, err := ReadShown([]byte(bad)); err == nil {
 			t.Errorf("%s was read as a widget", bad)
+		}
+	}
+	for _, good := range []string{
+		`{"kind":"kv","title":"Host","data":{"items":[{"label":"IP","value":"10.0.0.1","copy":true}]}}`,
+		`{"kind":"kv","title":"Dossier","data":{"sections":[{"title":"Network","items":[{"label":"ASN","value":"AS13335"}]}]}}`,
+		`{"kind":"breakdown","title":"Budget","data":{"unit":"USD","items":[{"label":"Infra","value":120},{"label":"API","value":80}]}}`,
+		`{"kind":"compare","title":"Plans","data":{"options":[{"name":"Basic"},{"name":"Pro","highlight":true}],"rows":[{"label":"SSO","values":[false,true]}]}}`,
+	} {
+		if _, _, err := ReadShown([]byte(good)); err != nil {
+			t.Errorf("%s failed: %v", good, err)
 		}
 	}
 }

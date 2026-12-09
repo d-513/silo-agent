@@ -203,7 +203,7 @@ export function TunnelsPane({ botId }: { botId: string }) {
 
       <h2 className="mt-7 text-title">{t("Shared links")}</h2>
       <p className="mb-5 mt-1 text-row leading-[20px] text-ink-2">
-        {t("Public links you created from artifact cards. Each link stays pinned to the version you shared and works while the Bot is stopped.")}
+        {t("Public links created from artifacts. Each link stays on the version you shared.")}
       </p>
       {sq.data === undefined ? (
         <SkeletonRows rows={1} height={76} />
@@ -211,7 +211,7 @@ export function TunnelsPane({ botId }: { botId: string }) {
         <div className="flex flex-col items-center gap-2 rounded-card bg-well px-5 py-8 text-center">
           <Link2 size={20} className="text-ink-3" />
           <p className="text-ink-2">{t("No shared links yet.")}</p>
-          <p className="max-w-sm text-meta text-ink-3">{t("Use Share on a file or app artifact card in a chat to create a public link.")}</p>
+          <p className="max-w-sm text-meta text-ink-3">{t("Use Share on an artifact card to create a public link.")}</p>
         </div>
       ) : (
         <ul className="space-y-2.5">
@@ -238,7 +238,7 @@ export function TunnelsPane({ botId }: { botId: string }) {
                   ) : null}
                 </p>
                 <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-meta text-ink-3">
-                  <span>{sh.type === "app" ? t("App") : t("File")}</span>
+                  <span>{sh.type === "app" ? t("App") : sh.type === "widget" ? t("Widget") : t("File")}</span>
                   <span aria-hidden>·</span>
                   <span>{sh.lastUsedAt ? t("Used {{when}}", { when: ago(sh.lastUsedAt) }) : t("Not used yet")}</span>
                 </p>

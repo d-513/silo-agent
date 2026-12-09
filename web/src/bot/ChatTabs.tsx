@@ -1,6 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { Link } from "@tanstack/react-router";
-import { Bot as BotGlyph, ChevronDown, Columns2, ListTree, Plus, Trash2, X } from "lucide-react";
+import { Bot as BotGlyph, ChevronDown, ListTree, Maximize2, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArmedButton } from "../Feedback";
@@ -14,7 +14,7 @@ import { chatDoing, type Doing, runLook, started } from "../statusLook";
 import { Tip } from "../Tip";
 import { useDismiss } from "../useMenu";
 import { useWide } from "../useWide";
-import { chatOf, pinnable, type TabKey } from "./layout";
+import { artifactOf, chatOf, pinnable, type TabKey } from "./layout";
 import { ChatTitleInput } from "./ChatTitleInput";
 import { FadeScroll } from "./FadeScroll";
 import { UnreadBadge } from "./SideNav";
@@ -198,7 +198,7 @@ export function ChatTabs({
           k={k}
           ctl={ctl}
           pinned={group === "pinned"}
-          bare={!wide && group === "pinned" && k !== "main" && !chatOf(k)}
+          bare={!wide && group === "pinned" && k !== "main" && !chatOf(k) && !artifactOf(k)}
           on={k === current}
           beside={k === ctl.split}
           chat={chats.find((c) => c.id === (k === "main" ? ctl.mainId : chatOf(k)))}
@@ -307,13 +307,14 @@ function BarTab({
   end: ReactNode;
   onDragOver: (e: DragEvent) => void;
 }) {
-  const label = keyLabel(k, ctl.chats);
+  const label = keyLabel(k, ctl.chats, ctl.artifacts);
   const side = !!chatOf(k);
+  const named = side || !!artifactOf(k);
   const editing = !!chat && rename.editing === chat.id;
   const menu = () => tabMenu(k, ctl, "bar");
   const press = useHold((at) => openMenu(at, label, menu()));
   const closable = !pinned;
-  const Icon = keyIcon(k);
+  const Icon = keyIcon(k, ctl.artifacts);
   const glyph = side ? (
     chat?.fromBot ? (
       <BotGlyph size={14} className="shrink-0 text-ink-3" aria-label={t("From the Bot {{name}}", { name: chat.fromBot })} />
@@ -327,7 +328,7 @@ function BarTab({
   ) : (
     <Icon size={15} className="relative shrink-0" />
   );
-  const width = side || k === "new" ? "max-w-[220px] min-w-[104px] max-wide:max-w-[176px] max-wide:min-w-[92px]" : "";
+  const width = named || k === "new" ? "max-w-[220px] min-w-[104px] max-wide:max-w-[176px] max-wide:min-w-[92px]" : "";
 
   if (k === "new") {
     return (
@@ -370,14 +371,137 @@ function BarTab({
             } ${bare ? "pl-2.5" : "pl-3"}`}
           >
             {glyph}
-            <span className={bare ? "sr-only" : `relative min-w-0 ${side ? "flex-1 truncate" : "whitespace-nowrap"} text-small font-medium`}>{label}</span>
-            {beside ? <Columns2 size={12} aria-label={t("In the split view")} className="relative shrink-0 text-cobalt" /> : null}
+            <span data-tab-label={k} className={bare ? "sr-only" : `relative min-w-0 ${named ? "flex-1 truncate" : "whitespace-nowrap"} text-small font-medium`}>
+              {label}
+            </span>
             {end ? <span className="relative flex shrink-0 items-center">{end}</span> : null}
           </Link>
           {closable ? <CloseX on={on} onClick={() => ctl.close(k)} /> : null}
         </>
       )}
     </div>
+  );
+}
+
+// SplitTabBar is the right split pane's own separated tab bar: supports
+// multiple tabs, reordering within the right bar, and dragging tabs both ways
+// between the left and right tab bars with live insertion marks.
+export function SplitTabBar({
+  active,
+  tabs,
+  ctl,
+  share,
+}: {
+  active: TabKey;
+  tabs: readonly TabKey[];
+  ctl: TabControl;
+  share: number;
+}) {
+  const [over, setOver] = useState<{ before: TabKey | "" } | null>(null);
+  const dragging = useDragging();
+
+  const overTab = (e: DragEvent, target: TabKey) => {
+    if (!carriesTab(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+    const r = e.currentTarget.getBoundingClientRect();
+    const after = e.clientX > r.left + r.width / 2;
+    const i = tabs.indexOf(target);
+    const before = after ? (tabs[i + 1] ?? "") : target;
+    if (dragging && (before === dragging || (after && target === dragging))) {
+      setOver(null);
+      return;
+    }
+    setOver((o) => (o?.before === before ? o : { before }));
+  };
+
+  const overEnd = (e: DragEvent) => {
+    if (!carriesTab(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setOver((o) => (o?.before === "" ? o : { before: "" }));
+  };
+
+  const onDrop = (e: DragEvent) => {
+    if (!over) return;
+    e.preventDefault();
+    const k = dropped(e);
+    const target = over.before;
+    setOver(null);
+    if (k) ctl.dropSplit(k, target);
+  };
+
+  return (
+    <nav
+      data-split-bar=""
+      aria-label={t("In the split view")}
+      style={{ width: `${share * 100}%` }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOver(null);
+      }}
+      onDrop={onDrop}
+      className="relative flex h-11 max-w-[calc(100%-360px)] min-w-[320px] shrink-0 items-end gap-1 bg-well px-2 shadow-[inset_1px_0_0_var(--color-line),inset_0_-1px_0_var(--color-line)]"
+    >
+      <FadeScroll fade="from-well" className="min-w-0 flex-1 self-stretch">
+        <div className="flex h-full min-w-6 items-end gap-1" onDragOver={overEnd}>
+          {tabs.map((k) => {
+            const on = k === active;
+            const label = keyLabel(k, ctl.chats, ctl.artifacts);
+            const Icon = keyIcon(k, ctl.artifacts);
+            const menu = () => tabMenu(k, ctl, "split");
+            return (
+              <span key={k} className="contents">
+                {over?.before === k ? <DropMark /> : null}
+                <div
+                  className={`${tabBox} ${tone(on)} max-w-[220px] min-w-[104px]`}
+                  onDragOver={(e) => overTab(e, k)}
+                  onContextMenu={onMenu(label, menu)}
+                >
+                  <TabGround on={on} />
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={(e) => dragStart(e, k)}
+                    onDragEnd={dragEnd}
+                    onClick={() => ctl.selectSplit(k)}
+                    title={label}
+                    className="relative flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-control pr-8 pl-3 text-left select-none"
+                  >
+                    <Icon size={14} className="shrink-0 text-ink-3" />
+                    <span data-tab-label={k} className="relative min-w-0 flex-1 truncate text-small font-medium">
+                      {label}
+                    </span>
+                  </button>
+                  <CloseX on={on} onClick={() => ctl.closeSplitTab(k)} />
+                </div>
+              </span>
+            );
+          })}
+          {over?.before === "" ? <DropMark /> : null}
+        </div>
+      </FadeScroll>
+      <div className="mb-1.5 flex shrink-0 items-center gap-0.5 self-end">
+        <button
+          type="button"
+          title={t("Open as the page")}
+          aria-label={t("Open as the page")}
+          onClick={() => ctl.open(active)}
+          className="flex h-7 w-7 items-center justify-center rounded-sm text-ink-2 transition-colors duration-[160ms] hover:bg-pressed hover:text-ink"
+        >
+          <Maximize2 size={13.5} />
+        </button>
+        <button
+          type="button"
+          title={t("Close split view")}
+          aria-label={t("Close split view")}
+          onClick={ctl.unsplit}
+          className="flex h-7 w-7 items-center justify-center rounded-sm text-ink-2 transition-colors duration-[160ms] hover:bg-pressed hover:text-ink"
+        >
+          <X size={14} />
+        </button>
+      </div>
+    </nav>
   );
 }
 

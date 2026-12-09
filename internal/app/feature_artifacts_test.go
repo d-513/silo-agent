@@ -591,3 +591,132 @@ func TestShownWidgetIsKeptOnlyWhenAsked(t *testing.T) {
 		t.Fatalf("listed = %+v", list.Msg.GetArtifacts())
 	}
 }
+
+// Re-emitting unchanged bytes does not spam a redundant version, and changing
+// an existing artifact's type at the same path is refused instead of breaking v1.
+func TestArtifactUpdateDedupAndTypeGuard(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_artdedup",
+		dummy.Turn{ToolCalls: []llm.ToolCall{
+			writeCall("notes.widget.json", `{"kind":"stat","title":"Count","data":{"value":1}}`),
+			artifactCall(`{"path":"notes.widget.json"}`),
+			// Identical re-emit: should stay at v1 and emit no second card event.
+			artifactCall(`{"path":"notes.widget.json"}`),
+			// Attempt to flip type from widget to file at the same path: refused.
+			artifactCall(`{"path":"notes.widget.json","kind":"file"}`),
+			// Actual content change: bumps cleanly to v2.
+			writeCall("notes.widget.json", `{"kind":"stat","title":"Count","data":{"value":2}}`),
+			artifactCall(`{"path":"notes.widget.json"}`),
+		}},
+		dummy.Turn{Text: "done"},
+	)
+	h := apptest.New(t, apptest.WithChatTools())
+	bot := h.CreateBot("Dedup")
+	h.StartWorker(bot.GetId())
+	chat := h.FirstChat(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), chat, "Test_artdedup_Input")
+	var results []string
+	for _, ev := range h.WaitRun(runID) {
+		if ev.Kind == "tool_result" {
+			results = append(results, ev.Body)
+		}
+	}
+	if len(results) != 6 {
+		t.Fatalf("tool_results = %q", results)
+	}
+	if !strings.Contains(results[2], "unchanged (already at version 1)") {
+		t.Fatalf("expected unchanged ack, got %q", results[2])
+	}
+	if !strings.Contains(results[3], "already a widget") {
+		t.Fatalf("expected type-flip refusal, got %q", results[3])
+	}
+	got := cards(t, h, runID)
+	if len(got) != 2 || got[0].Version != 1 || got[1].Version != 2 || got[0].Type != "widget" || got[1].Type != "widget" {
+		t.Fatalf("cards = %+v", got)
+	}
+}
+
+// A shared widget link renders on the console's public /share/<label> route
+// (backed by /artifacts/share/<label>) and grants basemap access via ?share=,
+// rather than forcing a raw .widget.json download.
+func TestWidgetShareServesWidgetAndMaps(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_wshare",
+		dummy.Turn{ToolCalls: []llm.ToolCall{
+			writeCall("sightings.widget.json", `{"kind":"map","title":"Sightings","data":{"layers":[{"type":"points","items":[{"lat":52.2,"lon":21.0,"label":"Warsaw"}]}]}}`),
+			artifactCall(`{"path":"sightings.widget.json"}`),
+		}},
+		dummy.Turn{Text: "done"},
+	)
+	h := artifactHarness(t)
+	bot := h.CreateBot("WShare")
+	h.StartWorker(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), h.FirstChat(bot.GetId()), "Test_wshare_Input")
+	h.WaitRun(runID)
+	card := cards(t, h, runID)[0]
+
+	sh, err := h.Client.ShareArtifact(h.Ctx(), connect.NewRequest(&v1.ShareArtifactRequest{BotId: bot.GetId(), ArtifactId: card.ArtifactID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse(sh.Msg.GetUrl())
+	if err != nil || !strings.HasPrefix(u.Path, "/share/") {
+		t.Fatalf("widget share url = %q, want /share/<label>", sh.Msg.GetUrl())
+	}
+	label := strings.TrimPrefix(u.Path, "/share/")
+
+	// Unauthenticated client can read the widget JSON and download the raw file.
+	anon := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := anon.Get(h.URL + "/artifacts/share/" + label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "application/json") || !strings.Contains(string(body), `"Warsaw"`) {
+		t.Fatalf("public widget json: %d %q %s", res.StatusCode, res.Header.Get("Content-Type"), body)
+	}
+
+	// ?download=1 still downloads the raw .widget.json attachment.
+	dl, err := anon.Get(h.URL + "/artifacts/share/" + label + "?download=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dl.Body.Close()
+	if dl.StatusCode != 200 || !strings.HasPrefix(dl.Header.Get("Content-Disposition"), "attachment") {
+		t.Fatalf("widget share download: %d %q", dl.StatusCode, dl.Header.Get("Content-Disposition"))
+	}
+
+	// Basemap requires auth normally, but accepts a live widget ?share=<label>.
+	m401, err := anon.Get(h.URL + "/maps/source.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m401.Body.Close()
+	if m401.StatusCode != 401 {
+		t.Fatalf("unauthenticated /maps/source.json = %d, want 401", m401.StatusCode)
+	}
+	m200, err := anon.Get(h.URL + "/maps/source.json?share=" + label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m200.Body.Close()
+	if m200.StatusCode != 200 {
+		t.Fatalf("shared /maps/source.json = %d, want 200", m200.StatusCode)
+	}
+
+	// Revoking the share cuts off both the widget endpoint and basemap access.
+	if _, err := h.Client.DeleteArtifactShare(h.Ctx(), connect.NewRequest(&v1.DeleteArtifactShareRequest{BotId: bot.GetId(), Id: sh.Msg.GetId()})); err != nil {
+		t.Fatal(err)
+	}
+	gone, _ := anon.Get(h.URL + "/artifacts/share/" + label)
+	gone.Body.Close()
+	if gone.StatusCode != 404 {
+		t.Fatalf("after revoke widget = %d, want 404", gone.StatusCode)
+	}
+	mGone, _ := anon.Get(h.URL + "/maps/source.json?share=" + label)
+	mGone.Body.Close()
+	if mGone.StatusCode != 401 {
+		t.Fatalf("after revoke basemap = %d, want 401", mGone.StatusCode)
+	}
+}

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 
 	"silo.agent/internal/app/chats"
@@ -19,23 +18,6 @@ import (
 // Shown. No replay reads it; the Bot knows what it showed from the call's
 // answer.
 const ShownKind = "widget"
-
-// ShownKinds are the widget kinds a chat can show: the ones that are only a
-// drawing of their data. A note is the reply's own markdown, a checklist and
-// ideas need the board behind them, and an app is an artifact.
-var ShownKinds = map[string]bool{
-	"stat": true, "chart": true, "list": true, "table": true,
-	"timeline": true, "status": true, "progress": true, MapKind: true,
-}
-
-func shownNames() []string {
-	out := make([]string, 0, len(ShownKinds))
-	for k := range ShownKinds {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
 
 // Shown is a widget as a chat shows it: the kind, its settings and its data
 // as they were when it was shown. It is not on the Dashboard and nothing

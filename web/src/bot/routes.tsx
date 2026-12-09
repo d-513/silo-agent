@@ -1,20 +1,17 @@
-import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { Outlet, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Suspense, type ReactNode } from "react";
 import { lazyNamed } from "../lazyNamed";
 import { chatLink } from "../links";
 import { PaneFallback } from "../PaneFallback";
 import { useBotPage } from "./context";
-import { chatOf, type TabKey } from "./layout";
+import { artifactKey, artifactOf, chatOf, type TabKey } from "./layout";
 import { RunPane } from "./RunPane";
 import { SecretsPane } from "./SecretsPane";
-import { Act, Grip, slotBox } from "./SidePane";
+import { Grip, slotBox } from "./SidePane";
 import { SplitChat } from "./SplitChat";
-import { tabMenu, type TabControl } from "./tabControl";
-import { keyIcon, keyLabel } from "./tabMeta";
-import { onMenu } from "./TabMenu";
+import type { TabControl } from "./tabControl";
 import { patchChats } from "./useChatList";
 import { t } from "../i18n.ts";
-import { Maximize2, X } from "lucide-react";
 
 // The pages under /bots/$botId (router.tsx). Each is a thin adapter: it takes
 // what its pane needs from BotPage and renders the pane. Everything but the
@@ -25,6 +22,7 @@ const AutomationsList = lazyNamed(() => import("../Automations"), "AutomationsLi
 const AutomationNew = lazyNamed(() => import("../Automations"), "AutomationNew");
 const AutomationLog = lazyNamed(() => import("../Automations"), "AutomationLog");
 const ArtifactsPane = lazyNamed(() => import("../Artifacts"), "ArtifactsPane");
+const ArtifactView = lazyNamed(() => import("../ArtifactOverlay"), "ArtifactView");
 const MemoriesPane = lazyNamed(() => import("../Memories"), "MemoriesPane");
 const RunsPane = lazyNamed(() => import("../Runs"), "RunsPane");
 const KnowledgePane = lazyNamed(() => import("../Knowledge"), "KnowledgePane");
@@ -149,8 +147,37 @@ export function ArtifactsRoute() {
   const p = useBotPage();
   return (
     <ScrollPane>
-      <ArtifactsPane botId={p.id} onInspectArtifact={p.inspectArtifact} onSaveSkill={p.saveSkill} onError={p.onError} />
+      <ArtifactsPane
+        botId={p.id}
+        pinnedTabs={p.pinnedTabs}
+        onTogglePin={p.togglePinTab}
+        onInspectArtifact={p.inspectArtifact}
+        onSaveSkill={p.saveSkill}
+        onError={p.onError}
+      />
     </ScrollPane>
+  );
+}
+
+export function ArtifactDetailRoute() {
+  const p = useBotPage();
+  const { artifactId } = useParams({ from: "/_authed/bots/$botId/_chat/artifacts/$artifactId" });
+  const { v } = useSearch({ from: "/_authed/bots/$botId/_chat/artifacts/$artifactId" });
+  const k = artifactKey(artifactId);
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Suspense fallback={<PaneFallback />}>
+        <ArtifactView
+          key={artifactId}
+          botId={p.id}
+          artifactId={artifactId}
+          initialVersion={v}
+          pinned={p.pinnedTabs.includes(k)}
+          onTogglePin={() => p.togglePinTab(k)}
+          onSave={p.saveSkill}
+        />
+      </Suspense>
+    </div>
   );
 }
 
@@ -302,9 +329,23 @@ export function AuditRoute() {
 // the route renders (a page with sub-pages shows its first; its links lead
 // the page there), or a chat with a stream of its own.
 function SplitBody({ k, mainId }: { k: TabKey; mainId?: string }) {
+  const p = useBotPage();
   if (k === "main") return mainId ? <SplitChat key={mainId} chatId={mainId} /> : null;
   const cid = chatOf(k);
   if (cid) return <SplitChat key={cid} chatId={cid} />;
+  const aid = artifactOf(k);
+  if (aid) {
+    return (
+      <ArtifactView
+        key={aid}
+        botId={p.id}
+        artifactId={aid}
+        pinned={p.pinnedTabs.includes(k)}
+        onTogglePin={() => p.togglePinTab(k)}
+        onSave={p.saveSkill}
+      />
+    );
+  }
   switch (k) {
     case "dashboard":
       return <DashboardRoute />;
@@ -336,25 +377,13 @@ function SplitBody({ k, mainId }: { k: TabKey; mainId?: string }) {
   return null;
 }
 
-// SplitPage is a tab in the split beside the page: a head with its name (a
-// right-click is the tab's menu), the way to make it the page or to close
-// the split, and the tab under it. The edge on its left resizes it.
+// SplitPage is the body of a tab in the split beside the page (its own tab bar
+// sits directly above it in BotPage). The edge on its left resizes both.
 export function SplitPage({ k, ctl, share }: { k: TabKey; ctl: TabControl; share: number }) {
   const box = slotBox("side", share);
-  const label = keyLabel(k, ctl.chats);
-  const Icon = keyIcon(k);
   return (
     <section aria-label={t("Split view")} className={`${box.className} bg-canvas`} style={box.style}>
       <Grip />
-      <header
-        onContextMenu={onMenu(label, () => tabMenu(k, ctl, "split"))}
-        className="flex h-9 shrink-0 items-center gap-2 pr-1.5 pl-3.5 shadow-[inset_0_-1px_0_var(--color-line)]"
-      >
-        <Icon size={14} className="shrink-0 text-ink-3" />
-        <span className="min-w-0 flex-1 truncate text-small font-medium text-ink">{label}</span>
-        <Act label={t("Open as the page")} icon={Maximize2} onClick={() => ctl.open(k)} />
-        <Act label={t("Close split view")} icon={X} onClick={ctl.unsplit} />
-      </header>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Suspense fallback={<PaneFallback />}>
           <SplitBody k={k} mainId={ctl.mainId} />

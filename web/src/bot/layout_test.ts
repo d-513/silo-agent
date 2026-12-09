@@ -1,4 +1,4 @@
-import { barKeys, chatKey, chatOf, moveBefore, neighbour, railKeys, routeKey, splitAfterMove, splittable, type Avail, type TabKey } from "./layout.ts";
+import { artifactKey, artifactOf, barKeys, chatKey, chatOf, moveBefore, neighbour, railKeys, routeKey, splitAfterMove, splittable, type Avail, type TabKey } from "./layout.ts";
 import { eq } from "../testing.ts";
 
 const avail: Avail = { main: true, mail: false, runs: true, chats: new Set(["a", "b", "c"]) };
@@ -18,6 +18,13 @@ eq(
   "route to key",
 );
 eq([chatOf("chat:x"), chatOf("main"), chatOf("")], ["x", "", ""], "chat of a key");
+eq([artifactOf(artifactKey("art1")), artifactOf("artifacts"), artifactOf("")], ["art1", "", ""], "artifact of a key");
+eq(routeKey("artifacts", undefined, false, "m", "art1"), "artifact:art1", "artifact route to key");
+eq(
+  barKeys({ pinned: ["main", "artifact:art1", "artifact:gone"], order: [], openChats: [], current: "", avail: { ...avail, artifacts: new Set(["art1"]) } }).pinned,
+  ["main", "artifact:art1"],
+  "pinned artifact stays while live and drops when deleted",
+);
 
 // Dashboard and the main chat are pinned by default; the rail keeps the rest.
 const rail = railKeys(["dashboard", "main"], avail);

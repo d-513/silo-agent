@@ -7,6 +7,7 @@ import { apart } from "../links";
 import { MapBody } from "../map/MapWidget";
 import { Md } from "../Md";
 import { Tip } from "../Tip";
+import { Breakdown, Compare, KV } from "./extraKinds";
 import { IdeaList, ideasOf } from "./Ideas";
 import { type Action, type Drawn, type WidgetHandlers, bars, checked, items, nowSplit, num, numeric, obj, safeUrl, sparkPoints, text, toggle, tone } from "./widgets";
 
@@ -27,8 +28,30 @@ export function HandTip({ hand, children }: { hand: boolean; children: ReactElem
 // inert stands in for a snapshot's handlers: with no actions, nothing calls it.
 const inert: WidgetHandlers = { onSelect: () => {}, onRefresh: async () => {}, onState: () => {}, onAction: async () => {} };
 
+/** Whether this widget kind fills the artifact overlay edge-to-edge (no outer scroll). */
+export function isFullBleedWidget(kind: string): boolean {
+  return kind === "map";
+}
+
 // Body draws a widget's kind. With no handlers it is read-only.
-export function Body({ w, data, acts, handlers }: { w: Drawn; data: Record<string, unknown>; acts: Action[]; handlers?: WidgetHandlers }) {
+export function Body({
+  w,
+  data,
+  acts,
+  handlers,
+  onExpand,
+  shareLabel,
+}: {
+  w: Drawn;
+  data: Record<string, unknown>;
+  acts: Action[];
+  handlers?: WidgetHandlers;
+  // When provided (e.g. on an ArtifactCard), a kind's own expand button opens
+  // the parent overlay instead of mounting a duplicate full-screen dialog.
+  onExpand?: () => void;
+  // When rendering a public shared widget, passed through to basemap requests.
+  shareLabel?: string;
+}) {
   if (!w.dataAt && Object.keys(data).length === 0) {
     return <p className="text-meta text-ink-3">{w.hasProbe ? t("Waiting for the first refresh.") : t("Nothing here yet.")}</p>;
   }
@@ -57,8 +80,14 @@ export function Body({ w, data, acts, handlers }: { w: Drawn; data: Record<strin
       return <Progress data={data} />;
     case "ideas":
       return <IdeaList ideas={ideasOf(data)} />;
+    case "kv":
+      return <KV data={data} />;
+    case "breakdown":
+      return <Breakdown data={data} />;
+    case "compare":
+      return <Compare data={data} />;
     case "map":
-      return <MapBody data={data} title={w.title} rows={w.rows} big={w.big} />;
+      return <MapBody data={data} title={w.title} rows={w.rows} big={w.big} onExpand={onExpand} shareLabel={shareLabel} />;
   }
   return null;
 }

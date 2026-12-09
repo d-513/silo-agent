@@ -6,6 +6,7 @@ import type { Bot, Chat, ModelOption } from "../gen/silo/v1/ui_pb";
 import type { AgentLink } from "../links";
 import type { useRunStream } from "../useRunStream";
 import type { useSubagents } from "../useSubagents";
+import type { TabKey } from "./layout";
 import type { ChatPick, RunActions } from "./runActions";
 import type { Tab } from "./tabs";
 import type { ChatRename } from "./useChatList";
@@ -30,6 +31,8 @@ export type BotPageState = {
   reloadApprovals: () => void;
   inspectArtifact: (a: Artifact) => void;
   saveSkill: (a: Artifact) => void;
+  pinnedTabs: readonly TabKey[];
+  togglePinTab: (k: TabKey) => void;
   secrets: SecretsState;
   // The chat side.
   chats: Chat[];

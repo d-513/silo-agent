@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -21,33 +20,6 @@ import (
 	"silo.agent/internal/security"
 	"silo.agent/internal/textx"
 )
-
-// Kinds are the widgets Silo knows how to draw, with the size a new one of
-// that kind takes when the Bot names none.
-var Kinds = map[string]string{
-	"note":      "l",
-	"stat":      "s",
-	"chart":     "m",
-	"list":      "m",
-	"table":     "m",
-	"timeline":  "m",
-	"status":    "m",
-	"checklist": "m",
-	"progress":  "s",
-	"ideas":     "m",
-	"app":       "m",
-	MapKind:     "l",
-}
-
-// kindNames are the widget kinds, sorted.
-func kindNames() []string {
-	out := make([]string, 0, len(Kinds))
-	for k := range Kinds {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
 
 const (
 	widgetMax  = 40

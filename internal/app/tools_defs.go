@@ -652,7 +652,7 @@ func (a *App) toolDefs() []tool.Def {
 			Description: "Create or update a Dashboard widget by key: kind, title, size, spec, and either a probe (Python that sets `result` to the widget's data; the control plane re-runs it every `every` with no model) or data you push with set_widget. A new probe runs at once and its data or error is returned. Code in a probe or a run action goes through the python.run rule once, here.",
 			Params: tool.Object(map[string]any{
 				"key":      map[string]any{"type": "string", "description": "stable key, lowercase"},
-				"kind":     map[string]any{"type": "string", "description": "note, stat, chart, list, table, timeline, status, checklist, progress, map or app"},
+				"kind":     map[string]any{"type": "string", "description": "note, stat, chart, list, table, timeline, status, checklist, progress, kv, breakdown, compare, map or app"},
 				"title":    map[string]any{"type": "string"},
 				"source":   map[string]any{"type": "string", "description": "where the data comes from, a word or two"},
 				"size":     map[string]any{"type": "string", "description": "s, m or l"},
@@ -706,9 +706,9 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "show_widget",
-			Description: "Draw a widget in this chat, once, with the data given: the Dashboard's drawing of a stat, chart, list, table, timeline, status, progress or map. It is not kept current and is not on the Dashboard. With keep it is also an artifact, kept with versions; without, it lives only in this chat.",
+			Description: "Draw a widget in this chat, once, with the data given: the Dashboard's drawing of a stat, chart, list, table, timeline, status, progress, kv, breakdown, compare or map. It is not kept current and is not on the Dashboard. With keep it is also an artifact, kept with versions; without, it lives only in this chat.",
 			Params: tool.Object(map[string]any{
-				"kind":   map[string]any{"type": "string", "description": "stat, chart, list, table, timeline, status, progress or map"},
+				"kind":   map[string]any{"type": "string", "description": "stat, chart, list, table, timeline, status, progress, kv, breakdown, compare or map"},
 				"title":  map[string]any{"type": "string"},
 				"data":   map[string]any{"type": "object", "description": "data in the kind's shape"},
 				"spec":   map[string]any{"type": "object", "description": "kind settings, such as a chart's type"},

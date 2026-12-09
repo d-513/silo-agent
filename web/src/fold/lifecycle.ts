@@ -135,7 +135,6 @@ export const artifact: Handler = (out, e, key) => {
       out.push({ key, type: "artifact_update", artifactId, title, version: n, runId: e.runId });
     }
     b.title = title;
-    b.artifactType = kind;
     if (saved) b.saved = saved;
     return;
   }

@@ -451,8 +451,9 @@ def set_widget(key: str, data: dict, merge: bool = False) -> dict:
 def show_widget(kind: str, title: str, data: dict, *, spec: dict | None = None, source: str | None = None, keep: str | None = None) -> dict:
     """Draw a widget in this chat, once, with `data` as given.
 
-    `kind` is stat, chart, list, table, timeline, status, progress or map, with
-    the Dashboard's data shapes (`spec={"type": "bar"}` for a bar chart). It is
+    `kind` is stat, chart, list, table, timeline, status, progress, kv,
+    breakdown, compare or map, with the Dashboard's data shapes
+    (`spec={"type": "bar"}` for a bar chart). It is
     not kept current and is not on the Dashboard. Only a chat the human reads
     in Silo shows one.
 

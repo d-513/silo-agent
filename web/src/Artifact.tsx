@@ -1,4 +1,4 @@
-import { AppWindow, Check, LayoutDashboard, ChevronLeft, ChevronRight, Download, Globe, History, Link2, Maximize2, Play, ScrollText, Trash2 } from "lucide-react";
+import { AppWindow, ArrowUp, ArrowUpRight, Check, LayoutDashboard, ChevronLeft, ChevronRight, Download, Globe, History, Link2, MapPin, Play, ScrollText, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ui } from "./api";
 import { btnClass } from "./Btn";
@@ -99,13 +99,20 @@ export async function downloadArtifact(botId: string, a: Artifact): Promise<stri
   }
 }
 
-// Type badge for cards: the extension in a small well (PDFs are vermilion), a
-// scroll for a skill, a window for an app.
-export function TypeBadge({ name, kind }: { name: string; kind?: ArtifactType }) {
-  if (kind === "skill" || kind === "app" || kind === "widget") {
+// Compact inline type mark for cards: restrained so the card reads like an
+// editorial exhibit embedded in the conversation, not a chunky file row.
+export function TypeBadge({ name, kind, widgetKind }: { name: string; kind?: ArtifactType; widgetKind?: string }) {
+  if (kind === "widget") {
     return (
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-well text-ink-2">
-        {kind === "skill" ? <ScrollText size={18} /> : kind === "app" ? <AppWindow size={18} /> : <LayoutDashboard size={18} />}
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${widgetKind === "map" ? "bg-cobalt-pale text-cobalt" : "bg-well text-ink-2"}`}>
+        {widgetKind === "map" ? <MapPin size={13.5} /> : <LayoutDashboard size={13.5} />}
+      </span>
+    );
+  }
+  if (kind === "skill" || kind === "app") {
+    return (
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-well text-ink-2">
+        {kind === "skill" ? <ScrollText size={13.5} /> : <AppWindow size={13.5} />}
       </span>
     );
   }
@@ -113,7 +120,7 @@ export function TypeBadge({ name, kind }: { name: string; kind?: ArtifactType })
   const pdf = ext === "PDF";
   return (
     <span
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-micro leading-none font-semibold tracking-[0.04em] ${
+      className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-sm px-1.5 text-micro leading-none font-semibold tracking-[0.03em] ${
         pdf ? "bg-vermilion-pale text-vermilion" : "bg-well text-ink-2"
       }`}
     >
@@ -122,8 +129,10 @@ export function TypeBadge({ name, kind }: { name: string; kind?: ArtifactType })
   );
 }
 
+const CODE_EXTS = new Set(["js", "mjs", "cjs", "ts", "tsx", "jsx", "py", "go", "rs", "c", "h", "cpp", "java", "rb", "php", "sh", "bash", "zsh", "sql", "json", "yaml", "yml", "toml", "xml", "css", "scss", "html", "htm"]);
+
 const iconBtn =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-2 transition-[background-color,color,transform] duration-[160ms] ease-quiet hover:bg-well hover:text-ink active:scale-[.94] active:duration-[70ms] disabled:pointer-events-none disabled:opacity-35";
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-ink-2 transition-[background-color,color,transform] duration-[160ms] ease-quiet hover:bg-well hover:text-ink active:scale-[.94] active:duration-[70ms] disabled:pointer-events-none disabled:opacity-35";
 
 // VersionSwitch steps through a card's versions: ‹ v2 of 3 ›.
 export function VersionSwitch({ versions, n, onPick, hatch }: { versions: ArtifactVersion[]; n: number; onPick: (n: number) => void; hatch?: boolean }) {
@@ -158,11 +167,13 @@ function subtitle(a: Artifact, v: ArtifactVersion): string {
 }
 
 // useShownVersion is the version a card shows: the newest until the human
-// steps to another.
+// steps to an older one; stepping back to the newest resumes following updates.
 function useShownVersion(versions: ArtifactVersion[]) {
+  const latest = latestOf(versions).n;
   const [picked, setPicked] = useState<number | null>(null);
-  const n = picked ?? latestOf(versions).n;
-  return [n, setPicked] as const;
+  const n = picked ?? latest;
+  const pick = (next: number) => setPicked(next === latest ? null : next);
+  return [n, pick] as const;
 }
 
 export function ArtifactCard({
@@ -191,81 +202,107 @@ export function ArtifactCard({
   const skill = block.artifactType === "skill";
   const saved = skill && block.saved === v.n;
   const legacy = isLegacy(block.artifactId);
+  const sub = subtitle(a, v);
+  const hasBody = !!(v.preview?.widget || v.preview?.image || v.preview?.text);
+  const reveal = sharing
+    ? "opacity-100"
+    : "opacity-0 transition-opacity duration-[160ms] group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100";
   return (
-    <div className={`group w-full overflow-hidden rounded-card bg-surface shadow-card transition-[box-shadow,transform] duration-[200ms] ease-quiet ${block.artifactType === "widget" ? "" : "hover:-translate-y-px "}hover:shadow-float motion-reduce:hover:translate-y-0`}>
-      <div className="flex items-center gap-3 p-3">
-        <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpen(a)} disabled={legacy}>
-          <TypeBadge name={v.name || block.path} kind={block.artifactType} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-row leading-5 font-medium text-ink">{block.title}</span>
-            <span className="flex items-center gap-1 truncate text-meta leading-[18px] text-ink-3">
-              {subtitle(a, v)}
-              <LiveNote v={v} />
-            </span>
+    <div
+      data-artifact-id={block.artifactId}
+      className="group my-0.5 w-full overflow-hidden rounded-card bg-surface ring-1 ring-line/70 shadow-card transition-[box-shadow,ring-color] duration-[180ms] ease-quiet hover:shadow-float"
+    >
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+        <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => onOpen(a)} disabled={legacy}>
+          <TypeBadge name={v.name || block.path} kind={block.artifactType} widgetKind={v.preview?.widget?.kind} />
+          <span className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="min-w-0 truncate text-small leading-5 font-medium text-ink">{block.title}</span>
+            {sub ? <span className="hidden shrink-0 truncate text-meta leading-[18px] text-ink-3 sm:inline">{sub}</span> : null}
+            <LiveNote v={v} />
           </span>
         </button>
         <VersionSwitch versions={block.versions} n={v.n} onPick={setN} />
-        {!skill && !legacy ? <ShareButton on={sharing} onToggle={() => setSharing((x) => !x)} /> : null}
-        <button
-          type="button"
-          className={iconBtn}
-          title={t("Download")}
-          aria-label={t("Download")}
-          disabled={legacy}
-          onClick={(e) => {
-            e.stopPropagation();
-            void downloadArtifact(botId, a).then(setErr);
-          }}
-        >
-          <Download size={16} />
-        </button>
+        <span className={`flex shrink-0 items-center gap-0.5 ${reveal}`}>
+          {!skill && !legacy ? <ShareButton on={sharing} onToggle={() => setSharing((x) => !x)} /> : null}
+          <button
+            type="button"
+            className={iconBtn}
+            title={t("Download")}
+            aria-label={t("Download")}
+            disabled={legacy}
+            onClick={(e) => {
+              e.stopPropagation();
+              void downloadArtifact(botId, a).then(setErr);
+            }}
+          >
+            <Download size={14.5} />
+          </button>
+          {onDelete ? (
+            <ArmedButton kind="ghost" size="sm" iconOnly title={t("Delete artifact")} icon={<Trash2 size={13.5} />} onConfirm={onDelete}>
+              {t("Delete")}
+            </ArmedButton>
+          ) : null}
+        </span>
         {skill && !saved && onSave && !legacy ? (
           <button type="button" className={btnClass("primary", "", "sm")} onClick={() => onSave(a)}>
             {t("Save skill")}
           </button>
         ) : null}
         {saved ? (
-          <span className="pop flex h-8 w-8 shrink-0 items-center justify-center text-emerald" title={t("Saved")}>
-            <Check size={17} strokeWidth={2.25} />
+          <span className="pop flex h-7 w-7 shrink-0 items-center justify-center text-emerald" title={t("Saved")}>
+            <Check size={16} strokeWidth={2.25} />
           </span>
         ) : null}
-        {onDelete ? (
-          <ArmedButton kind="ghost" size="sm" iconOnly title={t("Delete artifact")} icon={<Trash2 size={14} />} onConfirm={onDelete}>
-            {t("Delete")}
-          </ArmedButton>
+        {!legacy ? (
+          <button
+            type="button"
+            className={`${iconBtn} text-ink-3 group-hover:text-ink`}
+            title={t("Open")}
+            aria-label={t("Open")}
+            onClick={() => onOpen(a)}
+          >
+            <ArrowUpRight size={15} />
+          </button>
         ) : null}
       </div>
-      {v.preview?.widget ? (
-        // The widget as it stood for this version, drawn as the Dashboard draws it.
-        <div className="@container min-w-0 px-3.5 pb-3">
-          <Body w={{ ...v.preview.widget, title: block.title }} data={obj(v.preview.widget.dataJson)} acts={[]} />
+      {hasBody ? (
+        <div className="border-t border-line/80">
+          {v.preview?.widget ? (
+            <div className="@container min-w-0 px-3.5 py-3">
+              <Body w={{ ...v.preview.widget, title: block.title }} data={obj(v.preview.widget.dataJson)} acts={[]} onExpand={legacy ? undefined : () => onOpen(a)} />
+            </div>
+          ) : (
+            <button type="button" className="block w-full text-left" onClick={() => onOpen(a)} disabled={legacy}>
+              <Preview v={v} name={v.name || block.path} skill={skill} />
+            </button>
+          )}
         </div>
-      ) : v.preview?.image || v.preview?.text ? (
-        <button type="button" className="block w-full text-left" onClick={() => onOpen(a)} disabled={legacy}>
-          <Preview v={v} skill={skill} />
-        </button>
       ) : null}
       {sharing ? <SharePanel botId={botId} artifactId={a.artifactId} n={v.n} /> : null}
-      {err ? <p className="px-3 pb-2.5 text-meta text-vermilion">{err}</p> : null}
+      {err ? <p className="px-3.5 pb-2.5 text-meta text-vermilion">{err}</p> : null}
     </div>
   );
 }
 
-function Preview({ v, skill }: { v: ArtifactVersion; skill: boolean }) {
+function Preview({ v, name, skill }: { v: ArtifactVersion; name: string; skill: boolean }) {
   const p = v.preview!;
   if (p.image) {
     return (
-      <div className="flex max-h-56 justify-center overflow-hidden bg-well">
-        <img src={p.image} alt="" className="max-h-56 w-full object-cover object-top" />
+      <div className="flex max-h-72 justify-center overflow-hidden bg-well">
+        <img src={p.image} alt="" className="max-h-72 w-full object-cover object-top" />
       </div>
     );
   }
-  if (skill) return <p className="line-clamp-3 px-3 pb-3 text-small leading-5 text-ink-2">{p.text}</p>;
+  if (skill) return <p className="line-clamp-3 px-3.5 py-2.5 text-small leading-5 text-ink-2">{p.text}</p>;
+  const isCode = CODE_EXTS.has(extOf(name).toLowerCase());
   return (
-    <pre className="mx-3 mb-3 max-h-36 overflow-hidden rounded-sm bg-well px-3 py-2 font-mono text-label leading-[16px] whitespace-pre-wrap break-words text-ink-2">
-      {p.text}
-      {p.more ? "\n\u2026" : ""}
-    </pre>
+    <div className="relative max-h-36 overflow-hidden bg-well/40 px-3.5 py-2.5">
+      <div className={`${isCode ? "font-mono text-label leading-[18px]" : "text-small leading-5"} whitespace-pre-wrap break-words text-ink-2`}>
+        {p.text}
+        {p.more ? "\n\u2026" : ""}
+      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-surface/90 to-transparent" />
+    </div>
   );
 }
 
@@ -325,55 +362,61 @@ function AppCard({
   const [err, setErr] = useState("");
   const [sharing, setSharing] = useState(false);
   const legacy = isLegacy(a.artifactId);
+  const reveal = sharing
+    ? "opacity-100"
+    : "opacity-0 transition-opacity duration-[160ms] group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100";
   return (
-    <div className="w-full overflow-hidden rounded-card bg-surface shadow-card">
-      <div className="flex items-center gap-3 p-3">
-        <TypeBadge name={v.name} kind="app" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-row leading-5 font-medium text-ink">{a.title}</span>
-          <span className="flex items-center gap-1.5 truncate text-meta leading-[18px] text-ink-3">
-            {subtitle(a, v)}
+    <div data-artifact-id={a.artifactId} className="group my-0.5 w-full overflow-hidden rounded-card bg-surface ring-1 ring-line/70 shadow-card transition-shadow duration-[180ms] hover:shadow-float">
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
+        <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => onOpen(a)} disabled={legacy}>
+          <TypeBadge name={v.name} kind="app" />
+          <span className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="min-w-0 truncate text-small leading-5 font-medium text-ink">{a.title}</span>
             {v.network ? (
               <Tip content={<span className="text-meta">{t("This app may load from and talk to the internet.")}</span>}>
-                <span className="inline-flex items-center gap-1 rounded-xs bg-well px-1.5 text-micro font-medium text-ink-2">
-                  <Globe size={11} />
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-well px-1.5 text-micro font-medium text-ink-2">
+                  <Globe size={10.5} />
                   {t("Network")}
                 </span>
               </Tip>
             ) : null}
             <LiveNote v={v} />
           </span>
-        </span>
+        </button>
         <VersionSwitch versions={a.versions} n={v.n} onPick={onPick} />
-        {!legacy ? <ShareButton on={sharing} onToggle={() => setSharing((x) => !x)} /> : null}
-        <button type="button" className={iconBtn} title={t("Download")} aria-label={t("Download")} disabled={legacy} onClick={() => void downloadArtifact(botId, a).then(setErr)}>
-          <Download size={16} />
-        </button>
-        <button type="button" className={iconBtn} title={t("Open full screen")} aria-label={t("Open full screen")} disabled={legacy} onClick={() => onOpen(a)}>
-          <Maximize2 size={15} />
-        </button>
-        {onDelete ? (
-          <ArmedButton kind="ghost" size="sm" iconOnly title={t("Delete artifact")} icon={<Trash2 size={14} />} onConfirm={onDelete}>
-            {t("Delete")}
-          </ArmedButton>
+        <span className={`flex shrink-0 items-center gap-0.5 ${reveal}`}>
+          {!legacy ? <ShareButton on={sharing} onToggle={() => setSharing((x) => !x)} /> : null}
+          <button type="button" className={iconBtn} title={t("Download")} aria-label={t("Download")} disabled={legacy} onClick={() => void downloadArtifact(botId, a).then(setErr)}>
+            <Download size={14.5} />
+          </button>
+          {onDelete ? (
+            <ArmedButton kind="ghost" size="sm" iconOnly title={t("Delete artifact")} icon={<Trash2 size={13.5} />} onConfirm={onDelete}>
+              {t("Delete")}
+            </ArmedButton>
+          ) : null}
+        </span>
+        {!legacy ? (
+          <button type="button" className={`${iconBtn} text-ink-3 group-hover:text-ink`} title={t("Open")} aria-label={t("Open")} onClick={() => onOpen(a)}>
+            <ArrowUpRight size={15} />
+          </button>
         ) : null}
       </div>
       {sharing ? <SharePanel botId={botId} artifactId={a.artifactId} n={v.n} /> : null}
       {!v.pinned || legacy ? (
         <p className="border-t border-line px-4 py-6 text-center text-small text-ink-2">{t("This app was too large to keep, so it cannot run here. Download it instead.")}</p>
       ) : run ? (
-        <AppFrame botId={botId} artifactId={a.artifactId} n={v.n} title={a.title} className="h-[440px] border-t border-line" />
+        <AppFrame botId={botId} artifactId={a.artifactId} n={v.n} title={a.title} className="h-[420px] border-t border-line" />
       ) : (
         <button
           type="button"
           onClick={() => setRun(true)}
-          className="flex h-40 w-full items-center justify-center gap-2 border-t border-line bg-well text-row font-medium text-ink transition-colors duration-[160ms] hover:bg-pressed"
+          className="flex h-36 w-full items-center justify-center gap-2 border-t border-line bg-well/60 text-small font-medium text-ink transition-colors duration-[160ms] hover:bg-well"
         >
-          <Play size={15} />
+          <Play size={14} />
           {t("Run app")}
         </button>
       )}
-      {err ? <p className="px-3 py-2 text-meta text-vermilion">{err}</p> : null}
+      {err ? <p className="px-3.5 py-2 text-meta text-vermilion">{err}</p> : null}
     </div>
   );
 }
@@ -420,7 +463,7 @@ export function SharePanel({ botId, artifactId, n, hatch }: { botId: string; art
         setShare(s ? { id: s.id, url: s.url, version: s.version } : null);
         if (!r.available) {
           setBlocked(true);
-          setErr(t("Public links need a content host: the operator sets content.host."));
+          setErr(t("Public links require a content host (content.host) to be configured."));
         }
       })
       .catch((e) => {
@@ -455,7 +498,7 @@ export function SharePanel({ botId, artifactId, n, hatch }: { botId: string; art
       {/* A failed Create link stays offered, to try again. */}
       {share === null && !blocked ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`min-w-0 flex-1 ${hatch ? "text-on-hatch/70" : "text-ink-2"}`}>{t("Anyone with the link can open version {{n}}, even while the Bot is stopped.", { n })}</span>
+          <span className={`min-w-0 flex-1 ${hatch ? "text-on-hatch/70" : "text-ink-2"}`}>{t("Anyone with the link can view version {{n}}.", { n })}</span>
           <button type="button" className={btnClass("primary", "", "sm")} disabled={busy} onClick={make}>
             {t("Create link")}
           </button>
@@ -477,12 +520,50 @@ export function SharePanel({ botId, artifactId, n, hatch }: { botId: string; art
   );
 }
 
-// ArtifactUpdateRow marks where a card further up gained a version.
-export function ArtifactUpdateRow({ title, version }: { title: string; version: number }) {
+// ArtifactUpdateRow marks where a card further up gained a version, letting
+// the reader open that version directly or jump back to the card.
+export function ArtifactUpdateRow({
+  title,
+  version,
+  onOpen,
+  onJump,
+}: {
+  title: string;
+  version: number;
+  onOpen?: () => void;
+  onJump?: () => void;
+}) {
+  const label = t("Updated {{title}} to version {{n}}", { title, n: version });
   return (
-    <div className="flex h-8 items-center gap-2 text-small text-ink-3">
-      <History size={14} className="shrink-0" />
-      <span className="min-w-0 truncate">{t("Updated {{title}} to version {{n}}", { title, n: version })}</span>
+    <div className="flex min-h-8 items-center gap-1.5 text-small text-ink-3">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex min-w-0 items-center gap-2 rounded-control px-2 py-1 text-left transition-colors duration-[160ms] hover:bg-well hover:text-ink"
+          title={t("Open full screen")}
+        >
+          <History size={14} className="shrink-0" />
+          <span className="min-w-0 truncate">{label}</span>
+          <span className="shrink-0 font-medium text-cobalt">{t("Open")}</span>
+        </button>
+      ) : (
+        <span className="inline-flex min-w-0 items-center gap-2 px-1">
+          <History size={14} className="shrink-0" />
+          <span className="min-w-0 truncate">{label}</span>
+        </span>
+      )}
+      {onJump ? (
+        <button
+          type="button"
+          onClick={onJump}
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-ink-3 transition-colors duration-[160ms] hover:bg-well hover:text-ink"
+          title={t("Jump to card")}
+          aria-label={t("Jump to card")}
+        >
+          <ArrowUp size={13} />
+        </button>
+      ) : null}
     </div>
   );
 }

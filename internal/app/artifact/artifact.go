@@ -55,8 +55,8 @@ type Service struct {
 // artifact unless the call says file.
 const WidgetSuffix = ".widget.json"
 
-// widgetMax is the largest widget file: its snapshot rides in the thread's
-// event and on the version's row.
+// widgetMax is the largest raw .widget.json file (accommodating dashboard's
+// 32 KB data + 32 KB spec caps plus JSON formatting and metadata).
 const widgetMax = 96 << 10
 
 func New(gdb *gorm.DB, cfg func() config.Config, ws *workspace.Service, sk *skill.Service, h Host) *Service {
@@ -223,11 +223,15 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, argsJSON string)
 		info.Preview = shown
 	}
 	info.Title = titleOr(title, info.Name)
-	art, ver, err := s.record(bot.ID, chatID, runID, info, p.ID)
+	art, ver, unchanged, err := s.record(bot.ID, chatID, runID, info, p.ID)
 	if err != nil {
+		s.release(ctx, bot.ID, p.ID)
 		return "", err
 	}
 	info.ArtifactID, info.Version = art.ID, ver.N
+	if unchanged {
+		return fmt.Sprintf("%s is unchanged (already at version %d).", info.Title, ver.N), nil
+	}
 	s.emit(bot.ID, runID, info)
 	return ack(info), nil
 }
@@ -337,9 +341,12 @@ func ack(info Info) string {
 }
 
 // record finds or makes the chat's card for the path and adds the version.
-func (s *Service) record(botID, chatID, runID string, info Info, blob string) (*db.Artifact, *db.ArtifactVersion, error) {
+// When the latest version already has identical pinned bytes and metadata,
+// unchanged is true and no redundant version is created.
+func (s *Service) record(botID, chatID, runID string, info Info, blob string) (*db.Artifact, *db.ArtifactVersion, bool, error) {
 	var art db.Artifact
 	var ver db.ArtifactVersion
+	var unchanged bool
 	preview := ""
 	if info.Preview != nil {
 		if b, err := json.Marshal(info.Preview); err == nil {
@@ -347,16 +354,42 @@ func (s *Service) record(botID, chatID, runID string, info Info, blob string) (*
 		}
 	}
 	err := s.db.Transaction(func(tx *gorm.DB) error {
+		now := time.Now()
+		// Ensure the (chat_id, path) row exists before locking it, so two
+		// concurrent first-time emits for the same path serialize cleanly.
+		seed := db.Artifact{
+			ID: ids.New(), BotID: botID, ChatID: chatID, Path: info.Path, Type: info.Type, Title: info.Title,
+			Label: names.New() + "-" + ids.New()[:6], CreatedAt: now, UpdatedAt: now,
+		}
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "chat_id"}, {Name: "path"}},
+			DoNothing: true,
+		}).Create(&seed).Error; err != nil {
+			return err
+		}
 		res := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("chat_id = ? AND path = ?", chatID, info.Path).Limit(1).Find(&art)
 		if res.Error != nil {
 			return res.Error
 		}
-		now := time.Now()
 		if res.RowsAffected == 0 {
-			art = db.Artifact{ID: ids.New(), BotID: botID, ChatID: chatID, Path: info.Path, Type: info.Type, Title: info.Title,
-				Label: names.New() + "-" + ids.New()[:6], CreatedAt: now, UpdatedAt: now}
-			if err := tx.Create(&art).Error; err != nil {
-				return err
+			return errors.New("artifact row disappeared during record")
+		}
+		if art.Latest > 0 && art.Type != "" && art.Type != info.Type {
+			return fmt.Errorf("artifact %q is already a %s (version %d); emit a %s at a different path", info.Path, art.Type, art.Latest, info.Type)
+		}
+		if art.Latest > 0 && blob != "" {
+			var prev db.ArtifactVersion
+			if tx.Where("artifact_id = ? AND n = ?", art.ID, art.Latest).Limit(1).Find(&prev).RowsAffected > 0 &&
+				prev.Blob == blob && prev.Kind == info.Kind && prev.Network == info.Network && prev.Entry == info.Entry && art.Title == info.Title {
+				if prev.Gone {
+					if err := tx.Model(&db.ArtifactVersion{}).Where("bot_id = ? AND blob = ?", botID, blob).Update("gone", false).Error; err != nil {
+						return err
+					}
+					prev.Gone = false
+				}
+				ver = prev
+				unchanged = true
+				return nil
 			}
 		}
 		art.Latest++
@@ -378,9 +411,9 @@ func (s *Service) record(botID, chatID, runID string, info Info, blob string) (*
 		return nil
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
-	return &art, &ver, nil
+	return &art, &ver, unchanged, nil
 }
 
 // release forgets a pin no version uses (a refused emit).

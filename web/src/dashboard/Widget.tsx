@@ -182,16 +182,18 @@ function ChecklistCount({ w }: { w: DashboardWidget }) {
 // nothing to press.
 export function WidgetSnapshot({ w }: { w: Drawn & { title: string; source: string } }) {
   return (
-    <div className="@container min-w-0 rounded-card bg-surface px-3.5 pt-2.5 pb-3 shadow-card">
-      <header className="mb-2 flex h-6 min-w-0 items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate text-small leading-[18px] font-medium text-ink">{w.title}</h3>
-        {w.source ? <span className="shrink-0 truncate font-mono text-label text-ink-3">{w.source}</span> : null}
+    <div className="@container my-0.5 min-w-0 overflow-hidden rounded-card bg-surface ring-1 ring-line/70 shadow-card">
+      <header className="flex items-center gap-2 border-b border-line/80 px-3.5 py-2.5">
+        <h3 className="min-w-0 flex-1 truncate text-small leading-5 font-medium text-ink">{w.title}</h3>
+        {w.source ? <span className="shrink-0 truncate text-meta text-ink-3">{w.source}</span> : null}
       </header>
-      {w.kind === "app" ? (
-        <p className="text-meta text-ink-3">{t("A live app on the Dashboard.")}</p>
-      ) : (
-        <Body w={w} data={obj(w.dataJson)} acts={[]} />
-      )}
+      <div className="px-3.5 py-3">
+        {w.kind === "app" ? (
+          <p className="text-meta text-ink-3">{t("A live app on the Dashboard.")}</p>
+        ) : (
+          <Body w={w} data={obj(w.dataJson)} acts={[]} />
+        )}
+      </div>
     </div>
   );
 }

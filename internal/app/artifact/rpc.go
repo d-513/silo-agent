@@ -129,7 +129,11 @@ func (s *Service) DeleteArtifact(ctx context.Context, req *connect.Request[v1.De
 	s.db.Where("bot_id = ? AND version_id IN (?)", b.ID, s.db.Model(&db.ArtifactVersion{}).Select("id").Where("artifact_id = ?", art.ID)).Delete(&db.ArtifactView{})
 
 	var evs []db.RunEvent
-	s.db.Where("kind = ? AND run_id IN (?)", "artifact", s.db.Model(&db.Run{}).Select("id").Where("bot_id = ?", b.ID)).Find(&evs)
+	runQ := s.db.Model(&db.Run{}).Select("id").Where("bot_id = ?", b.ID)
+	if art.ChatID != "" {
+		runQ = runQ.Where("chat_id = ?", art.ChatID)
+	}
+	s.db.Where("kind = ? AND run_id IN (?)", "artifact", runQ).Find(&evs)
 	var dropEvs []string
 	for _, ev := range evs {
 		var info struct {
@@ -294,12 +298,19 @@ func (s *Service) ListArtifactShares(ctx context.Context, req *connect.Request[v
 		return nil, err
 	}
 	q := s.db.Where("bot_id = ?", b.ID)
+	avail := s.contentOn()
 	if id := req.Msg.GetArtifactId(); id != "" {
 		q = q.Where("artifact_id = ?", id)
+		if !avail && s.publicURL() != "" {
+			var art db.Artifact
+			if s.db.Select("type").Where("id = ? AND bot_id = ?", id, b.ID).Limit(1).Find(&art).RowsAffected == 1 && art.Type == TypeWidget {
+				avail = true
+			}
+		}
 	}
 	var rows []db.ArtifactShare
 	q.Order("created_at, id").Find(&rows)
-	out := &v1.ListArtifactSharesResponse{Available: s.contentOn()}
+	out := &v1.ListArtifactSharesResponse{Available: avail}
 	for i := range rows {
 		out.Shares = append(out.Shares, s.shareProto(&rows[i]))
 	}

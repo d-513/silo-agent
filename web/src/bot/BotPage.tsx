@@ -1,9 +1,10 @@
+import { useQuery } from "@connectrpc/connect-query";
 import type { Said } from "../composer/Composer";
 import { Link, Outlet, useLocation, useMatches, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ui } from "../api";
-import type { Artifact } from "../Artifact";
+import { isLegacy, latestOf, type Artifact } from "../Artifact";
 import { fail } from "../errors";
 import { UI } from "../gen/silo/v1/ui_pb";
 import { lazyNamed } from "../lazyNamed";
@@ -19,12 +20,12 @@ import { useSubagents } from "../useSubagents";
 import { useWide } from "../useWide";
 import { BotPageCtx } from "./context";
 import { BotSlip } from "./BotSlip";
-import { ChatTabs } from "./ChatTabs";
+import { ChatTabs, SplitTabBar } from "./ChatTabs";
 import { BotTopBar, RailSheet } from "./BotDrawer";
 import { Sheet } from "../nav/Sheet";
 import { MachineRail } from "./MachineRail";
-import { available, barKeys, chatOf, isChat, isPageKey, isPane, moveBefore, neighbour, pinnable, railKeys, routeKey, splitAfterMove, splittable, type Avail, type TabKey } from "./layout";
-import { closeTab, openTab, pin, setOrder, setSplit, unpin, useLayout } from "./layoutStore";
+import { artifactKey, artifactOf, available, barKeys, chatOf, isChat, isPageKey, isPane, moveBefore, neighbour, pinnable, railKeys, routeKey, splitAfterMove, splittable, type Avail, type TabKey } from "./layout";
+import { closeTab, moveToSplit, openTab, pin, removeFromSplit, setOrder, setSplit, unpin, useLayout } from "./layoutStore";
 import { runActions, type ChatPick } from "./runActions";
 import { SplitPage } from "./routes";
 import { Panes } from "./SidePane";
@@ -110,7 +111,7 @@ function DropZones({ onMain, onSide }: { onMain: (k: TabKey) => void; onSide: (k
 // machine panes) and hands it to those pages through useBotPage().
 export function BotPage() {
   const { botId: id } = useParams({ from: "/_authed/bots/$botId" });
-  const { chatId, agentId } = useParams({ strict: false });
+  const { chatId, agentId, artifactId } = useParams({ strict: false });
   // The tab is whatever the matched route says it lights (router.tsx).
   const tab = useMatches({ select: (ms) => ms.map((m) => m.staticData.tab).filter(Boolean).pop() }) ?? "run";
   const fresh = useMatches({ select: (ms) => ms.some((m) => m.staticData.fresh) });
@@ -183,25 +184,53 @@ export function BotPage() {
   // (layout.ts), and what waits in the rail. The split needs room, so it is
   // the wide layout's alone.
   const wide = useWide();
-  const current = routeKey(tab, chatId, fresh, mainId);
+  const artifactsQ = useQuery(UI.method.listArtifacts, { botId: id });
+  const artifacts = artifactsQ.data?.artifacts ?? [];
+  const current = routeKey(tab, chatId, fresh, mainId, artifactId);
   const avail: Avail = useMemo(
-    () => ({ main: !!mainId, mail: !!bot?.mailAddress || current === "mail", runs: bot?.role === "manage", chats: new Set(chats.map((c) => c.id)) }),
-    [mainId, bot?.mailAddress, bot?.role, current, chats],
+    () => ({
+      main: !!mainId,
+      mail: !!bot?.mailAddress || current === "mail",
+      runs: bot?.role === "manage",
+      chats: new Set(chats.map((c) => c.id)),
+      artifacts: artifactsQ.data ? new Set(artifacts.map((a) => a.id)) : undefined,
+    }),
+    [mainId, bot?.mailAddress, bot?.role, current, chats, artifactsQ.data, artifacts],
   );
   const openChats = useMemo(() => chatTabs(chats, tab === "run" ? chatId : undefined).map((c) => c.id), [chats, tab, chatId]);
   const keys = useMemo(() => barKeys({ pinned: layout.pinned, order: layout.order, openChats, current, avail }), [layout.pinned, layout.order, openChats, current, avail]);
   const railed = useMemo(() => railKeys(layout.pinned, avail), [layout.pinned, avail]);
-  const split: TabKey | "" = wide && layout.split && layout.split !== current && splittable(layout.split) && available(layout.split, avail) ? layout.split : "";
+  const rightTabs = useMemo<TabKey[]>(() => {
+    if (!wide) return [];
+    const seen = new Set<TabKey>();
+    const out: TabKey[] = [];
+    for (const k of layout.splitOrder) {
+      if (k !== current && splittable(k) && available(k, avail) && !seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+    if (layout.split && layout.split !== current && splittable(layout.split) && available(layout.split, avail) && !seen.has(layout.split)) {
+      out.push(layout.split);
+    }
+    return out;
+  }, [wide, layout.splitOrder, layout.split, current, avail]);
+  const split: TabKey | "" = rightTabs.includes(layout.split as TabKey) ? (layout.split as TabKey) : (rightTabs[0] ?? "");
+  // While split view is open, right-pane tabs live in their own tab bar rather
+  // than being duplicated in the left bar.
+  const leftKeys = useMemo(() => {
+    if (!rightTabs.length) return keys;
+    const right = new Set(rightTabs);
+    return { pinned: keys.pinned.filter((k) => !right.has(k)), strip: keys.strip.filter((k) => !right.has(k)) };
+  }, [keys, rightTabs]);
   const mainPane = isPane(current) ? current : "";
   const sidePane = isPane(split) ? split : "";
   const dragging = useDragging();
-  // A page opened by any way (the rail, a link, the address bar) is a tab
-  // until it is closed.
+  // A page or artifact opened by any way is a tab until it is closed.
   useEffect(() => {
-    if (current && isPageKey(current) && !layout.pinned.includes(current)) openTab(id, current);
+    if (current && (isPageKey(current) || !!artifactOf(current)) && !layout.pinned.includes(current)) openTab(id, current);
   }, [id, current, layout.pinned]);
-  // Opening the tab shown in the split swaps the two; a tab just closed is
-  // not put there.
+  // Opening a tab shown in the right split pane moves it back to the left.
   const prevKey = useRef<TabKey | "">("");
   const closing = useRef<TabKey | "">("");
   useEffect(() => {
@@ -210,8 +239,15 @@ export function BotPage() {
   useEffect(() => {
     const from = closing.current === prevKey.current ? "" : prevKey.current;
     closing.current = "";
-    const next = splitAfterMove(layout.split, from, current);
-    if (next !== layout.split) setSplit(id, next);
+    if (current && layout.splitOrder.includes(current)) {
+      if (layout.splitOrder.length === 1 && from && from !== current && splittable(from)) {
+        // Single split tab opened on the left: swap the two cleanly.
+        const next = splitAfterMove(layout.split, from, current);
+        if (next !== layout.split) setSplit(id, next);
+      } else {
+        removeFromSplit(id, current, false);
+      }
+    }
     prevKey.current = current;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, current]);
@@ -308,6 +344,7 @@ export function BotPage() {
     botId: id,
     mainId,
     chats,
+    artifacts,
     current,
     split,
     pinned: layout.pinned,
@@ -336,27 +373,36 @@ export function BotPage() {
     unpin: (k) => {
       unpin(k);
       // Unpinned while it is the page or in the split, it stays as a tab.
-      if (isPageKey(k) && (k === current || k === split)) openTab(id, k);
+      if ((isPageKey(k) || !!artifactOf(k)) && (k === current || k === split)) openTab(id, k);
     },
     toSplit: (k) => {
       if (!wide || !splittable(k)) return;
       unhide(k);
       if (k !== current) {
-        setSplit(id, k);
+        moveToSplit(id, k);
         return;
       }
-      // The page moves to the split; the page becomes what was in the split,
-      // else the tab beside it.
-      const rest = [...keys.pinned, ...keys.strip].filter((x) => x !== k && splittable(x));
-      const all = [...keys.pinned, ...keys.strip];
-      const near = neighbour(all, k);
-      const fb = (split && split !== k ? split : "") || (near && splittable(near) ? near : "") || rest[0] || (k !== "main" && mainId ? "main" : "");
+      // The active left tab moves to the right split pane; the left pane picks
+      // its neighbor so there is never an empty left pane.
+      const leftAll = [...leftKeys.pinned, ...leftKeys.strip];
+      const near = neighbour(leftAll, k);
+      const fb = (near && splittable(near) ? near : "") || leftAll.find((x) => x !== k && splittable(x)) || (k !== "main" && mainId ? "main" : "");
       if (!fb) return;
-      setSplit(id, k);
+      moveToSplit(id, k);
       go(fb);
+    },
+    selectSplit: (k) => {
+      if (!wide || !splittable(k)) return;
+      setSplit(id, k);
+    },
+    closeSplitTab: (k) => {
+      const c = chatRow(k);
+      if (c?.mine && !c.hidden && !c.main) void hideChat(c.id, true);
+      removeFromSplit(id, k, !layout.pinned.includes(k));
     },
     unsplit: () => setSplit(id, ""),
     drop: (k, group, before) => {
+      if (rightTabs.includes(k)) removeFromSplit(id, k, false);
       if (group === "pinned") {
         ctl.pin(k, before);
         return;
@@ -364,6 +410,20 @@ export function BotPage() {
       if (layout.pinned.includes(k)) unpin(k);
       setOrder(id, moveBefore(keys.strip, k, before));
       unhide(k);
+    },
+    dropSplit: (k, before) => {
+      if (!wide || !splittable(k)) return;
+      unhide(k);
+      if (k === current) {
+        const leftAll = [...leftKeys.pinned, ...leftKeys.strip];
+        const near = neighbour(leftAll, k);
+        const fb = (near && splittable(near) ? near : "") || leftAll.find((x) => x !== k && splittable(x)) || (k !== "main" && mainId ? "main" : "");
+        if (!fb) return;
+        moveToSplit(id, k, before);
+        go(fb);
+        return;
+      }
+      moveToSplit(id, k, before);
     },
     rename: rename.begin,
   };
@@ -397,8 +457,23 @@ export function BotPage() {
         stop,
         onError: setActErr,
         reloadApprovals,
-        inspectArtifact: setInspect,
+        inspectArtifact: (a) => {
+          if (isLegacy(a.artifactId)) {
+            setInspect(a);
+            return;
+          }
+          const k = artifactKey(a.artifactId);
+          if (!layout.pinned.includes(k)) openTab(id, k);
+          const latest = latestOf(a.versions).n;
+          void navigate({
+            to: "/bots/$botId/artifacts/$artifactId",
+            params: { botId: id, artifactId: a.artifactId },
+            search: a.version && a.version !== latest ? { v: a.version } : {},
+          });
+        },
         saveSkill: onSaveSkill,
+        pinnedTabs: layout.pinned,
+        togglePinTab: (k) => (layout.pinned.includes(k) ? ctl.unpin(k) : ctl.pin(k)),
         secrets,
         chats,
         models,
@@ -453,18 +528,23 @@ export function BotPage() {
         )}
         <div className="relative flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <ChatTabs
-              bot={bot}
-              ctl={ctl}
-              keys={keys}
-              rename={rename}
-              pendingCount={pending.length + bot.dashboardUrgent}
-              sending={run.sending}
-              callChat={call.live ? callChat : ""}
-              onNewChat={onNewChat}
-              onDeleteChat={onDeleteChat}
-              onHideChat={(cid, hidden) => void hideChat(cid, hidden)}
-            />
+            <div className="flex shrink-0">
+              <div className="min-w-0 flex-1">
+                <ChatTabs
+                  bot={bot}
+                  ctl={ctl}
+                  keys={leftKeys}
+                  rename={rename}
+                  pendingCount={pending.length + bot.dashboardUrgent}
+                  sending={run.sending}
+                  callChat={call.live ? callChat : ""}
+                  onNewChat={onNewChat}
+                  onDeleteChat={onDeleteChat}
+                  onHideChat={(cid, hidden) => void hideChat(cid, hidden)}
+                />
+              </div>
+              {split ? <SplitTabBar active={split} tabs={rightTabs} ctl={ctl} share={layout.share} /> : null}
+            </div>
             <div className="relative flex min-h-0 flex-1">
               <div className={`order-1 min-h-0 min-w-0 flex-1 ${mainPane ? "hidden" : "flex"}`}>
                 <Outlet />

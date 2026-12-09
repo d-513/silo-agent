@@ -22,17 +22,24 @@ import (
 	"silo.agent/internal/skills"
 )
 
-// ServeHTTP answers the console's downloads (cookie auth):
+// ServeHTTP answers the console's downloads (cookie auth) and public widget
+// share reads (no auth):
 //
 //	/artifacts/download?bot_id&artifact_id&v  one version: a file, or a folder as a zip
 //	/artifacts/skill.zip?scope&space_id&name  a library or Workspace skill
+//	/artifacts/share/<label>                  a public shared widget's JSON (or ?download=1)
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	sub := strings.Trim(strings.TrimPrefix(r.URL.Path, "/artifacts/"), "/")
+	if label, ok := strings.CutPrefix(sub, "share/"); ok && label != "" && !strings.Contains(label, "/") {
+		s.servePublicWidget(w, r, label)
+		return
+	}
 	u, err := siloauth.UserFromRequest(s.db, r, s.cfg().HostCookies())
 	if err != nil {
 		access.HTTPSessionError(w, err)
 		return
 	}
-	switch strings.Trim(strings.TrimPrefix(r.URL.Path, "/artifacts/"), "/") {
+	switch sub {
 	case "download":
 		s.downloadVersion(w, r, u)
 	case "skill.zip":
@@ -111,6 +118,15 @@ func statusOf(err error) int {
 // serveBytes writes a file the Bot made. Only a type that cannot act as a page
 // opens in place; the rest is a download whatever the link asks for.
 func serveBytes(w http.ResponseWriter, name string, data []byte, inline bool) {
+	writeFileBytes(w, name, data, inline, "private, no-store")
+}
+
+// servePublicBytes writes a publicly shared file with public cache headers.
+func servePublicBytes(w http.ResponseWriter, name string, data []byte) {
+	writeFileBytes(w, name, data, true, "public, max-age=300")
+}
+
+func writeFileBytes(w http.ResponseWriter, name string, data []byte, inline bool, cacheControl string) {
 	ct := workspace.MIME(name)
 	if ct == "" {
 		ct = "application/octet-stream"
@@ -122,7 +138,7 @@ func serveBytes(w http.ResponseWriter, name string, data []byte, inline bool) {
 	workspace.Untrusted(w.Header(), ct)
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Content-Disposition", disp+`; filename="`+safeFilename(name)+`"`)
-	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Cache-Control", cacheControl)
 	_, _ = w.Write(data)
 }
 

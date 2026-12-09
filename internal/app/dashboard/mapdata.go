@@ -69,13 +69,10 @@ func checkPath(path [][]float64, what string) error {
 	return nil
 }
 
-// checkData refuses data a kind cannot draw, in words the Bot can act on.
-// Only a map is checked: a place at the wrong end of the world looks right
-// until someone follows it, and lat and lon are easy to swap.
-func checkData(kind, data string) error {
-	if kind != MapKind {
-		return nil
-	}
+// checkMapData refuses a map that cannot be drawn, in words the Bot can act on:
+// a place at the wrong end of the world looks right until someone follows it,
+// and lat and lon are easy to swap.
+func checkMapData(data string) error {
 	var m struct {
 		Layers []json.RawMessage `json:"layers"`
 	}

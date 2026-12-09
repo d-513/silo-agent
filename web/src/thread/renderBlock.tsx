@@ -215,7 +215,18 @@ export function renderBlock(b: Block, c: BlockCtx): ReactNode {
     return <WidgetSnapshot w={b.widget} />;
   }
   if (b.type === "artifact_update") {
-    return <ArtifactUpdateRow title={b.title} version={b.version} />;
+    const card = c.blocks.find((x): x is Extract<Block, { type: "artifact" }> => x.type === "artifact" && x.artifactId === b.artifactId);
+    const onOpen =
+      card && c.onInspectArtifact
+        ? () => c.onInspectArtifact?.({ ...card, version: b.version })
+        : undefined;
+    const onJump = card
+      ? () => {
+          const el = document.querySelector(`[data-artifact-id="${CSS.escape(card.artifactId)}"]`);
+          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      : undefined;
+    return <ArtifactUpdateRow title={b.title} version={b.version} onOpen={onOpen} onJump={onJump} />;
   }
   if (b.type === "assistant") {
     // A Bot in a room that had nothing to add (prompts/ROOM.md): nothing was

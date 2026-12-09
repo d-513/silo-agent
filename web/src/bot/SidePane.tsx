@@ -68,7 +68,10 @@ export function Grip() {
     const room = el?.parentElement?.getBoundingClientRect().width ?? 0;
     if (!el || room <= 0) return;
     last.current = clampShare((el.getBoundingClientRect().right - e.clientX) / room);
-    el.style.width = widthOf(last.current);
+    const w = widthOf(last.current);
+    el.style.width = w;
+    const bar = el.parentElement?.previousElementSibling?.querySelector<HTMLElement>("[data-split-bar]");
+    if (bar) bar.style.width = w;
   }
   function end() {
     if (!drag) return;

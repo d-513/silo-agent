@@ -1,5 +1,5 @@
 import { Columns2, Maximize2, PanelRightClose, Pencil, Pin, PinOff, SquareArrowOutUpRight, X } from "lucide-react";
-import type { Chat } from "../gen/silo/v1/ui_pb";
+import type { ArtifactItem, Chat } from "../gen/silo/v1/ui_pb";
 import { t } from "../i18n.ts";
 import { chatOf, pinnable, splittable, type TabKey } from "./layout";
 import type { MenuItem } from "./TabMenu";
@@ -11,6 +11,7 @@ export type TabControl = {
   botId: string;
   mainId: string | undefined;
   chats: readonly Chat[];
+  artifacts: readonly ArtifactItem[];
   // The page open now, and the tab shown in the split ("" with none).
   current: TabKey | "";
   split: TabKey | "";
@@ -22,9 +23,13 @@ export type TabControl = {
   pin: (k: TabKey, before?: TabKey | "") => void;
   unpin: (k: TabKey) => void;
   toSplit: (k: TabKey) => void;
+  selectSplit: (k: TabKey) => void;
+  closeSplitTab: (k: TabKey) => void;
   unsplit: () => void;
-  // A dragged tab let go on the bar: among the pinned, or in the strip.
+  // A dragged tab let go on the left bar: among the pinned, or in the strip.
   drop: (k: TabKey, group: "pinned" | "strip", before: TabKey | "") => void;
+  // A dragged tab let go on the right split bar (before another tab, or at the end).
+  dropSplit: (k: TabKey, before: TabKey | "") => void;
   rename: (c: Chat) => void;
 };
 

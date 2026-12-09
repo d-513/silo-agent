@@ -205,9 +205,17 @@ func validShareID(id string) bool {
 	return len(id) == 32 && strings.Trim(id, "0123456789abcdef") == ""
 }
 
+func (s *Service) publicURL() string {
+	return strings.TrimRight(strings.TrimSpace(s.cfg().PublicURL), "/")
+}
+
 // share copies one pinned version to the control plane and makes its link.
 func (s *Service) share(ctx context.Context, art *db.Artifact, v *db.ArtifactVersion) (*db.ArtifactShare, error) {
-	if s.cfg().ContentHost() == "" {
+	if art.Type == TypeWidget {
+		if s.publicURL() == "" && !s.contentOn() {
+			return nil, errors.New("shared links need public_url or content.host to be configured")
+		}
+	} else if !s.contentOn() {
 		return nil, errors.New("shared links need a content host: the operator sets content.host")
 	}
 	if art.Type == TypeSkill {
@@ -306,16 +314,61 @@ func (s *Service) ServeShare(w http.ResponseWriter, r *http.Request, label strin
 		return
 	}
 	s.touchShare(&sh)
+	if sh.Type == TypeWidget {
+		if r.URL.Query().Get("download") == "1" {
+			serveBytes(w, path.Base(file), data, false)
+			w.Header().Set("Cache-Control", "public, max-age=300")
+			return
+		}
+		if pub := s.publicURL(); pub != "" {
+			http.Redirect(w, r, pub+"/share/"+sh.Label, http.StatusFound)
+			return
+		}
+	}
 	if sh.Type == TypeApp {
 		appHeaders(w.Header(), s.cfg(), s.cfg().ContentURL(config.ContentShare, sh.Label), sh.Network)
 		writeContent(w, file, data)
 		return
 	}
 	// A shared file: shown in place when it cannot act as a page, else a
-	// download (with the same sandbox should a browser open it anyway).
-	appHeaders(w.Header(), s.cfg(), s.cfg().ContentURL(config.ContentShare, sh.Label), false)
-	w.Header().Set("Cache-Control", "public, max-age=300")
-	serveBytes(w, path.Base(file), data, true)
+	// download (sandboxed by workspace.Untrusted inside serveBytes).
+	servePublicBytes(w, path.Base(file), data)
+}
+
+// servePublicWidget answers GET /artifacts/share/<label> (no sign-in) for a
+// shared widget artifact: JSON for the public viewer, or raw file with ?download=1.
+func (s *Service) servePublicWidget(w http.ResponseWriter, r *http.Request, label string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "a shared link is read-only", http.StatusMethodNotAllowed)
+		return
+	}
+	var sh db.ArtifactShare
+	if res := s.db.Where("label = ? AND type = ?", label, TypeWidget).Limit(1).Find(&sh); res.Error != nil || res.RowsAffected == 0 || s.ownerDisabled(sh.BotID) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if !safeRel(sh.Name) || !validShareID(sh.ID) {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(s.sharesDir(), sh.ID, "files", filepath.FromSlash(sh.Name)))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	s.touchShare(&sh)
+	if r.URL.Query().Get("download") == "1" {
+		servePublicBytes(w, path.Base(sh.Name), data)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_ = json.NewEncoder(w).Encode(struct {
+		Title  string          `json:"title"`
+		Name   string          `json:"name"`
+		Widget json.RawMessage `json:"widget"`
+	}{Title: sh.Title, Name: sh.Name, Widget: json.RawMessage(data)})
 }
 
 // ownerDisabled reports whether the Bot is suspended: no enabled manager.
@@ -334,6 +387,11 @@ func (s *Service) touchShare(sh *db.ArtifactShare) {
 }
 
 func (s *Service) shareURL(sh *db.ArtifactShare) string {
+	if sh.Type == TypeWidget {
+		if pub := s.publicURL(); pub != "" {
+			return pub + "/share/" + sh.Label
+		}
+	}
 	if !s.contentOn() {
 		return ""
 	}

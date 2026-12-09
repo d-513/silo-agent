@@ -20,14 +20,20 @@ import { routeMeta } from "./words";
 // The library finds its worker beside its own file, which a bundle no longer is.
 setWorkerUrl(workerUrl);
 
-// What the control plane serves as the basemap; asked once a visit. With no
-// answer (the demo, a control plane from before maps) there are no tiles.
-let basemapOnce: Promise<Basemap> | undefined;
-function basemap(): Promise<Basemap> {
-  basemapOnce ??= fetch("/maps/source.json", { credentials: "same-origin" })
-    .then((r) => (r.ok ? (r.json() as Promise<Basemap>) : { enabled: false }))
-    .catch(() => ({ enabled: false }));
-  return basemapOnce;
+// What the control plane serves as the basemap; asked once a visit per scope.
+// With no answer (the demo, a control plane from before maps) there are no tiles.
+const basemapCache = new Map<string, Promise<Basemap>>();
+function basemap(shareLabel?: string): Promise<Basemap> {
+  const key = shareLabel || "";
+  let p = basemapCache.get(key);
+  if (!p) {
+    const url = key ? `/maps/source.json?share=${encodeURIComponent(key)}` : "/maps/source.json";
+    p = fetch(url, { credentials: "same-origin" })
+      .then((r) => (r.ok ? (r.json() as Promise<Basemap>) : { enabled: false }))
+      .catch(() => ({ enabled: false }));
+    basemapCache.set(key, p);
+  }
+  return p;
 }
 
 // The world's land (Natural Earth, 1:110m), the map when there are no tiles.
@@ -65,7 +71,7 @@ export type Focus = { l: number; n: number };
 // pressed, and again once the pointer leaves it; a finger pans the page, two
 // the map. `free` is a map with the screen to itself: the wheel and one
 // finger are the map's from the start. Nothing ever asks for Ctrl.
-export default function MapView({ layers, view, free, focus }: { layers: Layer[]; view: { center: LL; zoom: number } | null; free?: boolean; focus?: Focus | null }) {
+export default function MapView({ layers, view, free, focus, shareLabel }: { layers: Layer[]; view: { center: LL; zoom: number } | null; free?: boolean; focus?: Focus | null; shareLabel?: string }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
@@ -81,7 +87,7 @@ export default function MapView({ layers, view, free, focus }: { layers: Layer[]
 
   useEffect(() => {
     let live = true;
-    void basemap().then(async (b) => {
+    void basemap(shareLabel).then(async (b) => {
       const w = b.enabled ? null : await land();
       if (!live) return;
       setWorld(w);
@@ -90,7 +96,7 @@ export default function MapView({ layers, view, free, focus }: { layers: Layer[]
     return () => {
       live = false;
     };
-  }, []);
+  }, [shareLabel]);
 
   useEffect(() => {
     if (!base || !el.current) return;

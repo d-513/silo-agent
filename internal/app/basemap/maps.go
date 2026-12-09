@@ -32,6 +32,7 @@ import (
 	"silo.agent/internal/app/access"
 	siloauth "silo.agent/internal/auth"
 	"silo.agent/internal/config"
+	"silo.agent/internal/db"
 )
 
 // Path is the prefix of the basemap's routes.
@@ -268,20 +269,24 @@ var (
 )
 
 // ServeHTTP answers /maps/source.json, /maps/tiles/z/x/y and
-// /maps/glyphs/<fontstack>/<range> for anyone signed in.
+// /maps/glyphs/<fontstack>/<range> for anyone signed in, or anyone holding a
+// live shared widget link (?share=<label>).
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	share := strings.TrimSpace(r.URL.Query().Get("share"))
 	if _, err := siloauth.UserFromRequest(s.db, r, s.cfg().HostCookies()); err != nil {
-		access.HTTPSessionError(w, err)
-		return
+		if !s.validShare(share) {
+			access.HTTPSessionError(w, err)
+			return
+		}
 	}
 	name := strings.TrimPrefix(r.URL.Path, Path)
 	switch {
 	case name == "source.json":
-		s.serveSource(w, r)
+		s.serveSource(w, r, share)
 	case tileRe.MatchString(name):
 		m := tileRe.FindStringSubmatch(name)
 		z, _ := strconv.Atoi(m[1])
@@ -296,7 +301,18 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Service) serveSource(w http.ResponseWriter, r *http.Request) {
+func (s *Service) validShare(label string) bool {
+	if label == "" || s.db == nil {
+		return false
+	}
+	var sh db.ArtifactShare
+	if res := s.db.Select("bot_id").Where("label = ? AND type = ?", label, "widget").Limit(1).Find(&sh); res.Error != nil || res.RowsAffected == 0 {
+		return false
+	}
+	return !access.Suspended(s.db, sh.BotID)
+}
+
+func (s *Service) serveSource(w http.ResponseWriter, r *http.Request, share string) {
 	out := Source{}
 	src, err := s.resolve(r.Context())
 	switch {
@@ -305,9 +321,17 @@ func (s *Service) serveSource(w http.ResponseWriter, r *http.Request) {
 		out.Problem = "The map tile source could not be read."
 	case src != nil:
 		v := short(src.template)
-		out = Source{Enabled: true, Tiles: Path + "tiles/{z}/{x}/{y}?v=" + v, MinZoom: src.minZoom, MaxZoom: src.maxZoom, Attribution: src.attribution}
+		tiles := Path + "tiles/{z}/{x}/{y}?v=" + v
+		if share != "" {
+			tiles += "&share=" + url.QueryEscape(share)
+		}
+		out = Source{Enabled: true, Tiles: tiles, MinZoom: src.minZoom, MaxZoom: src.maxZoom, Attribution: src.attribution}
 		if s.cfg().MapGlyphs() != "" {
-			out.Glyphs = Path + "glyphs/{fontstack}/{range}"
+			glyphs := Path + "glyphs/{fontstack}/{range}"
+			if share != "" {
+				glyphs += "?share=" + url.QueryEscape(share)
+			}
+			out.Glyphs = glyphs
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")

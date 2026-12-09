@@ -27,7 +27,7 @@ export const pageKeys = [
 ] as const;
 export type PageKey = (typeof pageKeys)[number];
 // "new" is the empty chat (/run/new), a tab with no chat behind it yet.
-export type TabKey = PageKey | "new" | `chat:${string}`;
+export type TabKey = PageKey | "new" | `chat:${string}` | `artifact:${string}`;
 
 export const defaultPinned: readonly TabKey[] = ["dashboard", "main"];
 
@@ -39,10 +39,16 @@ export const railMachine: readonly PageKey[] = ["files", "desktop", "console", "
 export const railFoot: readonly PageKey[] = ["settings"];
 
 export const chatKey = (id: string): TabKey => `chat:${id}`;
+export const artifactKey = (id: string): TabKey => `artifact:${id}`;
 
 /** The chat id a key names ("" when it names none; the main chat is "main"). */
 export function chatOf(k: TabKey | ""): string {
   return k.startsWith("chat:") ? k.slice(5) : "";
+}
+
+/** The artifact id a key names ("" when it names none). */
+export function artifactOf(k: TabKey | ""): string {
+  return k.startsWith("artifact:") ? k.slice(9) : "";
 }
 
 export function isPageKey(k: string): k is PageKey {
@@ -69,11 +75,12 @@ export function pinnable(k: TabKey | ""): boolean {
 }
 
 /** The tab the route open now is (a subagent's page is its lead chat's; every Settings tab is Settings). */
-export function routeKey(tab: Tab, chatId: string | undefined, fresh: boolean, mainId: string | undefined): TabKey | "" {
+export function routeKey(tab: Tab, chatId: string | undefined, fresh: boolean, mainId: string | undefined, artifactId?: string): TabKey | "" {
   if (tab === "run") {
     if (chatId) return chatId === mainId ? "main" : chatKey(chatId);
     return fresh ? "new" : mainId ? "main" : "";
   }
+  if (tab === "artifacts" && artifactId) return artifactKey(artifactId);
   if (onSettings(tab)) return "settings";
   return isPageKey(tab) ? tab : "";
 }
@@ -88,6 +95,8 @@ export type Avail = {
   runs: boolean;
   // The chats in the list (any, closed ones too).
   chats: ReadonlySet<string>;
+  // The live artifacts on this Bot (undefined while loading).
+  artifacts?: ReadonlySet<string>;
 };
 
 export function available(k: TabKey, a: Avail): boolean {
@@ -96,6 +105,8 @@ export function available(k: TabKey, a: Avail): boolean {
   if (k === "runs") return a.runs;
   const cid = chatOf(k);
   if (cid) return a.chats.has(cid);
+  const aid = artifactOf(k);
+  if (aid) return a.artifacts ? a.artifacts.has(aid) : true;
   return true;
 }
 

@@ -66,14 +66,14 @@ export function PresentFile({ botId, path }: { botId: string; path: string }) {
   const { file, err, down } = useWorkspaceFile(botId, path);
   const name = file?.name || path.split("/").filter(Boolean).pop() || path;
   return (
-    <div className="max-w-full overflow-hidden rounded-card bg-surface shadow-card">
-      <div className="flex items-center gap-3 px-3 py-2.5">
+    <div className="group my-0.5 max-w-full overflow-hidden rounded-card bg-surface ring-1 ring-line/70 shadow-card">
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
         <TypeBadge name={name} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-row leading-5 font-medium text-ink">{name}</div>
-          <div className="truncate text-meta leading-[18px] text-ink-3">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="min-w-0 truncate text-small leading-5 font-medium text-ink">{name}</span>
+          <span className="hidden shrink-0 truncate text-meta leading-[18px] text-ink-3 sm:inline">
             {[kindLabel(name), file ? fmtBytes(fileSize(file)) : "", t("in Files")].filter(Boolean).join(" · ")}
-          </div>
+          </span>
         </div>
         {file ? (
           <Btn
@@ -82,12 +82,12 @@ export function PresentFile({ botId, path }: { botId: string; path: string }) {
             iconOnly
             title={t("Download")}
             aria-label={t("Download")}
-            icon={<Download size={15} />}
+            icon={<Download size={14.5} />}
             onClick={() => downloadFile(file.name, file.content, file.data)}
           />
         ) : null}
       </div>
-      <PreviewBody file={file} err={err} down={down} path={path} className="px-3 pb-3" />
+      <PreviewBody file={file} err={err} down={down} path={path} className="border-t border-line/80 px-3.5 py-3" />
     </div>
   );
 }

@@ -41,7 +41,21 @@ const LEGEND_SHOWN = 6;
 // MapBody is the map widget's body, on the board and in a chat: the map, then
 // a compact line of what is on it. `big` is a map with the page to itself (a
 // kept widget opened): it fills the overlay height, and the wheel is its own.
-export function MapBody({ data, title, rows, big }: { data: Record<string, unknown>; title?: string; rows?: number; big?: boolean }) {
+export function MapBody({
+  data,
+  title,
+  rows,
+  big,
+  onExpand,
+  shareLabel,
+}: {
+  data: Record<string, unknown>;
+  title?: string;
+  rows?: number;
+  big?: boolean;
+  onExpand?: () => void;
+  shareLabel?: string;
+}) {
   const layers = useMemo(() => layersOf(data), [data]);
   const view = useMemo(() => viewOf(data), [data]);
   const [ref, near] = useNear<HTMLDivElement>();
@@ -56,13 +70,13 @@ export function MapBody({ data, title, rows, big }: { data: Record<string, unkno
       <div ref={ref} className={`relative overflow-hidden rounded-sm bg-well ${h}`}>
         {near && !open ? (
           <Suspense fallback={null}>
-            <MapView layers={layers} view={view} free={big} focus={focus} />
+            <MapView layers={layers} view={view} free={big} focus={focus} shareLabel={shareLabel} />
           </Suspense>
         ) : null}
         {big ? null : (
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => (onExpand ? onExpand() : setOpen(true))}
             aria-label={t("Expand the map")}
             title={t("Expand the map")}
             className="absolute top-2 left-2 z-10 grid h-7 w-7 place-items-center rounded-control bg-surface text-ink-2 shadow-float transition-colors duration-[160ms] hover:text-ink"

@@ -5,6 +5,7 @@ import { history } from "./history";
 import { BotPage } from "./bot/BotPage";
 import {
   AgentRoute,
+  ArtifactDetailRoute,
   ArtifactsRoute,
   AuditRoute,
   AutomationNewRoute,
@@ -51,6 +52,7 @@ import { SpaceIndex, SpaceLayout } from "./space/Workspace";
 //   /signin
 //   /invite/$token                 an admin's invite or password-reset link (signed out)
 //   /join/$token                   a Workspace's invite link
+//   /share/$label                  a public shared widget (signed out)
 //   _authed                        the sidebar; signed out goes to /signin
 //     /  /new  /skills             to the current Workspace's first Bot, New Bot, Skills
 //     /w/new                       a new Workspace
@@ -120,6 +122,9 @@ const invite = createRoute({ getParentRoute: () => root, path: "invite/$token", 
 // A Workspace's invite link: signed in it joins, signed out it signs in (or
 // makes an account, when the operator allows) and comes back.
 const join = createRoute({ getParentRoute: () => root, path: "join/$token", component: JoinPage });
+
+// A public shared widget link: renders the widget directly without signing in.
+const share = createRoute({ getParentRoute: () => root, path: "share/$label", component: lazyRouteComponent(() => import("./SharePage"), "SharePage") });
 
 const authed = createRoute({
   getParentRoute: () => root,
@@ -261,6 +266,16 @@ const automationsIndex = createRoute({ getParentRoute: () => automations, path: 
 const automationNew = createRoute({ getParentRoute: () => automations, path: "new", component: AutomationNewRoute });
 const automation = createRoute({ getParentRoute: () => automations, path: "$automationId", component: AutomationRoute });
 const artifacts = createRoute({ getParentRoute: () => chat, path: "artifacts", staticData: { tab: "artifacts" }, component: ArtifactsRoute });
+const artifactDetail = createRoute({
+  getParentRoute: () => chat,
+  path: "artifacts/$artifactId",
+  staticData: { tab: "artifacts" },
+  validateSearch: (s: Record<string, unknown>): { v?: number } => {
+    const n = typeof s.v === "number" ? s.v : typeof s.v === "string" ? Number(s.v) : NaN;
+    return Number.isInteger(n) && n > 0 ? { v: n } : {};
+  },
+  component: ArtifactDetailRoute,
+});
 const memories = createRoute({ getParentRoute: () => chat, path: "memories", staticData: { tab: "memories" }, component: MemoriesRoute });
 const knowledge = createRoute({ getParentRoute: () => chat, path: "knowledge", staticData: { tab: "knowledge" }, component: KnowledgeRoute });
 const feed = createRoute({ getParentRoute: () => chat, path: "feed", staticData: { tab: "feed" }, component: FeedRoute });
@@ -310,6 +325,7 @@ const routeTree = root.addChildren([
   signin,
   invite,
   join,
+  share,
   authed.addChildren([
     home,
     newBot,
@@ -332,7 +348,7 @@ const routeTree = root.addChildren([
     admin.addChildren([adminIndex, adminSettings.addChildren([adminSettingsIndex, adminModels.addChildren([adminModelsIndex, adminModelsPage]), adminSettingsSection]), adminUsers, adminUserInvite, adminUser, adminConnectors, adminConnectorNew, adminConnector, adminSkills, adminSearch, adminDrives, adminContainers, adminAudit, adminSiloOS, adminDebug, adminElse]),
     bot.addChildren([
       botIndex,
-      chat.addChildren([run, runNew, runChat, runAgent, dashboard, automations.addChildren([automationsIndex, automationNew, automation]), artifacts, memories, knowledge, feed, runs]),
+      chat.addChildren([run, runNew, runChat, runAgent, dashboard, automations.addChildren([automationsIndex, automationNew, automation]), artifacts, artifactDetail, memories, knowledge, feed, runs]),
       channels.addChildren([channelsIndex, channelNew, channelAdd, channel, channelSetup]),
       settingsSection.addChildren([settings, botPeople, rules, secrets, tunnels, container, botAudit]),
       files,
