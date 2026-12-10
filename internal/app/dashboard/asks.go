@@ -39,6 +39,7 @@ type askInput struct {
 	Summary        *string
 	Priority       *int
 	Urgent         *bool
+	OnDashboard    *bool
 	SubmitLabel    *string
 	// Blocks is a list of block objects or that list as JSON text.
 	Blocks any
@@ -57,6 +58,9 @@ func askArgs(args map[string]any) askInput {
 	}
 	if v, ok := args["urgent"].(bool); ok {
 		in.Urgent = &v
+	}
+	if v, ok := args["dashboard"].(bool); ok {
+		in.OnDashboard = &v
 	}
 	return in
 }
@@ -114,6 +118,10 @@ func (s *Service) upsertAsk(botID, chatID, runID string, in askInput) (c *db.Das
 		c.Urgent = *in.Urgent
 		changed = true
 	}
+	if in.OnDashboard != nil && c.OnDashboard != *in.OnDashboard {
+		c.OnDashboard = *in.OnDashboard
+		changed = true
+	}
 	if in.SubmitLabel != nil {
 		lbl := textx.ClipRunes(strings.TrimSpace(*in.SubmitLabel), 48)
 		if lbl == "" {
@@ -147,7 +155,7 @@ func (s *Service) upsertAsk(botID, chatID, runID string, in askInput) (c *db.Das
 	// Only what the Bot sets, and only while the card is open: the owner may
 	// answer it at the same moment, and that answer stands.
 	res := s.db.Model(&db.DashboardCard{}).Where("id = ? AND status = 'open'", c.ID).Updates(map[string]any{
-		"key": c.Key, "title": c.Title, "summary": c.Summary, "priority": c.Priority, "urgent": c.Urgent, "submit_label": c.SubmitLabel,
+		"key": c.Key, "title": c.Title, "summary": c.Summary, "priority": c.Priority, "urgent": c.Urgent, "on_dashboard": c.OnDashboard, "submit_label": c.SubmitLabel,
 		"blocks_json": c.BlocksJSON, "read_at": nil, "updated_at": now,
 	})
 	if res.Error != nil {
@@ -159,10 +167,10 @@ func (s *Service) upsertAsk(botID, chatID, runID string, in askInput) (c *db.Das
 	return c, false, true, nil
 }
 
-// openAsks are the asks waiting for the owner, most pressing first.
+// openAsks are the asks waiting on the Dashboard, most pressing first.
 func (s *Service) openAsks(botID string) []db.DashboardCard {
 	var out []db.DashboardCard
-	s.db.Where("bot_id = ? AND status = 'open'", botID).Order("urgent desc, priority asc, updated_at desc").Find(&out)
+	s.db.Where("bot_id = ? AND status = 'open' AND on_dashboard", botID).Order("urgent desc, priority asc, updated_at desc").Find(&out)
 	return out
 }
 

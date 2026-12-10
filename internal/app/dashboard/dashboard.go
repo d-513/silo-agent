@@ -94,11 +94,11 @@ func (s *Service) Drop(botID string) {
 	s.db.Where("bot_id = ?", botID).Delete(&db.DashboardWidget{})
 }
 
-// Open is how many asks wait for the owner: the Bot row carries it, so the
-// sidebar can say the board needs them without loading the board.
+// Open is how many Dashboard asks wait for the owner: the Bot row carries it,
+// so the sidebar can say the board needs them without loading the board.
 func (s *Service) Open(botID string) int32 {
 	var n int64
-	s.db.Model(&db.DashboardCard{}).Where("bot_id = ? AND status = 'open'", botID).Count(&n)
+	s.db.Model(&db.DashboardCard{}).Where("bot_id = ? AND status = 'open' AND on_dashboard", botID).Count(&n)
 	return int32(n)
 }
 

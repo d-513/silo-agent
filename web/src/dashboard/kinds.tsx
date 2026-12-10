@@ -65,7 +65,7 @@ export function Body({
     case "stat":
       return <Stat data={data} />;
     case "chart":
-      return <Chart data={data} type={text(obj(w.specJson).type) === "bar" ? "bar" : "line"} />;
+      return <Chart data={data} type={text(obj(w.specJson).type) === "bar" ? "bar" : "line"} tall={w.rows === 2} />;
     case "list":
       return <List data={data} acts={handlers ? acts : []} handlers={handlers ?? inert} />;
     case "table":
@@ -144,7 +144,7 @@ function Line({ series, height, className = "" }: { series: number[]; height: nu
   );
 }
 
-function Chart({ data, type }: { data: Record<string, unknown>; type: "line" | "bar" }) {
+function Chart({ data, type, tall = false }: { data: Record<string, unknown>; type: "line" | "bar"; tall?: boolean }) {
   const pts = items(data.points).map((p) => ({
     label: say(p.label),
     value: num(p.value) ?? 0,
@@ -152,6 +152,8 @@ function Chart({ data, type }: { data: Record<string, unknown>; type: "line" | "
   if (!pts.length) return null;
   const unit = say(data.unit);
   const last = pts[pts.length - 1];
+  const lineH = tall ? 160 : 88;
+  const barH = tall ? "h-[168px]" : "h-[96px]";
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-baseline gap-1.5">
@@ -161,9 +163,9 @@ function Chart({ data, type }: { data: Record<string, unknown>; type: "line" | "
       </div>
       {say(data.caption) ? <p className="mt-0.5 text-meta leading-[18px] text-ink-2">{say(data.caption)}</p> : null}
       {type === "line" ? (
-        <Line series={pts.map((p) => p.value)} height={88} className="mt-auto pt-3" />
+        <Line series={pts.map((p) => p.value)} height={lineH} className="mt-auto pt-3" />
       ) : (
-        <div className="mt-auto flex h-[96px] items-end gap-1 pt-3">
+        <div className={`mt-auto flex ${barH} items-end gap-1 pt-3`}>
           {bars(pts.map((p) => p.value)).map((h, i) => (
             <div
               key={i}

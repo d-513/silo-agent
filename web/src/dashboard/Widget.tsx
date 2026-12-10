@@ -1,5 +1,5 @@
-import { AlertCircle, Check, MessageSquare, RotateCw, X } from "lucide-react";
-import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
+import { AlertCircle, Check, GripVertical, MessageSquare, RotateCw, X } from "lucide-react";
+import { type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { AppFrame } from "../Artifact";
 import { Btn } from "../Btn";
 import { ArmedButton, Spinner } from "../Feedback";
@@ -9,6 +9,7 @@ import { t } from "../i18n.ts";
 import { apart } from "../links";
 import { Tip } from "../Tip";
 import { Body, HandTip } from "./kinds";
+import type { PlacedSpan } from "./layout";
 import { type Action, type Cols, type Drawn, type Span, type WidgetHandlers, actions as actionsOf, age, checked, interval, items, obj, receipt as receiptOf, span, text } from "./widgets";
 
 export type { WidgetHandlers };
@@ -25,74 +26,111 @@ function spanWord(s: Span): string {
 // the kind's body, then its buttons and the last action's receipt. An app is
 // the exception: a live artifact app in the hatch, the dark window that says
 // "this is the Bot's machine".
+// Kinds whose content can grow arbitrarily tall; capping the body keeps
+// neighboring cards in the same row balanced and scannable.
+const SCROLLABLE_KINDS = new Set(["list", "table", "timeline", "status", "checklist", "kv", "note", "ideas", "breakdown"]);
+
 export function Widget({
   botId,
   w,
   cols,
+  placed,
   fresh,
   selected,
   arranging,
+  dragging = false,
   arrange,
+  onDragStart,
   drag,
   handlers,
 }: {
   botId: string;
   w: DashboardWidget;
   cols: Cols;
+  placed?: PlacedSpan;
   fresh: boolean;
   selected: boolean;
   arranging: boolean;
+  dragging?: boolean;
   arrange?: ReactNode;
+  onDragStart?: (e: ReactPointerEvent<HTMLElement>) => void;
   drag?: HTMLAttributes<HTMLElement>;
   handlers: WidgetHandlers;
 }) {
+  const gridCols = placed ? placed.cols : span(w.size, cols) * (cols === 4 ? 3 : cols === 2 ? 6 : 12);
+  const gridRows = placed ? placed.rows : w.rows === 2 && cols > 1 ? 2 : 1;
   const style = {
-    gridColumn: `span ${span(w.size, cols)}`,
-    gridRow: w.rows === 2 && cols > 1 ? "span 2" : undefined,
+    gridColumn: `span ${gridCols}`,
+    gridRow: gridRows === 2 ? "span 2" : undefined,
   };
-  const ring = selected ? "shadow-[0_0_0_1px_var(--color-cobalt),0_0_0_4px_var(--color-cobalt-pale)]" : "shadow-card";
+  const ring = dragging
+    ? "opacity-35 shadow-[0_0_0_1.5px_var(--color-cobalt)]"
+    : selected
+      ? "shadow-[0_0_0_1px_var(--color-cobalt),0_0_0_4px_var(--color-cobalt-pale)]"
+      : arranging
+        ? "shadow-[0_0_0_1px_var(--color-line-strong)] hover:shadow-[0_0_0_1px_var(--color-cobalt),0_4px_16px_-6px_rgba(20,18,14,.10)]"
+        : "shadow-card";
+  const compact = gridCols <= 4 && cols > 1;
   if (w.kind === "app") {
     return (
       <article
         {...drag}
+        data-widget-id={w.id}
         style={style}
-        className={`rise group/w flex min-w-0 flex-col rounded-card bg-hatch px-2 pb-2 ${selected ? ring : ""} ${drag ? "cursor-grab" : ""}`}
+        className={`rise group/w flex min-w-0 flex-col rounded-card bg-hatch px-2.5 pb-2.5 transition-[box-shadow,opacity] duration-[160ms] ${selected || arranging || dragging ? ring : ""}`}
       >
-        <div className="flex h-[34px] items-center gap-2 px-1.5 font-mono text-label text-on-hatch/75">
+        <div
+          onPointerDown={arranging ? onDragStart : undefined}
+          className={`flex h-[36px] items-center gap-2 px-1 font-mono text-label text-on-hatch/75 ${arranging ? "cursor-grab select-none active:cursor-grabbing" : ""}`}
+        >
+          {arranging ? <GripVertical size={13} className="shrink-0 text-on-hatch/55" aria-hidden /> : null}
           <span className="min-w-0 flex-1 truncate">{w.title}</span>
-          {arranging ? arrange : <HeadTools w={w} selected={selected} handlers={handlers} onHatch />}
+          {arranging ? <div onPointerDown={(e) => e.stopPropagation()}>{arrange}</div> : <HeadTools w={w} selected={selected} handlers={handlers} onHatch />}
         </div>
-        <LazyApp botId={botId} w={w} />
+        <div className={arranging ? "pointer-events-none select-none" : ""}>
+          <LazyApp botId={botId} w={w} />
+        </div>
       </article>
     );
   }
   const acts = actionsOf(w.specJson);
   const data = obj(w.dataJson);
+  const bodyCap = SCROLLABLE_KINDS.has(w.kind) ? (gridRows === 2 ? "max-h-[560px] overflow-y-auto" : "max-h-[280px] overflow-y-auto") : "";
   return (
     <article
       {...drag}
+      data-widget-id={w.id}
       style={style}
-      className={`rise group/w @container relative flex min-w-0 flex-col rounded-card bg-surface px-3.5 pt-2.5 pb-3 transition-shadow duration-[160ms] ${ring} ${drag ? "cursor-grab" : ""}`}
+      className={`rise group/w @container relative flex min-w-0 flex-col rounded-card bg-surface px-4 pt-3.5 pb-3.5 transition-[box-shadow,opacity] duration-[160ms] ${ring}`}
     >
-      <header className="mb-2 flex h-6 min-w-0 items-center gap-2">
-        {fresh ? <span aria-label={t("Changed")} className="h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" /> : null}
+      <header
+        onPointerDown={arranging ? onDragStart : undefined}
+        className={`mb-2.5 flex min-h-6 min-w-0 items-center gap-2 ${arranging ? "cursor-grab select-none active:cursor-grabbing" : ""}`}
+      >
+        {arranging ? (
+          <GripVertical size={14} className="-ml-1 shrink-0 text-ink-3 transition-colors group-hover/w:text-ink-2" aria-hidden />
+        ) : fresh ? (
+          <span aria-label={t("Changed")} className="h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" />
+        ) : null}
         <h3 className="min-w-0 flex-1 truncate text-small leading-[18px] font-medium text-ink">{w.title}</h3>
         {arranging ? (
-          arrange
+          <div onPointerDown={(e) => e.stopPropagation()}>{arrange}</div>
         ) : (
           <HeadTools
             w={w}
             selected={selected}
             handlers={handlers}
-            compact={span(w.size, cols) === 1 && cols > 1}
+            compact={compact}
             extra={w.kind === "checklist" ? <ChecklistCount w={w} /> : null}
           />
         )}
       </header>
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${bodyCap} ${arranging ? "pointer-events-none select-none" : ""}`}>
         <Body w={w} data={data} acts={acts.filter((a) => a.row)} handlers={handlers} />
       </div>
-      <Foot w={w} acts={acts.filter((a) => !a.row)} handlers={handlers} />
+      <div className={arranging ? "pointer-events-none select-none" : ""}>
+        <Foot w={w} acts={acts.filter((a) => !a.row)} handlers={handlers} />
+      </div>
     </article>
   );
 }

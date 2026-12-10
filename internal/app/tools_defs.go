@@ -603,7 +603,7 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "ask_owner",
-			Description: "Ask the owner something only they can answer or decide, as a card they answer in place: a question, optional display blocks and form controls. To suggest adding a connector, channel or drive use offer_setup. In this chat it shows here; from an automation or a channel it goes to the main chat (when the owner allows that) and always waits on the Dashboard. Their answer comes back as their next message. Use the Feed for news that needs no answer.",
+			Description: "Ask the owner something only they can answer or decide, as a card they answer in place: a question, optional display blocks and form controls. To suggest adding a connector, channel or drive use offer_setup. In a chat it shows only in that chat; pass dashboard=true if it should also appear on the Dashboard. From an automation or a channel it goes to the main chat when allowed, and otherwise waits on the Dashboard. Their answer comes back as their next message. Use the Feed for news that needs no answer.",
 			Params: tool.Object(map[string]any{
 				"text":         map[string]any{"type": "string", "description": "the question, a sentence or two, markdown"},
 				"title":        map[string]any{"type": "string", "description": "a short heading (default: the first line of text)"},
@@ -611,6 +611,7 @@ func (a *App) toolDefs() []tool.Def {
 				"submit_label": map[string]any{"type": "string", "description": "the submit button's label (default Send)"},
 				"key":          map[string]any{"type": "string", "description": "stable key: asking again with it updates the open card"},
 				"urgent":       map[string]any{"type": "boolean", "description": "true only when waiting costs the owner something (a deadline today, something broken, money or access at stake): the Bot then shows as Needs you, in red, until they answer. Leave it out for everything else"},
+				"dashboard":    map[string]any{"type": "boolean", "description": "true to also pin this question on the Dashboard; leave out to keep it in the chat only"},
 			}, "text"),
 			Connector: security.Bot, Action: "ask_owner",
 			ExposeCompletion: true, ExposePython: true,

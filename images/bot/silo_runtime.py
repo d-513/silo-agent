@@ -534,17 +534,26 @@ def ask_owner(
     submit_label: str | None = None,
     key: str | None = None,
     urgent: bool | None = None,
+    dashboard: bool | None = None,
 ) -> dict:
     """Ask the owner something only they can answer, as a card they answer in place.
 
-    In a chat it shows there; from an automation or a channel it goes to the
-    main chat (when the owner allows it) and waits on the Dashboard either way.
-    `blocks` are display blocks and form controls (each with a `name`). Their
-    answer comes back as their next message. `urgent=True` only when waiting
-    costs them something: you then show as Needs you until they answer.
+    In a chat it shows only in that chat; pass `dashboard=True` to also show it
+    on the Dashboard. From an automation or a channel it goes to the main chat
+    when allowed, and otherwise waits on the Dashboard. `blocks` are display
+    blocks and form controls (each with a `name`). Their answer comes back as
+    their next message. `urgent=True` only when waiting costs them something:
+    you then show as Needs you until they answer.
     """
     args: dict = {"text": text}
-    for k, v in (("title", title), ("blocks", blocks), ("submit_label", submit_label), ("key", key), ("urgent", urgent)):
+    for k, v in (
+        ("title", title),
+        ("blocks", blocks),
+        ("submit_label", submit_label),
+        ("key", key),
+        ("urgent", urgent),
+        ("dashboard", dashboard),
+    ):
         if v is not None:
             args[k] = v
     return call("bot", "ask_owner", args)

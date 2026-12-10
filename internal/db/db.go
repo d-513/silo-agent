@@ -803,7 +803,12 @@ type DashboardCard struct {
 	Priority int `gorm:"not null;default:2"`
 	// Urgent is the Bot saying this cannot wait: an open one makes the Bot
 	// read as Needs you.
-	Urgent      bool   `gorm:"not null;default:false"`
+	Urgent bool `gorm:"not null;default:false"`
+	// OnDashboard controls whether this ask is shown on the Bot's Dashboard.
+	// Explicit Dashboard asks (upsert_dashboard_card) and questions that could
+	// not be shown in any chat set this true; ask_owner in a chat defaults
+	// false unless the Bot explicitly asks to place it on the Dashboard.
+	OnDashboard bool   `gorm:"not null;default:false"`
 	BlocksJSON  string `gorm:"not null;default:'[]'"`
 	SubmitLabel string `gorm:"not null;default:''"`
 	Status      string `gorm:"index;not null;default:'open'"`
@@ -1310,6 +1315,11 @@ func Migrate(gdb *gorm.DB) error {
 		return err
 	}
 	if err := gdb.Exec("DELETE FROM operator_rules WHERE connector = 'bot' AND action IN ('memory', 'core_memory')").Error; err != nil {
+		return err
+	}
+	if err := once(gdb, "dashboard_cards_on_dashboard", func(tx *gorm.DB) error {
+		return tx.Exec("UPDATE dashboard_cards SET on_dashboard = true WHERE COALESCE(chat_id, '') = '' AND status = 'open'").Error
+	}); err != nil {
 		return err
 	}
 	if err := dedupePinnedAutomations(gdb); err != nil {

@@ -5,9 +5,9 @@ assert.deepEqual(obj('{"a":1}'), { a: 1 });
 assert.deepEqual(obj("[1]"), {});
 assert.deepEqual(obj("nope"), {});
 
-assert.equal(columnsFor(900), 4);
-assert.equal(columnsFor(600), 2);
-assert.equal(columnsFor(300), 1);
+assert.equal(columnsFor(1000), 4);
+assert.equal(columnsFor(700), 2);
+assert.equal(columnsFor(400), 1);
 assert.equal(span("s", 4), 1);
 assert.equal(span("m", 4), 2);
 assert.equal(span("l", 4), 4);

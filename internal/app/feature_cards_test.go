@@ -185,11 +185,11 @@ func TestAskOwnerFromAutomation(t *testing.T) {
 			var c db.DashboardCard
 			h.DB.Where("bot_id = ?", id).First(&c)
 			ev, quoted := find(h.ChatEvents(main), "feed_quote")
-			if level == "active" && (!quoted || c.ChatID != main || !strings.Contains(ev.Meta, c.ID)) {
+			if level == "active" && (!quoted || c.ChatID != main || !strings.Contains(ev.Meta, c.ID) || c.OnDashboard) {
 				t.Fatalf("active: card %+v quoted=%v", c, quoted)
 			}
-			if level == "quiet" && (quoted || c.ChatID == main) {
-				t.Fatalf("quiet: the Bot wrote into the main chat")
+			if level == "quiet" && (quoted || c.ChatID == main || !c.OnDashboard) {
+				t.Fatalf("quiet: card %+v quoted=%v", c, quoted)
 			}
 			if c.Status != "open" {
 				t.Fatalf("card %+v", c)
@@ -406,8 +406,8 @@ func TestFailedSubmitReopensTheCardAsItWas(t *testing.T) {
 func TestUrgentAskNeedsYou(t *testing.T) {
 	dummy.Reset()
 	dummy.Script("Test_urg1",
-		memCall("ask_owner", `{"text":"Which colour?"}`),
-		memCall("ask_owner", `{"text":"The domain lapses tonight. Renew it?","urgent":true}`),
+		memCall("ask_owner", `{"text":"Which colour?","dashboard":true}`),
+		memCall("ask_owner", `{"text":"The domain lapses tonight. Renew it?","urgent":true,"dashboard":true}`),
 		dummy.Turn{Text: "ok"},
 	)
 	h := apptest.New(t)
@@ -449,6 +449,39 @@ func TestUrgentAskNeedsYou(t *testing.T) {
 	h.WaitRun(sub.Msg.GetRunId())
 	if s := status(); s == "needs_you" {
 		t.Fatal("the Bot still Needs you after its urgent question was answered")
+	}
+}
+
+// ask_owner in a chat stays in that chat unless the Bot explicitly passes
+// dashboard=true, keeping the Dashboard free of conversational questions.
+func TestAskOwnerDashboardPlacement(t *testing.T) {
+	dummy.Reset()
+	dummy.Script("Test_board_opt",
+		memCall("ask_owner", `{"text":"Plain chat question?"}`),
+		memCall("ask_owner", `{"text":"Also pin on board?","dashboard":true}`),
+		dummy.Turn{Text: "ok"},
+	)
+	h := apptest.New(t)
+	id := h.CreateBot("Modular").GetId()
+	main := h.FirstChat(id)
+
+	run, _ := h.Send(id, main, "Test_board_opt_Input")
+	h.WaitRun(run)
+	if cards := listDashboard(t, h, id).GetCards(); len(cards) != 0 {
+		t.Fatalf("chat ask_owner auto-appeared on Dashboard: %+v", cards)
+	}
+	if got, _ := h.Client.GetBot(h.Ctx(), connect.NewRequest(&v1.GetBotRequest{Id: id})); got.Msg.GetDashboardAsks() != 0 {
+		t.Fatalf("dashboard_asks = %d, want 0", got.Msg.GetDashboardAsks())
+	}
+
+	run, _ = h.Send(id, main, "and pin the next one")
+	h.WaitRun(run)
+	cards := listDashboard(t, h, id).GetCards()
+	if len(cards) != 1 || cards[0].GetSummary() != "Also pin on board?" {
+		t.Fatalf("expected 1 explicitly pinned card on Dashboard, got %+v", cards)
+	}
+	if got, _ := h.Client.GetBot(h.Ctx(), connect.NewRequest(&v1.GetBotRequest{Id: id})); got.Msg.GetDashboardAsks() != 1 {
+		t.Fatalf("dashboard_asks = %d, want 1", got.Msg.GetDashboardAsks())
 	}
 }
 

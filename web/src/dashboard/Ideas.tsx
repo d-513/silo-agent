@@ -61,10 +61,11 @@ const general = [
 ];
 
 // StarterIdeas are what a Bot can do for its owner before it knows them:
-// a few things to ask, shaped by what is connected. No model writes them; the
-// Bot replaces them with its own (an ideas widget) once it has some.
+// a few things to ask, shaped by what is connected. Shown only on an empty
+// board, as a quiet 2-column grid so it never crowds real widgets.
 export function StarterIdeas({ botId, name }: { botId: string; name: string }) {
   const attached = useQuery(UI.method.listBotConnectors, { botId }).data?.connectors ?? [];
+  const open = useOpenIdea();
   const has = (...keys: string[]) => attached.some((r) => keys.includes(r.connector?.builtin ?? "") || keys.includes(r.connector?.identifier ?? ""));
   const ideas: Idea[] = [];
   const say = (text: string) => ideas.push({ title: text, prompt: text });
@@ -72,9 +73,22 @@ export function StarterIdeas({ botId, name }: { botId: string; name: string }) {
   if (has("calendar", "google_calendar")) say(t("Plan my week from my calendar"));
   for (const g of general) say(t(g));
   return (
-    <section className="rounded-card bg-surface px-3 py-3 shadow-card">
-      <h3 className="mb-1 px-2.5 text-section leading-4 text-ink-3">{t("Things to ask {{name}}", { name })}</h3>
-      <IdeaList ideas={ideas.slice(0, 5)} />
+    <section aria-label={t("Things to ask {{name}}", { name })}>
+      <h3 className="mb-2.5 text-center text-section leading-4 text-ink-3">{t("Things to ask {{name}}", { name })}</h3>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {ideas.slice(0, 4).map((idea, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              onClick={() => open(idea.prompt)}
+              className="group/idea flex h-full w-full items-start gap-2 rounded-control bg-well/70 px-3 py-2.5 text-left text-small leading-5 text-ink-2 transition-colors duration-[160ms] hover:bg-well hover:text-ink"
+            >
+              <span className="min-w-0 flex-1">{idea.title}</span>
+              <ArrowUpRight size={13} className="mt-0.5 shrink-0 text-ink-3 opacity-0 transition-opacity duration-[160ms] group-hover/idea:opacity-100" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

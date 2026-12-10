@@ -35,8 +35,8 @@ export function num(v: unknown): number | null {
 
 /** How many columns the board has at a width: four on a wide page, two, one. */
 export function columnsFor(width: number): Cols {
-  if (width >= 760) return 4;
-  if (width >= 480) return 2;
+  if (width >= 960) return 4;
+  if (width >= 560) return 2;
   return 1;
 }
 

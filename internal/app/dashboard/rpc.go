@@ -29,7 +29,10 @@ func (s *Service) Tool(ctx context.Context, bot *db.Bot, runID, name string, arg
 	case "ask_owner":
 		return s.askOwner(ctx, bot, runID, args)
 	case "upsert_dashboard_card":
-		c, created, changed, err := s.upsertAsk(bot.ID, s.host.ChatOfRun(runID), runID, askArgs(args))
+		in := askArgs(args)
+		on := true
+		in.OnDashboard = &on
+		c, created, changed, err := s.upsertAsk(bot.ID, s.host.ChatOfRun(runID), runID, in)
 		if err != nil {
 			return "", err
 		}
