@@ -20,6 +20,8 @@ type Handlers = {
 
 const pings = new Set(["board", "subagents", "jobs"]);
 
+const NONE: Ev[] = [];
+
 function toEv(ev: RunEvent): Ev {
   return {
     id: ev.id,
@@ -43,6 +45,20 @@ const FLUSH_MS = 16;
 // REPLAY_MS is how long a replay gathers when the server never says it is
 // over (synced): an older control plane, or one that is slow to answer.
 const REPLAY_MS = 1500;
+// CACHE_CHATS is how many conversations this tab keeps the thread of, so
+// going back to one draws it at once and asks only for what came since.
+const CACHE_CHATS = 24;
+
+// A conversation as this tab last had it.
+type Held = { events: Ev[]; earlier: boolean; prepended: number; usage: Usage | null };
+const held = new Map<string, Held>();
+
+function hold(key: string, h: Held) {
+  held.delete(key);
+  held.set(key, h);
+  while (held.size > CACHE_CHATS) held.delete(held.keys().next().value!);
+}
+
 // AWAY_MS is how long the page may be hidden before the stream is opened
 // again when it comes back: a phone suspends a hidden page's connections
 // without closing them, and the done of a reply that ended meanwhile would
@@ -51,7 +67,9 @@ const AWAY_MS = 5000;
 
 // useRunStream is the one reader of a conversation's run log: it replays the
 // persisted events, follows the live bus, reconnects with after_event_id (no
-// duplicates), and resets on a history truncation. Chats and automation logs
+// duplicates), and resets on a history truncation. A conversation this tab
+// had open before is drawn from what it held at once, and the stream asks
+// only for what came after it. Chats and automation logs
 // both render through it. A long thread replays its newest turns only:
 // `earlier` says there is more and loadEarlier puts the page before in front
 // (`prepended` counts those events, so the fold keeps its keys).
@@ -75,17 +93,36 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
   // streamed counts the events the stream pushed. It is state, set in the
   // same batch as the event, so it always commits with the events it counts.
   const [streamed, setStreamed] = useState(0);
+  // loaded says the thread holds what the server has (or what this tab had):
+  // until then an empty thread is not yet known to be empty.
+  const [loaded, setLoaded] = useState(false);
   const on = useRef(handlers);
   on.current = handlers;
 
+  // shownFor is the conversation `events` belong to: until the stream's
+  // effect has run for another one, they are the last one's, and the thread
+  // must not draw them as this one's (nor animate this one's in after them).
+  const [shownFor, setShownFor] = useState("");
+  const key = botId && chatId ? `${botId}/${chatId}` : "";
+  // What is drawn is kept for the conversation it belongs to.
+  const entry = useRef<{ key: string; held: Held } | null>(null);
   useEffect(() => {
-    setUsage(null);
-  }, [chatId]);
+    const e = entry.current;
+    if (!e || e.key !== shownFor) return;
+    e.held.events = events;
+    e.held.earlier = earlier;
+    e.held.prepended = prepended;
+    e.held.usage = usage;
+  }, [events, earlier, prepended, usage, shownFor]);
 
   useEffect(() => {
     if (!botId || !chatId) {
+      entry.current = null;
+      setShownFor("");
       setEvents([]);
       setSending(false);
+      setUsage(null);
+      setLoaded(false);
       return;
     }
     let dead = false;
@@ -96,12 +133,25 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     let kicked = false;
     // wake cuts a back-off short.
     let wake: (() => void) | undefined;
-    let after = "";
+    const had = held.get(key);
+    const mine: Held = had ?? { events: [], earlier: false, prepended: 0, usage: null };
+    hold(key, mine);
+    entry.current = { key, held: mine };
+    setShownFor(key);
+    // The stream goes on from the newest event this tab holds.
     const seen = new Set<string>();
-    setEvents([]);
-    setSending(false);
-    setEarlier(false);
-    setPrepended(0);
+    let after = "";
+    for (const e of mine.events) {
+      if (!e.id) continue;
+      seen.add(e.id);
+      after = e.id;
+    }
+    setEvents(mine.events);
+    setSending(chatBusy(mine.events));
+    setEarlier(mine.earlier);
+    setPrepended(mine.prepended);
+    setUsage(mine.usage);
+    setLoaded(!!had);
     // What the server replays (on opening, and after a reconnect) is held
     // until it says the replay is over (synced) and drawn in one commit:
     // drawn as it came, a long chat replayed its every streamed word down the
@@ -114,6 +164,7 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
       timer = undefined;
       const add = waiting;
       waiting = [];
+      if (!dead) setLoaded(true);
       if (dead || add.length === 0) return;
       setEvents((xs) => xs.concat(add));
       setStreamed((n) => n + add.length);
@@ -164,8 +215,10 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
             }
             if (ev.kind === "done") on.current.onDone?.();
             if (ev.kind === "reset") {
-              // History was truncated by an edit/delete elsewhere; drop the
-              // cached events and replay from scratch.
+              // History was truncated by an edit/delete elsewhere (or what
+              // this tab held is gone); drop the events and replay from
+              // scratch.
+              held.delete(key);
               gen.current++;
               waiting = [];
               clearTimeout(timer);
@@ -240,7 +293,7 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
       window.removeEventListener("online", kick);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [botId, chatId, nonce]);
+  }, [botId, chatId, key, nonce]);
 
   // The run is busy as the events say, worked out after they are set (never
   // inside their updater), and only when the stream pushed one: a page of
@@ -265,11 +318,12 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
   }, []);
 
   const resync = useCallback(() => {
+    if (botId && chatId) held.delete(`${botId}/${chatId}`);
     gen.current++;
     setEvents([]);
     setSending(false);
     setNonce((n) => n + 1);
-  }, []);
+  }, [botId, chatId]);
 
   // loadEarlier puts the page before the oldest loaded event in front.
   const loadEarlier = useCallback(async () => {
@@ -296,5 +350,19 @@ export function useRunStream(botId: string | undefined, chatId: string | undefin
     }
   }, [botId, chatId, resync]);
 
-  return { events, sending, setSending, usage, fresh, markSent, resync, earlier, prepended, loadEarlier, loadingEarlier };
+  const mineNow = shownFor === key;
+  return {
+    events: mineNow ? events : NONE,
+    sending: mineNow && sending,
+    setSending,
+    usage: mineNow ? usage : null,
+    fresh,
+    markSent,
+    resync,
+    earlier: mineNow && earlier,
+    prepended: mineNow ? prepended : 0,
+    loadEarlier,
+    loadingEarlier,
+    loaded: mineNow && loaded,
+  };
 }

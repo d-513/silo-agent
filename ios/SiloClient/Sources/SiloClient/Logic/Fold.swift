@@ -588,6 +588,17 @@ public func foldEvents(_ events: [Silo_V1_RunEvent], first: Int = 0) -> [Block] 
             b.text = event.body
             out.append(b)
 
+        case "retrying":
+            // A retry answers the failed reply again: the errors it left go,
+            // back to what opened that turn (fold/lifecycle.ts retrying).
+            var i = out.count - 1
+            while i >= 0 {
+                let kind = out[i].kind
+                if kind == .user || kind == .report || kind == .quote || kind == .boundary { break }
+                if kind == .error { out.remove(at: i) }
+                i -= 1
+            }
+
         default:
             continue
         }

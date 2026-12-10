@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useQuery } from "@connectrpc/connect-query";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type UIEvent } from "react";
 import { UI } from "./gen/silo/v1/ui_pb";
 import type { Artifact } from "./Artifact";
 import type { AgentLink } from "./links";
@@ -17,7 +17,12 @@ import { useStickyScroll } from "./thread/useStickyScroll";
 import { t } from "./i18n.ts";
 
 // Paging is what useRunStream says about the thread's older pages.
-export type Paging = { earlier: boolean; prepended: number; loadingEarlier: boolean; loadEarlier: () => Promise<void> };
+// loaded says the thread holds what there is, so an empty one is empty.
+export type Paging = { earlier: boolean; prepended: number; loadingEarlier: boolean; loadEarlier: () => Promise<void>; loaded?: boolean };
+
+// EARLIER_PX is how close to the top of the thread the reader scrolls before
+// the page before is loaded on its own.
+const EARLIER_PX = 600;
 
 // One-line rows (as opposed to bubbles, replies and cards).
 function isActivity(b: Block) {
@@ -100,6 +105,15 @@ export function Thread({
     if (el) fromBottom.current = el.scrollHeight - el.scrollTop;
     void paging?.loadEarlier();
   };
+  // Scrolling up toward the start of what is loaded brings the page before,
+  // so the reader never waits at the top for it.
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
+    scroll.onScroll();
+    const el = e.currentTarget;
+    if (paging?.earlier && !paging.loadingEarlier && el.scrollHeight > el.clientHeight && el.scrollTop < EARLIER_PX) showEarlier();
+  };
+  // Until the thread is loaded, an empty one is not known to be empty.
+  const empty = blocks.length === 0 && !sending && paging?.loaded !== false;
   const items = groupBlocks(blocks);
   let lastUser: Extract<Block, { type: "user" }> | undefined;
   for (let i = items.length - 1; i >= 0; i--) {
@@ -192,7 +206,7 @@ export function Thread({
   return (
     <div
       ref={scroll.containerRef}
-      onScroll={scroll.onScroll}
+      onScroll={onScroll}
       onWheel={scroll.onWheel}
       onTouchStart={scroll.onTouchStart}
       onTouchMove={scroll.onTouchMove}
@@ -212,8 +226,8 @@ export function Thread({
             </button>
           </div>
         )}
-        {blocks.length === 0 && !sending && emptyState}
-        {blocks.length === 0 && !sending && !emptyState && <EmptyThread botName={botName} botCrest={botCrest} botState={botState} onSelectPrompt={onSelectPrompt} />}
+        {empty && emptyState}
+        {empty && !emptyState && <EmptyThread botName={botName} botCrest={botCrest} botState={botState} onSelectPrompt={onSelectPrompt} />}
         {rows}
         {working ? (
           <div className={`rise flex h-8 items-center text-small font-medium ${gapAfter(prevRow, true)}`}>

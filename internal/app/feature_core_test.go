@@ -216,6 +216,81 @@ func TestStreamRunSaysWhenReplayEnds(t *testing.T) {
 	}
 }
 
+// A replay sends a streamed stretch as one event, not a row per token: the
+// text it adds up to, under the id of its last piece, so a reconnect from
+// there starts past it.
+func TestStreamRunJoinsWhatStreamed(t *testing.T) {
+	dummy.Reset()
+	// Past coalesceMax, so the turn is stored as several chunks.
+	text := strings.Repeat("streamed words ", 1500)
+	dummy.Script("Test_Join", dummy.Turn{Reasoning: "thinking it over at some length", Text: text})
+	h := apptest.New(t)
+	bot := h.CreateBot("Joined")
+	chat := h.FirstChat(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), chat, "Test_Join")
+	stored := h.WaitRun(runID)
+	var chunks int
+	var lastChunk string
+	for _, ev := range stored {
+		if ev.Kind == "chunk" {
+			chunks++
+			lastChunk = ev.ID
+		}
+	}
+	if chunks < 3 {
+		t.Fatalf("stored %d chunks, want the turn streamed in many", chunks)
+	}
+
+	ctx, cancel := context.WithTimeout(h.Ctx(), 5*time.Second)
+	defer cancel()
+	stream, err := h.Client.StreamRun(ctx, connect.NewRequest(&v1.StreamRunRequest{BotId: bot.GetId(), ChatId: chat}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent []*v1.RunEvent
+	for stream.Receive() && stream.Msg().GetKind() != "synced" {
+		sent = append(sent, stream.Msg())
+	}
+	count := map[string]int{}
+	for _, ev := range sent {
+		count[ev.GetKind()]++
+		if ev.GetKind() == "chunk" {
+			if ev.GetBody() != text {
+				t.Fatalf("joined chunk of %d bytes, want the whole text (%d)", len(ev.GetBody()), len(text))
+			}
+			if ev.GetId() != lastChunk {
+				t.Fatalf("joined chunk id %s, want the last piece's %s", ev.GetId(), lastChunk)
+			}
+		}
+	}
+	if count["chunk"] != 1 || count["thinking_chunk"] != 1 {
+		t.Fatalf("replayed %v, want one chunk and one thinking_chunk", count)
+	}
+}
+
+// A reconnect from an event that is gone (an edit cut the thread) is told to
+// start over instead of being sent a page after what it holds.
+func TestStreamRunResetsAGoneAnchor(t *testing.T) {
+	h := apptest.New(t)
+	bot := h.CreateBot("Gone")
+	chat := h.FirstChat(bot.GetId())
+	runID, _ := h.Send(bot.GetId(), chat, "Test_10_Input")
+	h.WaitRun(runID)
+	ctx, cancel := context.WithTimeout(h.Ctx(), 5*time.Second)
+	defer cancel()
+	stream, err := h.Client.StreamRun(ctx, connect.NewRequest(&v1.StreamRunRequest{BotId: bot.GetId(), ChatId: chat, AfterEventId: "no-such-event"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for stream.Receive() {
+		kinds = append(kinds, stream.Msg().GetKind())
+	}
+	if len(kinds) != 1 || kinds[0] != "reset" {
+		t.Fatalf("gone anchor: %v, want reset alone", kinds)
+	}
+}
+
 func TestAgentTextAndSections(t *testing.T) {
 	dummy.Reset()
 	dummy.Script("Test_11", dummy.Turn{Text: "part one<section_send />part two"})

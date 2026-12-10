@@ -147,3 +147,16 @@ export const error: Handler = (out, e, key) => {
   if (c) c.running = false;
   out.push({ key, type: "error", text: e.body });
 };
+
+// What opens a turn: a retry clears the errors back to the nearest one.
+const turnOpeners = new Set(["user", "report", "quote", "boundary"]);
+
+// A retry answers again after the last reply failed: the errors that failure
+// left are what it answers, so they go and do not stay red over the new reply.
+export const retrying: Handler = (out) => {
+  for (let i = out.length - 1; i >= 0; i--) {
+    const b = out[i];
+    if (turnOpeners.has(b.type)) break;
+    if (b.type === "error") out.splice(i, 1);
+  }
+};

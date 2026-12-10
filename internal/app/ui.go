@@ -638,9 +638,7 @@ func (a *App) StreamRun(ctx context.Context, req *connect.Request[v1.StreamRunRe
 	var rows []db.RunEvent
 	// Replay-only events are the model's context, not the thread.
 	q := a.DB.Where("run_id IN (?) AND kind NOT IN ?", runQ, internalKinds)
-	// A reconnect reads only what came after the client's last event. An
-	// anchor that is gone (an edit truncated it) replays the newest page
-	// again, so the client does not stall on an open run.
+	// A reconnect reads only what came after the client's last event.
 	anchored := false
 	if after != "" {
 		var anchor db.RunEvent
@@ -648,6 +646,11 @@ func (a *App) StreamRun(ctx context.Context, req *connect.Request[v1.StreamRunRe
 			q = q.Where("seq > ?", anchor.Seq)
 			anchored = true
 		}
+	}
+	if after != "" && !anchored && chatID != "" {
+		// What the client holds is gone (an edit or a wipe cut it): it starts
+		// over, as it does on a reset, rather than putting a page after it.
+		return stream.Send(&v1.RunEvent{ChatId: chatID, Kind: "reset"})
 	}
 	if !anchored && chatID != "" {
 		// A first look gets the newest turns; older ones are a page away.
@@ -661,10 +664,44 @@ func (a *App) StreamRun(ctx context.Context, req *connect.Request[v1.StreamRunRe
 	if err := q.Order("seq").Find(&rows).Error; err != nil {
 		return err
 	}
-	seen := map[string]struct{}{}
+	seen := make(map[string]struct{}, len(rows))
+	replay := make([]*v1.RunEvent, len(rows))
 	for i := range rows {
 		seen[rows[i].ID] = struct{}{}
-		if err := stream.Send(a.threadEvent(&rows[i], chatID)); err != nil {
+		replay[i] = a.threadEvent(&rows[i], chatID)
+	}
+	// Live events are taken off the bus from here, while the replay is sent:
+	// a viewer on a slow link must not fall behind the bus meanwhile.
+	queue := newLiveQueue()
+	go func() {
+		defer queue.close()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case ev, ok := <-ch:
+				if !ok {
+					return
+				}
+				// Only this chat's events; an orphan (no chat) belongs to none.
+				if chatID != "" && ev.GetChatId() != chatID {
+					continue
+				}
+				if chatID == "" && ev.GetChatId() != "" && !readable(ev.GetChatId()) {
+					continue
+				}
+				if ev.GetId() != "" {
+					if _, dup := seen[ev.GetId()]; dup {
+						continue
+					}
+					seen[ev.GetId()] = struct{}{}
+				}
+				queue.put(ev)
+			}
+		}
+	}()
+	for _, ev := range joinEvents(replay) {
+		if err := stream.Send(ev); err != nil {
 			return err
 		}
 	}
@@ -681,26 +718,16 @@ func (a *App) StreamRun(ctx context.Context, req *connect.Request[v1.StreamRunRe
 			return nil
 		case <-lost:
 			return connect.NewError(connect.CodeNotFound, errors.New(access.NoBot))
-		case ev, ok := <-ch:
-			if !ok {
-				return connect.NewError(connect.CodeAborted, errors.New("stream overflow"))
-			}
-			// Only this chat's events; an orphan (no chat) belongs to none.
-			if chatID != "" && ev.GetChatId() != chatID {
-				continue
-			}
-			if chatID == "" && ev.GetChatId() != "" && !readable(ev.GetChatId()) {
-				continue
-			}
-			if ev.GetId() != "" {
-				if _, dup := seen[ev.GetId()]; dup {
-					continue
-				}
-				seen[ev.GetId()] = struct{}{}
-			}
+		case <-queue.ready:
+		}
+		evs, over, closed := queue.take()
+		for _, ev := range evs {
 			if err := stream.Send(ev); err != nil {
 				return err
 			}
+		}
+		if over || (closed && ctx.Err() == nil) {
+			return connect.NewError(connect.CodeAborted, errors.New("stream overflow"))
 		}
 	}
 }
@@ -736,10 +763,13 @@ func (a *App) threadEvent(r *db.RunEvent, chatID string) *v1.RunEvent {
 func (a *App) Proactive(botID string) bool { return a.Proactivity.Proactive(botID) }
 
 // A thread is sent a page at a time: the newest pageTurns of the human's
-// messages and everything after, then the same again before that on request.
-// A conversation that runs for months (a Bot's main chat) would otherwise be
-// replayed whole every time it is opened.
-const pageTurns = 20
+// messages and everything after, or fewer once they hold pageBytes, then the
+// same again before that on request. A conversation that runs for months (a
+// Bot's main chat) would otherwise be replayed whole every time it is opened.
+const (
+	pageTurns = 12
+	pageBytes = 160 << 10
+)
 
 // earlierKind is a transient event StreamRun opens with when the thread has
 // more before what it replays.
@@ -750,9 +780,13 @@ const earlierKind = "earlier"
 // follows is live.
 const syncedKind = "synced"
 
+// unpaged are the kinds a page's size leaves out: what a replay joins into the
+// events it streamed toward, or never sends.
+var unpaged = append([]string{"chunk", "thinking_chunk", "tool_chunk", "tool_args_chunk", toolProgressKind, "usage"}, internalKinds...)
+
 // threadPage is where the page of the thread before beforeSeq (0: the end)
 // starts, and whether anything comes before it. A page starts on a human
-// message, so it never opens in the middle of a turn.
+// message, so it never opens in the middle of a turn, and holds one at least.
 func (a *App) threadPage(runQ any, beforeSeq int64) (start int64, more bool) {
 	q := a.DB.Model(&db.RunEvent{}).Select("seq").Where("run_id IN (?) AND kind = ?", runQ, "user")
 	if beforeSeq > 0 {
@@ -760,6 +794,32 @@ func (a *App) threadPage(runQ any, beforeSeq int64) (start int64, more bool) {
 	}
 	var seqs []int64
 	q.Order("seq DESC").Limit(pageTurns).Pluck("seq", &seqs)
+	if len(seqs) == 0 {
+		return 0, false
+	}
+	// How much each turn sends, newest first: a page stops before the turn
+	// that takes it past pageBytes.
+	type size struct {
+		Seq int64
+		N   int64
+	}
+	var sizes []size
+	sq := a.DB.Model(&db.RunEvent{}).Select("seq, octet_length(body) + octet_length(tool) AS n").
+		Where("run_id IN (?) AND kind NOT IN ? AND seq >= ?", runQ, unpaged, seqs[len(seqs)-1])
+	if beforeSeq > 0 {
+		sq = sq.Where("seq < ?", beforeSeq)
+	}
+	sq.Order("seq DESC").Scan(&sizes)
+	var total int64
+	at := 0
+	for i, s := range seqs {
+		for ; at < len(sizes) && sizes[at].Seq >= s; at++ {
+			total += sizes[at].N
+		}
+		if i > 0 && total > pageBytes {
+			return seqs[i-1], true
+		}
+	}
 	if len(seqs) < pageTurns {
 		return 0, false
 	}
@@ -791,9 +851,11 @@ func (a *App) ListChatEvents(ctx context.Context, req *connect.Request[v1.ListCh
 		return nil, err
 	}
 	out := &v1.ListChatEventsResponse{More: more}
+	evs := make([]*v1.RunEvent, len(rows))
 	for i := range rows {
-		out.Events = append(out.Events, a.threadEvent(&rows[i], chatID))
+		evs[i] = a.threadEvent(&rows[i], chatID)
 	}
+	out.Events = joinEvents(evs)
 	return connect.NewResponse(out), nil
 }
 

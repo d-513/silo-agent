@@ -308,3 +308,20 @@ console.log("fold sections ok");
     throw new Error(`kept widget card: ${JSON.stringify(c)}`);
   }
 }
+
+// A retry clears the errors the failed reply left; earlier turns keep theirs.
+{
+  const run = (kind: string, body: string, runId: string): Ev => ({ kind, body, tool: "", runId });
+  const out = foldEvents([
+    run("user", "first", "r0"),
+    run("error", "old failure", "r0"),
+    run("done", "error", "r0"),
+    run("user", "hi", "r1"),
+    run("error", "provider down", "r1"),
+    run("done", "error", "r1"),
+    run("retrying", "", "r2"),
+    run("chunk", "answer", "r2"),
+  ]);
+  const errors = out.filter((b) => b.type === "error").map((b) => (b.type === "error" ? b.text : ""));
+  if (errors.join("|") !== "old failure") throw new Error(`errors after retry: ${errors.join("|")}`);
+}

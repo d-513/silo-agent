@@ -249,19 +249,22 @@ func TestThreadPaging(t *testing.T) {
 	}
 	var first string
 	users := 0
-	for users < 20 && stream.Receive() {
+	for stream.Receive() && stream.Msg().GetKind() != "synced" {
 		ev := stream.Msg()
 		if first == "" {
 			first = ev.GetId()
 		}
 		if ev.GetKind() == "user" {
 			users++
-			if users == 1 && ev.GetBody() != "turn d" {
-				t.Fatalf("page opens at %q, want turn d", ev.GetBody())
+			if users == 1 && ev.GetBody() != "turn l" {
+				t.Fatalf("page opens at %q, want turn l", ev.GetBody())
 			}
 		}
 	}
 	cancel()
+	if users != 12 {
+		t.Fatalf("first page holds %d turns, want 12", users)
+	}
 
 	page, err := h.Client.ListChatEvents(h.Ctx(), connect.NewRequest(&v1.ListChatEventsRequest{BotId: id, ChatId: chat, BeforeEventId: first}))
 	if err != nil {
@@ -273,7 +276,41 @@ func TestThreadPaging(t *testing.T) {
 			older = append(older, ev.GetBody())
 		}
 	}
-	if page.Msg.GetMore() || strings.Join(older, ",") != "turn a,turn b,turn c" {
+	if page.Msg.GetMore() || strings.Join(older, ",") != "turn a,turn b,turn c,turn d,turn e,turn f,turn g,turn h,turn i,turn j,turn k" {
 		t.Fatalf("earlier page more=%v %q", page.Msg.GetMore(), older)
+	}
+}
+
+// A page stops before the turn that would take it past its size, so a chat of
+// long replies is sent a few turns at a time; it always holds one.
+func TestThreadPageHasASize(t *testing.T) {
+	dummy.Reset()
+	long := strings.Repeat("word ", 9000) // 45 KB a reply
+	turn := dummy.Turn{Text: long}
+	dummy.Script("Test_Long", turn, turn, turn, turn, turn, turn)
+	h := apptest.New(t)
+	id := h.CreateBot("Long").GetId()
+	chat := h.FirstChat(id)
+	for range 6 {
+		run, _ := h.Send(id, chat, "Test_Long")
+		h.WaitRun(run)
+	}
+	ctx, cancel := context.WithTimeout(h.Ctx(), 5*time.Second)
+	defer cancel()
+	stream, err := h.Client.StreamRun(ctx, connect.NewRequest(&v1.StreamRunRequest{BotId: id, ChatId: chat}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	users, earlier := 0, false
+	for stream.Receive() && stream.Msg().GetKind() != "synced" {
+		switch stream.Msg().GetKind() {
+		case "earlier":
+			earlier = true
+		case "user":
+			users++
+		}
+	}
+	if !earlier || users < 1 || users > 4 {
+		t.Fatalf("first page earlier=%v turns=%d, want a few of 6", earlier, users)
 	}
 }

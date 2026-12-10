@@ -65,6 +65,9 @@ type liveTurnIn struct {
 	start time.Time
 	// ready closes once the session is open, or could not be.
 	ready chan struct{}
+	// captioned closes once the turn's last caption is sent, so its
+	// transcript never goes out ahead of one.
+	captioned chan struct{}
 
 	mu      sync.Mutex
 	sess    llm.TranscriptionSession
@@ -77,7 +80,7 @@ type liveTurnIn struct {
 // openTurn starts hearing turn n: a session is opened while the person
 // speaks, and their audio waits for it.
 func (c *call) openTurn(n int) {
-	t := &liveTurnIn{n: n, start: time.Now(), ready: make(chan struct{})}
+	t := &liveTurnIn{n: n, start: time.Now(), ready: make(chan struct{}), captioned: make(chan struct{})}
 	c.mu.Lock()
 	if old := c.heard; old != nil {
 		old.close()
@@ -90,6 +93,7 @@ func (c *call) openTurn(n int) {
 }
 
 func (c *call) dialTurn(t *liveTurnIn) {
+	defer close(t.captioned)
 	readyOnce := sync.OnceFunc(func() { close(t.ready) })
 	defer readyOnce()
 	_, _, model, err := c.s.models.Client(c.hear.model)
@@ -225,6 +229,13 @@ func (c *call) heardText(ctx context.Context, t *liveTurnIn) (string, error) {
 		text, err := sess.Finish(fin)
 		cancel()
 		sess.Close()
+		// Closing ends the session's events: the captions still queued go
+		// out before the transcript, or a late one would stand on screen
+		// after it.
+		select {
+		case <-t.captioned:
+		case <-ctx.Done():
+		}
 		if err == nil {
 			return text, nil
 		}

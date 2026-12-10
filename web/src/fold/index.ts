@@ -44,6 +44,7 @@ const handlers: Record<string, text.Handler> = {
   artifact: lifecycle.artifact,
   widget: lifecycle.widget,
   error: lifecycle.error,
+  retrying: lifecycle.retrying,
 };
 
 // An old "no API key" error the operator has since fixed.
