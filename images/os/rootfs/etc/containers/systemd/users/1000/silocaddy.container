@@ -5,6 +5,11 @@
 # authority; public_url's name and the content host follow caddy.mode (Admin
 # → Settings → HTTPS).
 [Unit]
+# Never give up restarting (systemd stops after 5 starts in 10 s): a start
+# can fail for a moment after a reboot or an update, while what the last
+# instance held (a published port, a fixed address) is still being let go,
+# and podman says only "exit 126". The backoff below waits that out.
+StartLimitIntervalSec=0
 Description=Silo HTTPS (Caddy)
 
 [Container]
@@ -34,6 +39,9 @@ Pull=missing
 [Service]
 ExecStartPre=/usr/bin/mkdir -p %t/silocaddy
 Restart=always
+RestartSec=2s
+RestartSteps=6
+RestartMaxDelaySec=1min
 TimeoutStartSec=900
 
 [Install]

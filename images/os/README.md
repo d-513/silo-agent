@@ -20,6 +20,12 @@ Quadlets in `rootfs/etc/containers/systemd/users/1000/`:
 | `siloembed` | `silo-embed` (`images/embed/`): the Silo Embedder, llama.cpp's server with one small embedding model, CPU only, started offline | `silofront` as `siloembed:8080`, no port on the host; read-only, no capabilities |
 | `silo-…` | The Bots' boxes and sidecars, made by the control plane through `silo`'s Podman socket | their own networks |
 
+Each of the four restarts with a backoff (2 s, growing to a minute) and never
+gives up (`StartLimitIntervalSec=0`): a start can fail for a moment after a
+reboot or an update while the last instance's port or address is let go, and
+systemd's default (5 starts in 10 s, 100 ms apart) turned that into a unit
+left failed until someone restarted it.
+
 On the host, as root, runs **siloosd** (`cmd/siloosd`, `internal/siloosd`,
 `proto/silo/v1/siloos.proto`): the one way Silo changes the machine. Admin →
 SiloOS (shown only on SiloOS) talks to it through the control plane.

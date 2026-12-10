@@ -11,6 +11,11 @@
 # and their sweeps wait, like any provider that is down. A machine that
 # embeds elsewhere can keep it off for good (images/os/README.md § Embedder).
 [Unit]
+# Never give up restarting (systemd stops after 5 starts in 10 s): a start
+# can fail for a moment after a reboot or an update, while what the last
+# instance held (a published port, a fixed address) is still being let go,
+# and podman says only "exit 126". The backoff below waits that out.
+StartLimitIntervalSec=0
 Description=Silo Embedder (llama.cpp)
 
 [Container]
@@ -29,6 +34,9 @@ Pull=missing
 
 [Service]
 Restart=always
+RestartSec=2s
+RestartSteps=6
+RestartMaxDelaySec=1min
 # The first start pulls the image.
 TimeoutStartSec=900
 # Indexing a folder can keep every core busy for minutes: the console and

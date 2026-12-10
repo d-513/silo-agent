@@ -4,6 +4,11 @@
 #   siloctl podman exec -it silodb psql -U silo
 # Not named silo-…: that prefix is the control plane's own containers.
 [Unit]
+# Never give up restarting (systemd stops after 5 starts in 10 s): a start
+# can fail for a moment after a reboot or an update, while what the last
+# instance held (a published port, a fixed address) is still being let go,
+# and podman says only "exit 126". The backoff below waits that out.
+StartLimitIntervalSec=0
 Description=Silo database (Postgres + pgvector)
 
 [Container]
@@ -21,6 +26,9 @@ Notify=healthy
 
 [Service]
 Restart=always
+RestartSec=2s
+RestartSteps=6
+RestartMaxDelaySec=1min
 TimeoutStartSec=900
 
 [Install]
