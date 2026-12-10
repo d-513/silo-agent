@@ -122,6 +122,22 @@ public nonisolated struct Silo_V1_SignInResponse: Sendable {
   fileprivate var _user: Silo_V1_User? = nil
 }
 
+public nonisolated struct Silo_V1_RedeemSignInTicketRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var ticket: String = String()
+
+  /// verifier is the secret whose SHA-256, base64url without padding, the app
+  /// sent as app= when it started the sign-in.
+  public var verifier: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public nonisolated struct Silo_V1_SignOutRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -8950,6 +8966,9 @@ public nonisolated struct Silo_V1_ArtifactVersion: Sendable {
 
   public var runID: String = String()
 
+  /// A widget artifact's snapshot as JSON: {kind, title, source, spec, data}.
+  public var previewWidget: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -10707,6 +10726,41 @@ nonisolated extension Silo_V1_SignInResponse: SwiftProtobuf.Message, SwiftProtob
     if lhs.created != rhs.created {return false}
     if lhs.needsCode != rhs.needsCode {return false}
     if lhs.welcome != rhs.welcome {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_RedeemSignInTicketRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RedeemSignInTicketRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ticket\0\u{1}verifier\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.ticket) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.verifier) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.ticket.isEmpty {
+      try visitor.visitSingularStringField(value: self.ticket, fieldNumber: 1)
+    }
+    if !self.verifier.isEmpty {
+      try visitor.visitSingularStringField(value: self.verifier, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_RedeemSignInTicketRequest, rhs: Silo_V1_RedeemSignInTicketRequest) -> Bool {
+    if lhs.ticket != rhs.ticket {return false}
+    if lhs.verifier != rhs.verifier {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -28982,7 +29036,7 @@ nonisolated extension Silo_V1_SaveSkillResponse: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Silo_V1_ArtifactVersion: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ArtifactVersion"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}n\0\u{1}kind\0\u{1}name\0\u{1}size\0\u{1}pinned\0\u{1}gone\0\u{1}network\0\u{1}entry\0\u{3}created_at\0\u{3}preview_text\0\u{3}preview_image\0\u{3}preview_more\0\u{3}run_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}n\0\u{1}kind\0\u{1}name\0\u{1}size\0\u{1}pinned\0\u{1}gone\0\u{1}network\0\u{1}entry\0\u{3}created_at\0\u{3}preview_text\0\u{3}preview_image\0\u{3}preview_more\0\u{3}run_id\0\u{3}preview_widget\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -29003,6 +29057,7 @@ nonisolated extension Silo_V1_ArtifactVersion: SwiftProtobuf.Message, SwiftProto
       case 11: try { try decoder.decodeSingularStringField(value: &self.previewImage) }()
       case 12: try { try decoder.decodeSingularBoolField(value: &self.previewMore) }()
       case 13: try { try decoder.decodeSingularStringField(value: &self.runID) }()
+      case 14: try { try decoder.decodeSingularStringField(value: &self.previewWidget) }()
       default: break
       }
     }
@@ -29048,6 +29103,9 @@ nonisolated extension Silo_V1_ArtifactVersion: SwiftProtobuf.Message, SwiftProto
     if !self.runID.isEmpty {
       try visitor.visitSingularStringField(value: self.runID, fieldNumber: 13)
     }
+    if !self.previewWidget.isEmpty {
+      try visitor.visitSingularStringField(value: self.previewWidget, fieldNumber: 14)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -29065,6 +29123,7 @@ nonisolated extension Silo_V1_ArtifactVersion: SwiftProtobuf.Message, SwiftProto
     if lhs.previewImage != rhs.previewImage {return false}
     if lhs.previewMore != rhs.previewMore {return false}
     if lhs.runID != rhs.runID {return false}
+    if lhs.previewWidget != rhs.previewWidget {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

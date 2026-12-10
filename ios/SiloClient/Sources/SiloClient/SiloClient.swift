@@ -115,6 +115,20 @@ public final class SiloClient: Sendable {
         return response.needsCode ? .needsCode : .signedIn(response.user)
     }
 
+    /// Finishes single sign-on: the ticket the browser sheet came back with, and the verifier the
+    /// sign-in was started with (`SingleSignOn`). Answers the signed-in user.
+    public func redeemSignInTicket(ticket: String, verifier: String) async throws -> Silo_V1_User {
+        var request = Silo_V1_RedeemSignInTicketRequest()
+        request.ticket = ticket
+        request.verifier = verifier
+        let result = await ui.redeemSignInTicket(request: request, headers: [:])
+        // Unauthenticated here is a spent or wrong ticket, not a session that ended.
+        if case .failure(let error) = result.result {
+            throw SiloError.invalidArgument(signInRefusal(code: "", message: error.message ?? ""))
+        }
+        return try unwrap(result).user
+    }
+
     /// How this server lets people sign in (public; also tells the app the address is a Silo).
     public func authOptions() async throws -> Silo_V1_AuthOptionsResponse {
         try unwrap(await ui.authOptions(request: Silo_V1_AuthOptionsRequest(), headers: [:]))

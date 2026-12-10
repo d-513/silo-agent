@@ -633,10 +633,11 @@ func (a *App) Mask(botID string) *masker.Masker {
 // publicRPCs are the UI procedures that answer with nobody signed in: signing
 // in itself, and what the sign-in and invite pages need to draw.
 var publicRPCs = map[string]bool{
-	silov1connect.UISignInProcedure:       true,
-	silov1connect.UIAuthOptionsProcedure:  true,
-	silov1connect.UIGetInviteProcedure:    true,
-	silov1connect.UIAcceptInviteProcedure: true,
+	silov1connect.UISignInProcedure:             true,
+	silov1connect.UIAuthOptionsProcedure:        true,
+	silov1connect.UIRedeemSignInTicketProcedure: true,
+	silov1connect.UIGetInviteProcedure:          true,
+	silov1connect.UIAcceptInviteProcedure:       true,
 }
 
 // seenRPCs are public procedures that still learn who is asking when someone

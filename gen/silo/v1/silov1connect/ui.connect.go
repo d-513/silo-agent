@@ -41,6 +41,8 @@ const (
 	UIMeProcedure = "/silo.v1.UI/Me"
 	// UIAuthOptionsProcedure is the fully-qualified name of the UI's AuthOptions RPC.
 	UIAuthOptionsProcedure = "/silo.v1.UI/AuthOptions"
+	// UIRedeemSignInTicketProcedure is the fully-qualified name of the UI's RedeemSignInTicket RPC.
+	UIRedeemSignInTicketProcedure = "/silo.v1.UI/RedeemSignInTicket"
 	// UIGetInviteProcedure is the fully-qualified name of the UI's GetInvite RPC.
 	UIGetInviteProcedure = "/silo.v1.UI/GetInvite"
 	// UIAcceptInviteProcedure is the fully-qualified name of the UI's AcceptInvite RPC.
@@ -566,6 +568,10 @@ type UIClient interface {
 	// AuthOptions is how this server lets people sign in. The sign-in page asks
 	// before anyone is signed in, as do GetInvite and AcceptInvite.
 	AuthOptions(context.Context, *connect.Request[v1.AuthOptionsRequest]) (*connect.Response[v1.AuthOptionsResponse], error)
+	// RedeemSignInTicket finishes a single sign-on started by a native app
+	// (/auth/oidc/start?app=<challenge>): the ticket the callback handed the
+	// app, with the verifier only the app holds, signs the app in.
+	RedeemSignInTicket(context.Context, *connect.Request[v1.RedeemSignInTicketRequest]) (*connect.Response[v1.SignInResponse], error)
 	GetInvite(context.Context, *connect.Request[v1.GetInviteRequest]) (*connect.Response[v1.InviteInfo], error)
 	AcceptInvite(context.Context, *connect.Request[v1.AcceptInviteRequest]) (*connect.Response[v1.AcceptInviteResponse], error)
 	// The signed-in user's own account.
@@ -983,6 +989,12 @@ func NewUIClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.
 			httpClient,
 			baseURL+UIAuthOptionsProcedure,
 			connect.WithSchema(uIMethods.ByName("AuthOptions")),
+			connect.WithClientOptions(opts...),
+		),
+		redeemSignInTicket: connect.NewClient[v1.RedeemSignInTicketRequest, v1.SignInResponse](
+			httpClient,
+			baseURL+UIRedeemSignInTicketProcedure,
+			connect.WithSchema(uIMethods.ByName("RedeemSignInTicket")),
 			connect.WithClientOptions(opts...),
 		),
 		getInvite: connect.NewClient[v1.GetInviteRequest, v1.InviteInfo](
@@ -2512,6 +2524,7 @@ type uIClient struct {
 	signOut                  *connect.Client[v1.SignOutRequest, v1.SignOutResponse]
 	me                       *connect.Client[v1.MeRequest, v1.MeResponse]
 	authOptions              *connect.Client[v1.AuthOptionsRequest, v1.AuthOptionsResponse]
+	redeemSignInTicket       *connect.Client[v1.RedeemSignInTicketRequest, v1.SignInResponse]
 	getInvite                *connect.Client[v1.GetInviteRequest, v1.InviteInfo]
 	acceptInvite             *connect.Client[v1.AcceptInviteRequest, v1.AcceptInviteResponse]
 	changeEmail              *connect.Client[v1.ChangeEmailRequest, v1.User]
@@ -2785,6 +2798,11 @@ func (c *uIClient) Me(ctx context.Context, req *connect.Request[v1.MeRequest]) (
 // AuthOptions calls silo.v1.UI.AuthOptions.
 func (c *uIClient) AuthOptions(ctx context.Context, req *connect.Request[v1.AuthOptionsRequest]) (*connect.Response[v1.AuthOptionsResponse], error) {
 	return c.authOptions.CallUnary(ctx, req)
+}
+
+// RedeemSignInTicket calls silo.v1.UI.RedeemSignInTicket.
+func (c *uIClient) RedeemSignInTicket(ctx context.Context, req *connect.Request[v1.RedeemSignInTicketRequest]) (*connect.Response[v1.SignInResponse], error) {
+	return c.redeemSignInTicket.CallUnary(ctx, req)
 }
 
 // GetInvite calls silo.v1.UI.GetInvite.
@@ -4060,6 +4078,10 @@ type UIHandler interface {
 	// AuthOptions is how this server lets people sign in. The sign-in page asks
 	// before anyone is signed in, as do GetInvite and AcceptInvite.
 	AuthOptions(context.Context, *connect.Request[v1.AuthOptionsRequest]) (*connect.Response[v1.AuthOptionsResponse], error)
+	// RedeemSignInTicket finishes a single sign-on started by a native app
+	// (/auth/oidc/start?app=<challenge>): the ticket the callback handed the
+	// app, with the verifier only the app holds, signs the app in.
+	RedeemSignInTicket(context.Context, *connect.Request[v1.RedeemSignInTicketRequest]) (*connect.Response[v1.SignInResponse], error)
 	GetInvite(context.Context, *connect.Request[v1.GetInviteRequest]) (*connect.Response[v1.InviteInfo], error)
 	AcceptInvite(context.Context, *connect.Request[v1.AcceptInviteRequest]) (*connect.Response[v1.AcceptInviteResponse], error)
 	// The signed-in user's own account.
@@ -4473,6 +4495,12 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 		UIAuthOptionsProcedure,
 		svc.AuthOptions,
 		connect.WithSchema(uIMethods.ByName("AuthOptions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	uIRedeemSignInTicketHandler := connect.NewUnaryHandler(
+		UIRedeemSignInTicketProcedure,
+		svc.RedeemSignInTicket,
+		connect.WithSchema(uIMethods.ByName("RedeemSignInTicket")),
 		connect.WithHandlerOptions(opts...),
 	)
 	uIGetInviteHandler := connect.NewUnaryHandler(
@@ -6003,6 +6031,8 @@ func NewUIHandler(svc UIHandler, opts ...connect.HandlerOption) (string, http.Ha
 			uIMeHandler.ServeHTTP(w, r)
 		case UIAuthOptionsProcedure:
 			uIAuthOptionsHandler.ServeHTTP(w, r)
+		case UIRedeemSignInTicketProcedure:
+			uIRedeemSignInTicketHandler.ServeHTTP(w, r)
 		case UIGetInviteProcedure:
 			uIGetInviteHandler.ServeHTTP(w, r)
 		case UIAcceptInviteProcedure:
@@ -6532,6 +6562,10 @@ func (UnimplementedUIHandler) Me(context.Context, *connect.Request[v1.MeRequest]
 
 func (UnimplementedUIHandler) AuthOptions(context.Context, *connect.Request[v1.AuthOptionsRequest]) (*connect.Response[v1.AuthOptionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.AuthOptions is not implemented"))
+}
+
+func (UnimplementedUIHandler) RedeemSignInTicket(context.Context, *connect.Request[v1.RedeemSignInTicketRequest]) (*connect.Response[v1.SignInResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("silo.v1.UI.RedeemSignInTicket is not implemented"))
 }
 
 func (UnimplementedUIHandler) GetInvite(context.Context, *connect.Request[v1.GetInviteRequest]) (*connect.Response[v1.InviteInfo], error) {

@@ -95,12 +95,49 @@ public nonisolated struct Silo_V1_EgressApply: Sendable {
   /// own system resolvers. Empty, the gateway falls back to its resolv.conf.
   public var dnsServers: [String] = []
 
+  /// What of the operator's own network a client may reach (egress.block_private,
+  /// egress.allow). Absent, nothing internal is.
+  public var `internal`: Silo_V1_EgressInternal {
+    get {_internal ?? Silo_V1_EgressInternal()}
+    set {_internal = newValue}
+  }
+  /// Returns true if ``internal`` has been explicitly set.
+  public var hasInternal: Bool {self._internal != nil}
+  /// Clears the value of ``internal``. Subsequent reads from it will return its default value.
+  public mutating func clearInternal() {self._internal = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _operator: Silo_V1_EgressHostLists? = nil
   fileprivate var _limits: Silo_V1_EgressLimits? = nil
+  fileprivate var _internal: Silo_V1_EgressInternal? = nil
+}
+
+/// EgressInternal opens internal addresses (private, carrier-grade NAT,
+/// link-local, reserved) to the clients. Loopback, the unspecified address and
+/// the never ranges stay refused whatever it says.
+public nonisolated struct Silo_V1_EgressInternal: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Every internal address is reachable but link-local and cloud metadata
+  /// ones, which only allow opens.
+  public var `open`: Bool = false
+
+  /// Internal addresses reachable even while closed: an IP or CIDR, each
+  /// optionally with one port (10.0.4.20, 10.0.5.0/24, 192.168.1.5:8080).
+  public var allow: [String] = []
+
+  /// CIDRs no client reaches however open: the pool the clients' own networks
+  /// are carved from, so one Bot never reaches another's box.
+  public var never: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// EgressClient is one container on its own internal network. The gateway
@@ -494,7 +531,7 @@ nonisolated extension Silo_V1_EgressDown: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Silo_V1_EgressApply: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EgressApply"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}clients\0\u{1}bots\0\u{1}operator\0\u{3}ca_cert\0\u{3}ca_key\0\u{3}cp_addr\0\u{1}limits\0\u{1}feeds\0\u{3}dns_servers\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}clients\0\u{1}bots\0\u{1}operator\0\u{3}ca_cert\0\u{3}ca_key\0\u{3}cp_addr\0\u{1}limits\0\u{1}feeds\0\u{3}dns_servers\0\u{1}internal\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -511,6 +548,7 @@ nonisolated extension Silo_V1_EgressApply: SwiftProtobuf.Message, SwiftProtobuf.
       case 7: try { try decoder.decodeSingularMessageField(value: &self._limits) }()
       case 8: try { try decoder.decodeRepeatedMessageField(value: &self.feeds) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.dnsServers) }()
+      case 10: try { try decoder.decodeSingularMessageField(value: &self._internal) }()
       default: break
       }
     }
@@ -548,6 +586,9 @@ nonisolated extension Silo_V1_EgressApply: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.dnsServers.isEmpty {
       try visitor.visitRepeatedStringField(value: self.dnsServers, fieldNumber: 9)
     }
+    try { if let v = self._internal {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -561,6 +602,47 @@ nonisolated extension Silo_V1_EgressApply: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs._limits != rhs._limits {return false}
     if lhs.feeds != rhs.feeds {return false}
     if lhs.dnsServers != rhs.dnsServers {return false}
+    if lhs._internal != rhs._internal {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Silo_V1_EgressInternal: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EgressInternal"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{1}allow\0\u{1}never\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.`open`) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.allow) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.never) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.`open` != false {
+      try visitor.visitSingularBoolField(value: self.`open`, fieldNumber: 1)
+    }
+    if !self.allow.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.allow, fieldNumber: 2)
+    }
+    if !self.never.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.never, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Silo_V1_EgressInternal, rhs: Silo_V1_EgressInternal) -> Bool {
+    if lhs.`open` != rhs.`open` {return false}
+    if lhs.allow != rhs.allow {return false}
+    if lhs.never != rhs.never {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

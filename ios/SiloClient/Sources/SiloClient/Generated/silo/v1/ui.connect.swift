@@ -25,6 +25,12 @@ public protocol Silo_V1_UiClientInterface: Sendable {
     @available(iOS 13, *)
     func `authOptions`(request: Silo_V1_AuthOptionsRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_AuthOptionsResponse>
 
+    /// RedeemSignInTicket finishes a single sign-on started by a native app
+    /// (/auth/oidc/start?app=<challenge>): the ticket the callback handed the
+    /// app, with the verifier only the app holds, signs the app in.
+    @available(iOS 13, *)
+    func `redeemSignInTicket`(request: Silo_V1_RedeemSignInTicketRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_SignInResponse>
+
     @available(iOS 13, *)
     func `getInvite`(request: Silo_V1_GetInviteRequest, headers: Connect.Headers) async -> ResponseMessage<Silo_V1_InviteInfo>
 
@@ -940,6 +946,11 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
     @available(iOS 13, *)
     public func `authOptions`(request: Silo_V1_AuthOptionsRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_AuthOptionsResponse> {
         return await self.client.unary(path: "/silo.v1.UI/AuthOptions", idempotencyLevel: .unknown, request: request, headers: headers)
+    }
+
+    @available(iOS 13, *)
+    public func `redeemSignInTicket`(request: Silo_V1_RedeemSignInTicketRequest, headers: Connect.Headers = [:]) async -> ResponseMessage<Silo_V1_SignInResponse> {
+        return await self.client.unary(path: "/silo.v1.UI/RedeemSignInTicket", idempotencyLevel: .unknown, request: request, headers: headers)
     }
 
     @available(iOS 13, *)
@@ -2213,6 +2224,7 @@ public final class Silo_V1_UiClient: Silo_V1_UiClientInterface, Sendable {
             public static let signOut = Connect.MethodSpec(name: "SignOut", service: "silo.v1.UI", type: .unary)
             public static let me = Connect.MethodSpec(name: "Me", service: "silo.v1.UI", type: .unary)
             public static let authOptions = Connect.MethodSpec(name: "AuthOptions", service: "silo.v1.UI", type: .unary)
+            public static let redeemSignInTicket = Connect.MethodSpec(name: "RedeemSignInTicket", service: "silo.v1.UI", type: .unary)
             public static let getInvite = Connect.MethodSpec(name: "GetInvite", service: "silo.v1.UI", type: .unary)
             public static let acceptInvite = Connect.MethodSpec(name: "AcceptInvite", service: "silo.v1.UI", type: .unary)
             public static let changeEmail = Connect.MethodSpec(name: "ChangeEmail", service: "silo.v1.UI", type: .unary)

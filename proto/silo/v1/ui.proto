@@ -13,6 +13,10 @@ service UI {
   // AuthOptions is how this server lets people sign in. The sign-in page asks
   // before anyone is signed in, as do GetInvite and AcceptInvite.
   rpc AuthOptions(AuthOptionsRequest) returns (AuthOptionsResponse);
+  // RedeemSignInTicket finishes a single sign-on started by a native app
+  // (/auth/oidc/start?app=<challenge>): the ticket the callback handed the
+  // app, with the verifier only the app holds, signs the app in.
+  rpc RedeemSignInTicket(RedeemSignInTicketRequest) returns (SignInResponse);
   rpc GetInvite(GetInviteRequest) returns (InviteInfo);
   rpc AcceptInvite(AcceptInviteRequest) returns (AcceptInviteResponse);
   // The signed-in user's own account.
@@ -437,6 +441,13 @@ message SignInResponse {
   bool needs_code = 3;
   // welcome: the first admin's first sign-in; the console opens Admin.
   bool welcome = 4;
+}
+
+message RedeemSignInTicketRequest {
+  string ticket = 1;
+  // verifier is the secret whose SHA-256, base64url without padding, the app
+  // sent as app= when it started the sign-in.
+  string verifier = 2;
 }
 
 message SignOutRequest {}

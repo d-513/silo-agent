@@ -1,5 +1,6 @@
 import Observation
 import SiloClient
+import AuthenticationServices
 import SwiftUI
 
 /// The signed-out app, one instrument in two steps: connect to a server (checked before any password
@@ -11,6 +12,7 @@ struct SignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var still
     @FocusState private var focus: Field?
+    @Environment(\.webAuthenticationSession) private var webAuth
 
     private enum Step: Hashable { case connect, account, code }
     private enum Field: Hashable { case server, email, password, code }
@@ -21,6 +23,14 @@ struct SignInView: View {
     }
 
     private var passwordOff: Bool { step == .account && model.serverOptions?.password == false }
+
+    /// Single sign-on is offered on the account step whenever the server has it.
+    private var sso: Bool { step == .account && model.serverOptions?.oidc == true }
+
+    private var ssoLabel: String {
+        let label = model.serverOptions?.oidcLabel ?? ""
+        return label.isEmpty ? "single sign-on" : label
+    }
 
     private var title: String {
         switch step {
@@ -35,9 +45,7 @@ struct SignInView: View {
         case .connect: "Your Bots live on your own server. Connect to it to talk to them, approve what they ask, and see what they made."
         case .code: "Enter the 6-digit code from your authenticator app, or one of your recovery codes."
         case .account:
-            passwordOff
-                ? "This server signs in with \(model.serverOptions?.oidcLabel.isEmpty == false ? model.serverOptions!.oidcLabel : "single sign-on") only, which the app cannot do yet. Sign in on the web client."
-                : nil
+            passwordOff ? "This server signs in with \(ssoLabel)." : nil
         }
     }
 
@@ -76,6 +84,9 @@ struct SignInView: View {
                     fields.padding(.top, 28)
                     if !passwordOff {
                         submit.padding(.top, 20).transition(.opacity)
+                    }
+                    if sso {
+                        ssoButton.padding(.top, passwordOff ? 0 : 8).transition(.opacity)
                     }
                     foot
                 }
@@ -213,6 +224,40 @@ struct SignInView: View {
         .animation(Motion.state, value: ready)
     }
 
+    /// Single sign-on in the system's browser sheet. The ink button when it is the only way in,
+    /// else a quieter one under the password's.
+    private var ssoButton: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                Task {
+                    await model.signInWithSSO { url in
+                        try await webAuth.authenticate(
+                            using: url, callbackURLScheme: SingleSignOn.callbackScheme,
+                            preferredBrowserSession: .shared)
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if passwordOff && model.signingIn {
+                        Spinner(size: 14, color: Theme.onInk)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                    Text(passwordOff && model.signingIn ? "Signing in…" : "Sign in with \(ssoLabel)")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .modifier(SSOStyle(primary: passwordOff))
+            .disabled(model.signingIn)
+            if passwordOff, let error = model.signInError {
+                Text(error)
+                    .font(.silo(13))
+                    .foregroundStyle(Theme.vermilion)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+    }
+
     @ViewBuilder
     private var foot: some View {
         switch step {
@@ -245,6 +290,14 @@ struct SignInView: View {
 }
 
 // MARK: - Pieces
+
+/// The single sign-on button's look: ink when it is the way in, ghost beside a password.
+private struct SSOStyle: ViewModifier {
+    let primary: Bool
+    func body(content: Content) -> some View {
+        if primary { content.buttonStyle(.ink) } else { content.buttonStyle(.ghost) }
+    }
+}
 
 /// The mark and the name, as on the web's sign-in card.
 struct AuthMark: View {

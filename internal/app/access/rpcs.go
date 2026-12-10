@@ -50,6 +50,7 @@ var RPCs = map[string]RPCNeed{
 	"SignOut":                  SignedIn,
 	"Me":                       SignedIn,
 	"AuthOptions":              Public,
+	"RedeemSignInTicket":       Public,
 	"GetInvite":                Public,
 	"AcceptInvite":             Public,
 	"ChangeEmail":              SignedIn,

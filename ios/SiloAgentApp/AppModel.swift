@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import Observation
 import SiloClient
@@ -276,6 +277,40 @@ final class AppModel {
             pickBot()
             startPolling()
             openPending()
+        } catch {
+            signInError = describe(error)
+        }
+    }
+
+    /// Single sign-on: `authenticate` shows the browser sheet at the start address and answers the
+    /// `silo://` address the round trip ended at (SwiftUI's `webAuthenticationSession`).
+    func signInWithSSO(_ authenticate: (URL) async throws -> URL) async {
+        guard !signingIn, !serverURL.isEmpty else { return }
+        let verifier = SingleSignOn.verifier()
+        guard let start = SingleSignOn.startURL(server: serverURL, verifier: verifier) else { return }
+        signingIn = true
+        signInError = nil
+        defer { signingIn = false }
+        let host = serverURL
+        do {
+            let back = try await authenticate(start)
+            guard serverURL == host else { return }
+            switch SingleSignOn.outcome(back) {
+            case .failed(let words):
+                signInError = words
+            case .ticket(let ticket):
+                let signedIn = try await client.redeemSignInTicket(ticket: ticket, verifier: verifier)
+                restoreGeneration += 1
+                restoring = false
+                restoreError = nil
+                user = signedIn
+                await refreshBots()
+                pickBot()
+                startPolling()
+                openPending()
+            }
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            // Closing the sheet is not a failure.
         } catch {
             signInError = describe(error)
         }

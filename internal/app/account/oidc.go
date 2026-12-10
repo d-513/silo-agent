@@ -59,11 +59,17 @@ type oidcState struct {
 	provider *oidc.Provider
 	// flows are sign-ins that left for the provider and have not come back.
 	flows map[string]oidcFlow
+	// tickets are native apps' finished sign-ins waiting to be redeemed, by
+	// the ticket's hash (oidc_app.go).
+	tickets map[string]appTicket
 }
 
 type oidcFlow struct {
 	nonce, verifier, rd string
-	exp                 time.Time
+	// app is a native app's PKCE challenge; the callback hands that app a
+	// ticket instead of setting a session cookie.
+	app string
+	exp time.Time
 }
 
 // OIDCRedirectURL is the callback address to register at the provider.
@@ -111,8 +117,14 @@ func (s *Service) oauthConfig(p *oidc.Provider, o config.OIDC, r *http.Request) 
 }
 
 // ServeOIDCStart sends the browser to the provider. ?rd= is where to land
-// afterwards: a plain path on this site.
+// afterwards: a plain path on this site. ?app= is a native app's PKCE
+// challenge (oidc_app.go).
 func (s *Service) ServeOIDCStart(w http.ResponseWriter, r *http.Request) {
+	app := r.URL.Query().Get("app")
+	if app != "" && !appChallenge.MatchString(app) {
+		appFail(w, r, oidcErrFailed)
+		return
+	}
 	o := s.cfg().OIDC
 	if !o.On() {
 		s.oidcFail(w, r, oidcErrOff, nil)
@@ -124,6 +136,9 @@ func (s *Service) ServeOIDCStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state, nonce, verifier := ids.Token(), ids.Token(), oauth2.GenerateVerifier()
+	if app != "" {
+		state = appStatePrefix + state
+	}
 	now := time.Now()
 	s.oidc.mu.Lock()
 	if s.oidc.flows == nil {
@@ -134,7 +149,7 @@ func (s *Service) ServeOIDCStart(w http.ResponseWriter, r *http.Request) {
 			delete(s.oidc.flows, k)
 		}
 	}
-	s.oidc.flows[state] = oidcFlow{nonce: nonce, verifier: verifier, rd: landing(r.URL.Query().Get("rd")), exp: now.Add(oidcPending)}
+	s.oidc.flows[state] = oidcFlow{nonce: nonce, verifier: verifier, rd: landing(r.URL.Query().Get("rd")), app: app, exp: now.Add(oidcPending)}
 	s.oidc.mu.Unlock()
 	// The cookie ties the round trip to this browser: a callback link made in
 	// someone else's browser signs nobody in here.
@@ -238,6 +253,10 @@ func (s *Service) ServeOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		s.oidcFail(w, r, code, err)
 		return
 	}
+	if flow.app != "" {
+		s.appHandOff(w, r, u, flow.app)
+		return
+	}
 	if err := s.signIn(w, r, u, MethodOIDC); err != nil {
 		log.Printf("oidc sign-in: session: %v", err)
 		http.Error(w, "could not sign you in", http.StatusInternalServerError)
@@ -327,6 +346,11 @@ func (s *Service) resolve(who identity, o config.OIDC) (*db.User, string, error)
 func (s *Service) oidcFail(w http.ResponseWriter, r *http.Request, code string, err error) {
 	if err != nil {
 		log.Printf("oidc sign-in: %s: %v", code, s.maskOIDC(err.Error()))
+	}
+	// A native app's round trip ends in the app, which words the code itself.
+	if appFlow(r.URL.Query().Get("state")) || (r.URL.Path == OIDCStartPath && r.URL.Query().Get("app") != "") {
+		appFail(w, r, code)
+		return
 	}
 	http.Redirect(w, r, "/signin?error="+url.QueryEscape(code), http.StatusFound)
 }
