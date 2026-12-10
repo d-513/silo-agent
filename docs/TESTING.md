@@ -147,6 +147,8 @@ real box and found through `SearchKnowledge`.
 | `xcodebuild -project ios/silo-agent.xcodeproj -scheme MyApp -destination 'platform=iOS Simulator,id=<iOS 27 sim>' build` | The app and both extensions |
 | `xcodebuild -project ios/silo-agent.xcodeproj -scheme MyApp -destination 'generic/platform=iOS' -configuration Release CODE_SIGNING_ALLOWED=NO build` | The device build, the only one that compiles CallKit (`CallSystem` is behind `targetEnvironment(simulator)`) |
 
+**On a phone:** pick it in Xcode and Run. Every bundle ID and the App Group hang off one project setting, `SILO_ID_PREFIX` (`org.siloagent`; the group is `group.$(SILO_ID_PREFIX).silo`), signed automatically by the project's team. Another Apple account cannot register those IDs: it sets its own team and its own prefix (Xcode's build settings, or `SILO_ID_PREFIX=… DEVELOPMENT_TEAM=…` on `xcodebuild` with `-allowProvisioningUpdates`). Apple refuses any ID under Xcode's `devplaceholder.` prefix. From a Nix shell, run `xcodebuild` as `env -u LIBRARY_PATH xcodebuild …`.
+
 DEBUG builds sign in and open a screen from the environment, so a build can be checked without tapping. Set these as `SIMCTL_CHILD_<name>` on `xcrun simctl launch`, then `xcrun simctl io <sim> screenshot x.png`:
 
 | Variable | Effect |

@@ -26,6 +26,6 @@
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
-	<string>devplaceholder.$(PROJECT_UNIQUE_VALUE:identifier).MyApp</string>
+	<string>$(SILO_ID_PREFIX).MyApp</string>
 </dict>
 </plist>
