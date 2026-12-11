@@ -562,3 +562,29 @@ func (sess *session) remove(ctx context.Context, ref string) (string, error) {
 	}
 	return p, nil
 }
+
+// removeIf deletes one object only while it still has the ETag it was read
+// with, so a change made meanwhile is not thrown away.
+func (sess *session) removeIf(ctx context.Context, p, etag string) error {
+	u := *sess.base
+	u.Path, u.RawQuery = p, ""
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, u.String(), nil)
+	if err != nil {
+		return err
+	}
+	if etag != "" {
+		req.Header.Set("If-Match", quoteETag(etag))
+	}
+	resp, err := sess.http.Do(req)
+	if err != nil {
+		return friendly("delete the event", err)
+	}
+	defer resp.Body.Close()
+	switch {
+	case resp.StatusCode/100 == 2:
+		return nil
+	case resp.StatusCode == http.StatusPreconditionFailed:
+		return errors.New("the event changed on the server since it was read; read it again and retry")
+	}
+	return fmt.Errorf("could not delete the event: %s %s", resp.Status, said(resp))
+}

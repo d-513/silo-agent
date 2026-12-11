@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -481,6 +482,7 @@ type eventArgs struct {
 	Attendees       *[]string
 	RRule           *string `json:"rrule"`
 	ReminderMinutes *int    `json:"reminder_minutes"`
+	Reminders       *[]int  `json:"reminders"`
 }
 
 func str(p *string) string {
@@ -588,8 +590,13 @@ func (a eventArgs) apply(ev *ical.Component, organizer string) error {
 			ev.Props.Set(p)
 		}
 	}
-	if a.ReminderMinutes != nil {
-		setReminder(ev, *a.ReminderMinutes, text(ev, ical.PropSummary))
+	switch {
+	case a.Reminders != nil && a.ReminderMinutes != nil:
+		return errors.New("give reminders or reminder_minutes, not both")
+	case a.Reminders != nil:
+		setReminders(ev, *a.Reminders, text(ev, ical.PropSummary))
+	case a.ReminderMinutes != nil:
+		setReminders(ev, []int{*a.ReminderMinutes}, text(ev, ical.PropSummary))
 	}
 	return nil
 }
@@ -713,4 +720,53 @@ func deleteEvent(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw jso
 		return nil, err
 	}
 	return map[string]any{"deleted": p}, nil
+}
+
+func moveEvent(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.RawMessage) (any, error) {
+	var a struct{ Href, Calendar string }
+	if err := decode(raw, &a); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(a.Calendar) == "" {
+		return nil, errors.New("calendar is required: the name or path to move the event to")
+	}
+	sess, err := connect(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	target, err := sess.calendar(a.Calendar)
+	if err != nil {
+		return nil, err
+	}
+	co, err := sess.get(ctx, a.Href)
+	if err != nil {
+		return nil, err
+	}
+	ev := master(co.Data)
+	if ev == nil {
+		return nil, errors.New("that object holds no event")
+	}
+	dir := path.Dir(trimSlash(co.Path))
+	if dir == trimSlash(target.Path) {
+		return nil, fmt.Errorf("the event is already in %s", or(target.Name, target.Path))
+	}
+	// The object is copied as it is (every occurrence, alarm, attendee and
+	// time zone) under the same name, then the original goes. WebDAV MOVE
+	// between calendars is refused by some servers (iCloud), so it is not
+	// used.
+	p := trimSlash(target.Path) + "/" + path.Base(co.Path)
+	if err := sess.put(ctx, p, co.Data, "", true); err != nil {
+		return nil, fmt.Errorf("could not copy the event to %s: %w", or(target.Name, target.Path), err)
+	}
+	if err := sess.removeIf(ctx, co.Path, co.ETag); err != nil {
+		// Leave no second copy behind: take the new one back.
+		if _, undo := sess.remove(ctx, p); undo != nil {
+			return nil, fmt.Errorf("%w; the event is now in both calendars (%s and %s)", err, co.Path, p)
+		}
+		return nil, fmt.Errorf("%w; nothing was moved", err)
+	}
+	return map[string]any{
+		"href": p, "was": co.Path, "uid": text(ev, ical.PropUID),
+		"calendar": or(target.Name, target.Path), "summary": text(ev, ical.PropSummary),
+	}, nil
 }

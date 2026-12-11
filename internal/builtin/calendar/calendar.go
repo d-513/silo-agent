@@ -58,7 +58,8 @@ func (connector) Descriptor() builtin.Descriptor {
 			"description":      builtin.Prop("string", "Notes."),
 			"attendees":        builtin.List("string", "Attendee email addresses. Whether they get an invite depends on the server."),
 			"rrule":            builtin.Prop("string", "Recurrence rule, e.g. FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10."),
-			"reminder_minutes": builtin.Prop("integer", "Alert this many minutes before (0 = none)."),
+			"reminders":        builtin.List("integer", "Alerts, each this many minutes before the start; replaces every existing alert ([] = none)."),
+			"reminder_minutes": builtin.Prop("integer", "One alert this many minutes before (0 = none); replaces every existing alert. Use reminders for several."),
 		}
 	}
 	create := eventProps()
@@ -132,6 +133,11 @@ func (connector) Descriptor() builtin.Descriptor {
 			{Name: "update_event", Mode: security.Ask,
 				Description: "Change an event; omitted fields stay. Moving start keeps the length unless end is given. rrule \"\" removes recurrence. Applies to the whole series.",
 				Params:      builtin.Object(update, "href"), Run: updateEvent},
+			{Name: "move_event", Mode: security.Ask,
+				Description: "Move an event (the whole series if it recurs) to another calendar, unchanged: reminders, attendees and moved occurrences go with it. Returns its new href.",
+				Params: builtin.Object(map[string]any{
+					"href": href, "calendar": builtin.Prop("string", "The calendar to move it to: name or path from list_calendars."),
+				}, "href", "calendar"), Run: moveEvent},
 			{Name: "delete_event", Mode: security.Ask,
 				Description: "Delete an event (the whole series if it recurs).",
 				Params:      builtin.Object(map[string]any{"href": href}, "href"), Run: deleteEvent},

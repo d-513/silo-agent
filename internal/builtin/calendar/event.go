@@ -415,8 +415,10 @@ func setAttendees(ev *ical.Component, emails []string, organizer string) {
 	}
 }
 
-// setReminder replaces the alarms with one display alert, or none for 0.
-func setReminder(ev *ical.Component, minutes int, summary string) {
+// setReminders replaces the alarms with one display alert per offset, in
+// minutes before the start; none for an empty list. Offsets of 0 or less and
+// repeats are dropped.
+func setReminders(ev *ical.Component, minutes []int, summary string) {
 	kept := ev.Children[:0]
 	for _, c := range ev.Children {
 		if c.Name != ical.CompAlarm {
@@ -424,16 +426,20 @@ func setReminder(ev *ical.Component, minutes int, summary string) {
 		}
 	}
 	ev.Children = kept
-	if minutes <= 0 {
-		return
+	seen := map[int]bool{}
+	for _, m := range minutes {
+		if m <= 0 || seen[m] {
+			continue
+		}
+		seen[m] = true
+		a := ical.NewComponent(ical.CompAlarm)
+		setRaw(a, ical.PropAction, "DISPLAY")
+		a.Props.SetText(ical.PropDescription, or(summary, "Reminder"))
+		trig := ical.NewProp(ical.PropTrigger)
+		trig.SetDuration(-time.Duration(m) * time.Minute)
+		a.Props.Set(trig)
+		ev.Children = append(ev.Children, a)
 	}
-	a := ical.NewComponent(ical.CompAlarm)
-	setRaw(a, ical.PropAction, "DISPLAY")
-	a.Props.SetText(ical.PropDescription, or(summary, "Reminder"))
-	trig := ical.NewProp(ical.PropTrigger)
-	trig.SetDuration(-time.Duration(minutes) * time.Minute)
-	a.Props.Set(trig)
-	ev.Children = append(ev.Children, a)
 }
 
 // reminders lists relative alarm offsets in minutes before the start.

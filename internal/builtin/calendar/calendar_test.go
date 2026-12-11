@@ -492,3 +492,40 @@ func TestOutboundPolicyKeepsCalendarOffTheInside(t *testing.T) {
 		t.Fatal("the server was reached anyway")
 	}
 }
+
+func TestRemindersAndMove(t *testing.T) {
+	srv, cfg := setup(t)
+	out := call(t, "create_event", cfg, map[string]any{
+		"calendar": "Personal", "summary": "Dentist", "start": "2026-10-07T14:00", "reminders": []int{10, 1440, 10},
+		"rrule": "FREQ=WEEKLY;COUNT=3",
+	})
+	old := out["href"].(string)
+	rems := func(h string) []any { return call(t, "get_event", cfg, map[string]any{"href": h})["reminders"].([]any) }
+	if r := rems(old); len(r) != 2 || r[0].(float64) != 10 || r[1].(float64) != 1440 {
+		t.Fatalf("reminders, repeats dropped: %v", r)
+	}
+	if _, err := try("update_event", cfg, map[string]any{"href": old, "reminders": []int{5}, "reminder_minutes": 5}); err == nil {
+		t.Fatal("both reminder forms accepted")
+	}
+
+	moved := call(t, "move_event", cfg, map[string]any{"href": old, "calendar": "Work"})
+	href := moved["href"].(string)
+	if !strings.HasPrefix(href, caldavtest.Work) || moved["was"] != old || moved["uid"] != out["uid"] {
+		t.Fatalf("move: %v", moved)
+	}
+	if srv.Object(old) != nil || srv.Object(href) == nil {
+		t.Fatalf("old copy kept or new one missing: %v", srv.Paths())
+	}
+	ev := call(t, "get_event", cfg, map[string]any{"href": href})
+	if r := ev["reminders"].([]any); len(r) != 2 || ev["rrule"] != "FREQ=WEEKLY;COUNT=3" || ev["start"] != "2026-10-07T14:00:00+02:00" {
+		t.Fatalf("moved event changed: %v", ev)
+	}
+	if _, err := try("move_event", cfg, map[string]any{"href": href, "calendar": "Work"}); err == nil {
+		t.Fatal("move into its own calendar accepted")
+	}
+
+	call(t, "update_event", cfg, map[string]any{"href": href, "reminders": []int{}})
+	if r := rems(href); len(r) != 0 {
+		t.Fatalf("reminders [] clears: %v", r)
+	}
+}
