@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -47,6 +48,10 @@ func TestUpstreamFailureSaysWhatHappened(t *testing.T) {
 			502, "closed", "during the TLS handshake", true, false},
 		{"reset before answering", stageAnswer, &net.OpError{Op: "read", Err: &os.SyscallError{Syscall: "read", Err: syscall.ECONNRESET}},
 			502, "closed", "closed the connection without answering", true, false},
+		{"origin's alert", stageTLS, &net.OpError{Op: "remote error", Err: errors.New("tls: handshake failure")},
+			502, "tls_failed", "handshake failure", true, false},
+		{"the gateway's own TLS client", stageTLS, errors.New("tls: empty psk detected"),
+			502, "tls_client", "fault on the filter's side", false, false},
 		{"bad certificate", stageTLS, x509.HostnameError{Certificate: &x509.Certificate{}, Host: "site.example"},
 			502, "bad_certificate", "for another name", true, false},
 		{"internal address", stageDial, dialErr(&refusedAddr{addr: netip.MustParseAddr("10.0.0.5")}),

@@ -109,8 +109,16 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 	}
 	switch stage {
 	case stageTLS:
-		return failure{status: http.StatusBadGateway, reason: "tls_failed", site: true,
-			text: "the TLS handshake with " + host + " failed: " + plainErr(err) + "."}
+		if fromOrigin(err) {
+			return failure{status: http.StatusBadGateway, reason: "tls_failed", site: true,
+				text: "the TLS handshake with " + host + " failed: " + plainErr(err) + "."}
+		}
+		// The origin sent no alert: the gateway's own TLS client gave up
+		// (utls refusing a hello it built, a message it would not take).
+		// That is not the site's doing, and saying so would have a Bot
+		// give up on a site that works from any other client.
+		return failure{status: http.StatusBadGateway, reason: "tls_client",
+			text: "the filter's TLS client could not complete the handshake with " + host + ": " + plainErr(err) + ". This is a fault on the filter's side, not necessarily the site's; if it keeps happening, tell the owner."}
 	case stageAnswer:
 		return failure{status: http.StatusBadGateway, reason: "bad_answer", site: true,
 			text: host + " answered with something that is not valid HTTP: " + plainErr(err) + "."}
@@ -120,6 +128,12 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 	}
 	return failure{status: http.StatusBadGateway, reason: "unreachable", site: true,
 		text: "could not connect to " + where + ": " + plainErr(err) + "."}
+}
+
+// fromOrigin says whether a TLS error is the origin's: an alert it sent.
+func fromOrigin(err error) bool {
+	var oe *net.OpError
+	return errors.As(err, &oe) && oe.Op == "remote error"
 }
 
 // Text is the body the box reads.

@@ -161,7 +161,7 @@ func eachExtension(b []byte, f func(et uint16, data []byte)) {
 // because the gateway relays whichever protocol the origin picks (see
 // Proxy.mitm). A pre-shared key becomes a real one from the client's own
 // session cache (the box's ticket is the gateway's and means nothing to the
-// origin), left out while there is none, as a client's first visit has none.
+// origin), left out while there is none (Config.OmitEmptyPsk in dialTLS).
 //
 // only, when set, narrows ALPN to that one protocol and drops ALPS when it is
 // not h2: a connection whose box side already settled on HTTP/1.1 makes its
@@ -177,7 +177,7 @@ func mirrorSpec(raw []byte, only string) *utls.ClientHelloSpec {
 	}
 	exts := make([]utls.TLSExtension, 0, len(spec.Extensions))
 	for _, e := range spec.Extensions {
-		switch e := e.(type) {
+		switch e.(type) {
 		case *utls.ALPNExtension:
 			if only != "" {
 				exts = append(exts, &utls.ALPNExtension{AlpnProtocols: []string{only}})
@@ -187,8 +187,6 @@ func mirrorSpec(raw []byte, only string) *utls.ClientHelloSpec {
 			if only != "" && only != "h2" {
 				continue
 			}
-		case *utls.UtlsPreSharedKeyExtension:
-			e.OmitEmptyPsk = true
 		}
 		exts = append(exts, e)
 	}
@@ -222,9 +220,14 @@ type originHello struct {
 func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, error) {
 	// A hello with no pre-shared key resumes nothing, even when the cache
 	// holds a ticket for the origin: the client would not have resumed.
-	// (utls panics here otherwise.)
+	// (utls panics here otherwise.) A hello with one whose origin ticket the
+	// cache lacks (the box resumed with the gateway, not with the origin)
+	// leaves the extension out and makes a full handshake, as a browser
+	// with no ticket does. It must be the Config's flag: utls copies it onto
+	// the extension, so one set on the extension alone is overwritten and
+	// every such handshake fails "empty psk detected".
 	cfg := &utls.Config{ServerName: host, RootCAs: o.roots, ClientSessionCache: o.cache,
-		PreferSkipResumptionOnNilExtension: true}
+		PreferSkipResumptionOnNilExtension: true, OmitEmptyPsk: true}
 	var spec *utls.ClientHelloSpec
 	if o.hello != nil {
 		spec = mirrorSpec(o.hello, o.only)

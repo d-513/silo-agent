@@ -288,6 +288,55 @@ func TestTLSSessionResumesWithTheOrigin(t *testing.T) {
 	}
 }
 
+// A box that offers to resume its session with the gateway sends a
+// pre-shared key (from its second connection on, its cache holding the
+// gateway's ticket), but the gateway may hold no ticket of the origin's to put
+// in its place (an origin that issues none, a ticket spent or dropped from the
+// cache, another host than the one the box's ticket came from). The origin is then dialed
+// with a full handshake: utls refused it as an "empty psk", and Chromium's
+// every resumed connection to such a site failed (x.com after its first page).
+func TestResumingBoxReachesAnOriginWithNoTicket(t *testing.T) {
+	a := testApply(t)
+	ca, _ := LoadCA(a.CaCert, a.CaKey)
+	cfg := &tls.Config{SessionTicketsDisabled: true, GetCertificate: func(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
+		return ca.Cert(h.ServerName, time.Now())
+	}}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				tc := tls.Server(c, cfg)
+				defer tc.Close()
+				if tc.Handshake() != nil {
+					return
+				}
+				serveHeads(tc, make(chan string, 8))
+			}()
+		}
+	}()
+	gw, _, _, _ := gatewayTo(t, a, ln.Addr().String(), ModeTLS)
+	cache := tls.NewLRUClientSessionCache(4)
+	for range 3 {
+		raw, err := net.Dial("tcp", gw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = raw.SetDeadline(time.Now().Add(5 * time.Second))
+		tc := tls.Client(raw, &tls.Config{ServerName: "origin.test", RootCAs: ca.Pool(), ClientSessionCache: cache})
+		_, _ = io.WriteString(tc, "GET / HTTP/1.1\r\nHost: origin.test\r\nConnection: close\r\n\r\n")
+		readOK(t, bufio.NewReader(tc))
+		tc.Close()
+	}
+}
+
 // chromeSettings are a Chrome's SETTINGS, in its order.
 var chromeSettings = []http2.Setting{
 	{ID: http2.SettingHeaderTableSize, Val: 65536},
