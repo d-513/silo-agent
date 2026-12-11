@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import sys
+import types
+
 import silo_runtime
 
 
@@ -16,6 +19,103 @@ def test_chrome_page_ensures():
         pass
     if seen[:1] != [("/v1/tools/call", "desktop", "chrome")]:
         raise SystemExit(f"ensure first: {seen}")
+
+
+def _fake_playwright():
+    """A stand-in playwright.sync_api: each connect is a new Chromium, and
+    `dead` makes the current one behave as after a restart."""
+    mod = types.ModuleType("playwright.sync_api")
+
+    class Error(Exception):
+        pass
+
+    class TargetClosedError(Error):
+        pass
+
+    state = {"connects": 0, "starts": 0, "stops": 0, "running": 0}
+
+    class Page:
+        def __init__(self, n):
+            self.n = n
+
+    class Context:
+        def __init__(self, browser):
+            self.browser = browser
+
+        @property
+        def pages(self):
+            if self.browser.dead:
+                raise TargetClosedError("Target page, context or browser has been closed")
+            return [Page(self.browser.n)]
+
+    class Browser:
+        def __init__(self, n):
+            self.n = n
+            self.dead = False
+            self.unplugged = False
+
+        def is_connected(self):
+            return not self.unplugged
+
+        @property
+        def contexts(self):
+            return [Context(self)]
+
+    class Chromium:
+        def connect_over_cdp(self, url):
+            state["connects"] += 1
+            return Browser(state["connects"])
+
+    class PW:
+        chromium = Chromium()
+
+        def stop(self):
+            state["stops"] += 1
+            state["running"] -= 1
+
+    class Starter:
+        def start(self):
+            if state["running"]:
+                raise Error("a second sync_playwright while one runs")
+            state["starts"] += 1
+            state["running"] += 1
+            return PW()
+
+    mod.Error = Error
+    mod.sync_playwright = Starter
+    pkg = types.ModuleType("playwright")
+    pkg.sync_api = mod
+    sys.modules["playwright"] = pkg
+    sys.modules["playwright.sync_api"] = mod
+    return state
+
+
+def test_chrome_page_reconnects_after_a_restart():
+    saved = dict(sys.modules)
+    try:
+        state = _fake_playwright()
+        silo_runtime._post = lambda path, body: {}
+        silo_runtime._pw = None
+        silo_runtime._browser = None
+        if silo_runtime.chrome_page().n != 1:
+            raise SystemExit("first connect")
+        if silo_runtime.chrome_page().n != 1 or state["connects"] != 1:
+            raise SystemExit(f"a live connection is reused: {state}")
+        # Chromium restarted, the connection still looks up: TargetClosedError.
+        silo_runtime._browser.dead = True
+        if silo_runtime.chrome_page().n != 2:
+            raise SystemExit(f"reconnect after TargetClosedError: {state}")
+        # Chromium gone, and Playwright knows it.
+        silo_runtime._browser.unplugged = True
+        if silo_runtime.chrome_page().n != 3:
+            raise SystemExit(f"reconnect after a disconnect: {state}")
+        if state["running"] != 1 or state["stops"] != 2:
+            raise SystemExit(f"each old driver stopped: {state}")
+    finally:
+        sys.modules.clear()
+        sys.modules.update(saved)
+        silo_runtime._pw = None
+        silo_runtime._browser = None
 
 
 def test_web_search_call():
@@ -157,6 +257,7 @@ def test_mail_calls():
 
 if __name__ == "__main__":
     test_chrome_page_ensures()
+    test_chrome_page_reconnects_after_a_restart()
     test_web_search_call()
     test_web_search_many_call()
     test_transcribe_call()

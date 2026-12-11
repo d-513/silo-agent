@@ -76,21 +76,68 @@ def chrome_page():
     scripted runs over many pages; navigating, logging in and filling forms
     are the desktop loop.
 
+    A Chromium that was closed or restarted since the last call is connected
+    to again: a Page from before is dead, so call chrome_page() again rather
+    than keep one in a variable across a restart.
+
     Raises while the owner has paused the desktop: they are in control.
     """
     global _pw, _browser
     call("desktop", "chrome", {})
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error, sync_playwright
 
-    if _browser is None:
-        _pw = sync_playwright().start()
-        _browser = _pw.chromium.connect_over_cdp(_CDP)
+    for attempt in range(2):
+        if _browser is not None and not _connected(_browser):
+            _drop_browser()
+        if _browser is None:
+            _pw = sync_playwright().start()
+            try:
+                _browser = _pw.chromium.connect_over_cdp(_CDP)
+            except BaseException:
+                _drop_browser()
+                raise
+        try:
+            return _open_page(_browser)
+        except Error:
+            # The connection outlived its Chromium (TargetClosedError and
+            # the like): start over once, the second time it is real.
+            _drop_browser()
+            if attempt:
+                raise
+
+
+def _connected(browser) -> bool:
+    try:
+        return bool(browser.is_connected())
+    except Exception:
+        return False
+
+
+def _open_page(browser):
     for _ in range(25):
-        if _browser.contexts and _browser.contexts[0].pages:
-            return _browser.contexts[0].pages[-1]
+        if browser.contexts and browser.contexts[0].pages:
+            return browser.contexts[0].pages[-1]
         time.sleep(0.1)
-    ctx = _browser.contexts[0] if _browser.contexts else _browser.new_context()
+    ctx = browser.contexts[0] if browser.contexts else browser.new_context()
     return ctx.new_page()
+
+
+def _drop_browser():
+    """Forget the Chromium connection and stop its Playwright driver.
+
+    Never browser.close(): on a CDP connection that can close the owner's
+    Chromium. Stopping the driver is what lets the next call start a new
+    one (a second sync_playwright() while one runs fails).
+    """
+    global _pw, _browser
+    pw = _pw
+    _pw = None
+    _browser = None
+    if pw is not None:
+        try:
+            pw.stop()
+        except Exception:
+            pass
 
 
 def look() -> str:
