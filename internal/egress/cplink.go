@@ -2,9 +2,9 @@ package egress
 
 import (
 	"context"
+	"log"
 	"net"
 	"net/netip"
-	"time"
 )
 
 // CPLink is the plain TCP forward that carries a worker's or a bridge's
@@ -48,16 +48,7 @@ func cpDialer() *net.Dialer { return &net.Dialer{Resolver: engineResolver} }
 
 // Serve accepts CP-link connections until ctx ends.
 func (l *CPLink) Serve(ctx context.Context, ln net.Listener) error {
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return err
-		}
-		go l.forward(ctx, conn)
-	}
+	return serveConns(ctx.Done(), ln, "a control plane link", func(conn net.Conn) { l.forward(ctx, conn) })
 }
 
 func (l *CPLink) forward(ctx context.Context, conn net.Conn) {
@@ -72,13 +63,15 @@ func (l *CPLink) forward(ctx context.Context, conn net.Conn) {
 	if target == "" {
 		return
 	}
-	up, err := l.dial(ctx, "tcp", target)
+	dctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
+	up, err := l.dial(dctx, "tcp", target)
 	if err != nil {
+		log.Printf("egress: the control plane at %s: %s", target, plainErr(err))
 		return
 	}
 	defer up.Close()
 	// The CP's h2c stream is bidirectional and long-lived; keep it up until
 	// either side ends.
-	_ = conn.SetDeadline(time.Time{})
 	splice(conn, conn, up)
 }

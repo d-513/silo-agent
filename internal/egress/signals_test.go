@@ -1,8 +1,10 @@
 package egress
 
 import (
+	"math/rand/v2"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDefaultSinks(t *testing.T) {
@@ -175,5 +177,44 @@ func TestExecutable(t *testing.T) {
 		if _, ok := executable([]byte(c.head), c.ct); ok != c.ok {
 			t.Errorf("executable(%q, %q) = %v, want %v", c.head, c.ct, ok, c.ok)
 		}
+	}
+}
+
+// Looking for what a credential begins with finds what its pattern would
+// anywhere, and a text made of beginnings costs no more than that did.
+func TestSecretShapesAreFoundWhereverTheyAre(t *testing.T) {
+	bits := []string{"AKIA", "IOSFODNN7EXAMPLE", "ghp_", "github_pat_", "glpat-", "sk-", "proj-", "ant-", "api03-", "or-v1-", "T3BlbkFJ", "xox", "b-", "AIza",
+		"sk_live_", "-----BEGIN ", "RSA ", "PRIVATE KEY", "-----", " ", "=", "_", "-", "\n", "é", strings.Repeat("a1", 11), strings.Repeat("Q", 35), strings.Repeat("0f", 32), strings.Repeat("Zz9", 30)}
+	rnd := rand.New(rand.NewPCG(1, 2))
+	found := 0
+	for range 30000 {
+		var b strings.Builder
+		for range 1 + rnd.IntN(9) {
+			b.WriteString(bits[rnd.IntN(len(bits))])
+		}
+		s := b.String()
+		for i := range secretShapes {
+			p := &secretShapes[i]
+			want := p.all.MatchString(s)
+			if got := p.in(s); got != want {
+				t.Fatalf("%s in %q = %v, want %v", p.name, s, got, want)
+			}
+			if want {
+				found++
+			}
+		}
+	}
+	if found < 100 {
+		t.Fatalf("only %d of the texts had one", found)
+	}
+	begin := time.Now()
+	if name, ok := findSecretShape(strings.Repeat("sk-", payloadCap/3), "example.com"); ok {
+		t.Fatalf("found a %s", name)
+	}
+	if took := time.Since(begin); took > 2*time.Second {
+		t.Fatalf("it took %v", took)
+	}
+	if _, ok := findSecretShape(strings.Repeat("sk- ", 1000)+"AKIAIOSFODNN7EXAMPLE", "example.com"); !ok {
+		t.Fatal("one behind a thousand beginnings was missed")
 	}
 }

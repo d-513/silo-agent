@@ -10,7 +10,6 @@ import (
 	"os"
 	"strings"
 	"syscall"
-	"time"
 )
 
 // Stages of a request at which the origin can fail.
@@ -21,10 +20,6 @@ const (
 	stageAnswer = "answer"
 	stageBody   = "body"
 )
-
-// answerTimeout is how long an origin has, once the request is sent, to start
-// answering (its status line and headers). A variable for tests.
-var answerTimeout = 2 * time.Minute
 
 // failure is what the box is told when the gateway could not get an answer
 // from the origin, worded so whoever reads it (a Bot, mostly) knows what went
@@ -51,9 +46,13 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 	where := fmt.Sprintf("%s on port %d", host, port)
 	var ra *refusedAddr
 	if errors.As(err, &ra) {
-		if ra.list != "" {
+		switch {
+		case ra.list != "":
 			return failure{status: http.StatusForbidden, reason: "threat_list", block: true,
 				text: fmt.Sprintf("%s resolves to %s, which is on threat list %s.", host, ra.addr, ra.list)}
+		case ra.rule != "":
+			return failure{status: http.StatusForbidden, reason: "blocked_host", block: true,
+				text: fmt.Sprintf("%s resolves to %s, which is on the %s.", host, ra.addr, ra.rule)}
 		}
 		return failure{status: http.StatusForbidden, reason: "private", block: true,
 			text: fmt.Sprintf("%s resolves to an internal address (%s), which Bots may not reach.", host, ra.addr)}
@@ -71,12 +70,9 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 		return failure{status: http.StatusBadGateway, reason: "dns_failed",
 			text: "looking up " + host + " failed: " + de.Err + ". Try again in a moment."}
 	}
-	var certErr x509.UnknownAuthorityError
-	var hostErr x509.HostnameError
-	var invalid x509.CertificateInvalidError
-	if errors.As(err, &certErr) || errors.As(err, &hostErr) || errors.As(err, &invalid) || strings.Contains(err.Error(), "x509:") {
+	if badCertificate(err) {
 		return failure{status: http.StatusBadGateway, reason: "bad_certificate", site: true,
-			text: fmt.Sprintf("%s's HTTPS certificate is not valid (%s): it is expired, self-signed or for another name. The filter checks every site's certificate and does not pass one that fails.", host, certProblem(err))}
+			text: fmt.Sprintf("%s's HTTPS certificate is not valid: %s. The filter checks every site's certificate and does not pass one that fails.", host, certProblem(err))}
 	}
 	switch {
 	case errors.Is(err, syscall.ECONNREFUSED):
@@ -86,12 +82,19 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 		return failure{status: http.StatusBadGateway, reason: "unreachable", site: true,
 			text: "there is no route to " + where + "."}
 	case isTimeout(err):
-		if stage == stageAnswer {
+		switch stage {
+		case stageAnswer:
 			return failure{status: http.StatusGatewayTimeout, reason: "no_answer", site: true,
 				text: fmt.Sprintf("%s accepted the request but did not start answering within %s.", host, answerTimeout)}
+		case stageSend:
+			return failure{status: http.StatusGatewayTimeout, reason: "no_answer", site: true,
+				text: host + " went silent while the request was being sent."}
+		case stageTLS:
+			return failure{status: http.StatusGatewayTimeout, reason: "timeout", site: true,
+				text: fmt.Sprintf("%s took the connection but did not finish the TLS handshake within %s: the site is overloaded, or something on the way drops it.", host, originHandshake)}
 		}
 		return failure{status: http.StatusGatewayTimeout, reason: "timeout", site: true,
-			text: fmt.Sprintf("%s did not answer within %s: the site is down, overloaded, or does not take connections on that port.", where, originTimeout)}
+			text: fmt.Sprintf("%s did not answer within %s: the site is down, overloaded, or does not take connections on that port.", where, connectTimeout)}
 	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.EPIPE), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		switch stage {
 		case stageTLS:
@@ -130,6 +133,15 @@ func upstreamFailure(stage, host string, port int, err error) failure {
 		text: "could not connect to " + where + ": " + plainErr(err) + "."}
 }
 
+// badCertificate says whether err is the gateway turning down the origin's
+// certificate.
+func badCertificate(err error) bool {
+	var certErr x509.UnknownAuthorityError
+	var hostErr x509.HostnameError
+	var invalid x509.CertificateInvalidError
+	return errors.As(err, &certErr) || errors.As(err, &hostErr) || errors.As(err, &invalid) || strings.Contains(err.Error(), "x509:")
+}
+
 // fromOrigin says whether a TLS error is the origin's: an alert it sent.
 func fromOrigin(err error) bool {
 	var oe *net.OpError
@@ -164,11 +176,11 @@ func certProblem(err error) string {
 	case errors.As(err, &hostErr):
 		return "it is for another name"
 	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
-		return "expired or not yet valid"
+		return "it is expired, or not valid yet"
 	}
 	var unknown x509.UnknownAuthorityError
 	if errors.As(err, &unknown) {
-		return "signed by an authority nobody trusts"
+		return "it is signed by an authority nobody trusts"
 	}
 	return plainErr(err)
 }

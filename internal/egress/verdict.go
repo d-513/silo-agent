@@ -26,6 +26,11 @@ type Request struct {
 	// Secure is set when what is sent travels encrypted to a verified origin:
 	// only then may a surrogate become its real value.
 	Secure bool
+	// Addrs are the addresses the flow goes to, when they are known: those of
+	// the connection it is sent on. nil looks the host up. A request on an
+	// open connection must never wait for a lookup, let alone for one that
+	// could no longer change where it goes.
+	Addrs []netip.Addr
 }
 
 // Verdict is the filter's answer. Block carries human words the Box sees;
@@ -47,11 +52,17 @@ type Guard struct {
 	Feeds *Feeds
 	Rep   *Reporter
 	// Resolve turns a host into the addresses the gateway would dial; it is
-	// where the private-address check bites.
+	// where the private-address check bites, and the dial goes by the same
+	// answer.
 	Resolve func(ctx context.Context, host string) ([]netip.Addr, error)
-	// Now is a seam for tests.
-	Now   func() time.Time
-	sinks sinkSet
+	// Forget, when set, says the addresses Resolve gave for a host did not
+	// work.
+	Forget func(host string)
+	// Now is a seam for tests, and so is connect: one TCP connection to a
+	// literal address.
+	Now     func() time.Time
+	connect func(ctx context.Context, network, addr string) (net.Conn, error)
+	sinks   sinkSet
 }
 
 // NewGuard wires a guard over an applied state. A nil resolver uses the
@@ -96,7 +107,7 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 		return Verdict{Block: true, Reason: "blocked_host", Detail: "no host to reach"}
 	}
 	c := req.Client
-	if v := g.CheckHost(ctx, c, host, req.Port, req.Proto); v.Block {
+	if v := g.checkHost(ctx, c, host, req.Port, req.Proto, req.Addrs); v.Block {
 		return v
 	}
 
@@ -118,18 +129,11 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 		return Allow
 	}
 
-	payload := req.Payload
-	if c != nil {
-		payload = g.State.bot(c).withoutSurrogates(payload)
-	}
 	if p, ok := g.sinks.match(host, req.Path); ok {
 		return Verdict{Flag: true, Reason: "exfil_sink", Detail: "a place anything can post to: " + p}
 	}
-	if name, ok := findSecretShape(payload, host); ok {
-		return Verdict{Flag: true, Reason: "secret_shape", Detail: "a " + name + " in the request"}
-	}
-	if c != nil && g.State.bot(c).plainSecret(payload) {
-		return Verdict{Flag: true, Reason: "plain_secret", Detail: "one of the Bot's own secrets in the request"}
+	if v := g.CheckPayload(c, host, req.Payload); v.Flag {
+		return v
 	}
 	if randomDomain(host) {
 		return Verdict{Flag: true, Reason: "random_domain", Detail: "a machine-made-looking name: " + host}
@@ -150,11 +154,34 @@ func (g *Guard) Check(ctx context.Context, req Request) Verdict {
 	return Allow
 }
 
+// CheckPayload is the part of Check that reads what is sent: it only ever
+// flags. A body that streams is read by it as far as payloadCap once that much
+// has gone by, since a flag holds nothing up.
+func (g *Guard) CheckPayload(c *Client, host, payload string) Verdict {
+	if g == nil || g.State == nil || payload == "" || g.State.trusted(c, host) {
+		return Allow
+	}
+	if c != nil {
+		payload = g.State.bot(c).withoutSurrogates(payload)
+	}
+	if name, ok := findSecretShape(payload, host); ok {
+		return Verdict{Flag: true, Reason: "secret_shape", Detail: "a " + name + " in the request"}
+	}
+	if c != nil && g.State.bot(c).plainSecret(payload) {
+		return Verdict{Flag: true, Reason: "plain_secret", Detail: "one of the Bot's own secrets in the request"}
+	}
+	return Allow
+}
+
 // CheckHost is the part of Check that needs only where a flow goes: the
 // lists, the threat feeds, an address inside the operator's network, a port
 // browsers refuse. It blocks or allows, never flags, and counts nothing, so
 // it can be asked once for a connection before any request is read.
 func (g *Guard) CheckHost(ctx context.Context, c *Client, host string, port int, proto string) Verdict {
+	return g.checkHost(ctx, c, host, port, proto, nil)
+}
+
+func (g *Guard) checkHost(ctx context.Context, c *Client, host string, port int, proto string, addrs []netip.Addr) Verdict {
 	if g == nil || g.State == nil {
 		return Allow
 	}
@@ -172,7 +199,7 @@ func (g *Guard) CheckHost(ctx context.Context, c *Client, host string, port int,
 			return Verdict{Block: true, Reason: "threat_list", Detail: "on threat list " + id}
 		}
 	}
-	if v, ok := g.checkAddrs(ctx, c, host, port); ok {
+	if v, ok := g.checkAddrs(ctx, c, host, port, addrs); ok {
 		return v
 	}
 	// A web request to a port browsers refuse (mail, ssh, databases) is a way
@@ -216,20 +243,17 @@ func (g *Guard) CheckResponse(c *Client, host string, head []byte, contentType s
 
 // checkAddrs blocks a host that is, or resolves to, an address the box must
 // not reach (inside, unless the operator opened it; loopback and metadata),
-// one a block list covers, or one a
-// threat list names: the
-// address lists (Spamhaus DROP, compromised IPs) are of servers, and a name is
+// one a block list covers, or one a threat list names: the address lists (Spamhaus DROP, compromised IPs) are of servers, and a name is
 // how a box reaches one. The dial checks the address again (Guard.Dial), so a
-// name that answers differently the second time gains nothing.
-func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string, port int) (Verdict, bool) {
-	var addrs []netip.Addr
+// name that answers differently the second time gains nothing. known are the
+// addresses when the flow already has its connection.
+func (g *Guard) checkAddrs(ctx context.Context, c *Client, host string, port int, known []netip.Addr) (Verdict, bool) {
+	addrs := known
 	if a, err := netip.ParseAddr(host); err == nil {
 		addrs = []netip.Addr{a}
-	} else if g.Resolve != nil {
-		// The lookup is bounded: a name that will not resolve is not a block,
-		// the dial will say so.
-		ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		defer cancel()
+	} else if known == nil && g.Resolve != nil {
+		// A name that will not resolve is not a block: the dial, which goes
+		// by the same lookup, says so.
 		addrs, _ = g.Resolve(ctx, host)
 	}
 	for _, a := range addrs {

@@ -22,10 +22,6 @@ const (
 	// connection to the control plane. The CP tells the client to dial the
 	// gateway on this port.
 	DefaultCPLinkAddr = ":8443"
-	// maxConnsPerClient is how many connections one client may hold through
-	// the gateway at once, over every door. A browser keeps a few dozen; a
-	// box past this is flooding the one gateway every Bot shares.
-	maxConnsPerClient = 512
 	// addrsTTL is how long the gateway's own interface addresses are kept
 	// before they are asked again (each DNS answer needs one).
 	addrsTTL = 5 * time.Second
@@ -78,23 +74,34 @@ type Gateway struct {
 	socks *SOCKS
 	link  *CPLink
 
-	connMu sync.Mutex
-	conns  map[string]int
+	slots *slots
 
 	addrMu  sync.Mutex
 	addrs   []netip.Addr
 	addrsAt time.Time
 
-	// upstreams are the resolvers every lookup goes to (see Resolver).
+	// upstreams are the resolvers every lookup goes to (see Resolver), and
+	// names what they answered, kept across applies.
 	upstreams upstreams
+	names     *Names
+	v6        v6Routes
 }
 
 // New builds a gateway with empty state: everything passes until an apply.
 func New(cfg Config) *Gateway {
-	gw := &Gateway{cfg: cfg.withDefaults(), feeds: NewFeeds(nil), rep: NewReporter(nil), conns: map[string]int{}}
-	gw.guard.Store(NewGuard(nil, gw.feeds, gw.rep))
+	gw := &Gateway{cfg: cfg.withDefaults(), feeds: NewFeeds(nil), rep: NewReporter(nil), slots: newSlots()}
+	gw.names = newNames((&asker{upstreams: &gw.upstreams, fallback: gw.Resolver(), v6: gw.v6.get, search: searchList}).ask)
+	gw.guard.Store(gw.newGuard(nil))
 	gw.install()
 	return gw
+}
+
+// newGuard is a guard over s that looks names up through the gateway's own
+// memory of them.
+func (gw *Gateway) newGuard(s *State) *Guard {
+	g := NewGuard(s, gw.feeds, gw.rep)
+	g.Resolve, g.Forget = gw.names.Lookup, gw.names.Forget
+	return g
 }
 
 // install wires the listeners' seams to the gateway. It is idempotent.
@@ -102,8 +109,8 @@ func (gw *Gateway) install() {
 	// DNS over UDP knows only the source (rp_filter holds that to its own
 	// network); every TCP door reads both ends of the connection.
 	gw.dns = &DNS{Addr: gw.ownAddr, Client: gw.Client, Guard: gw.Guard, report: gw.reportVerdict}
-	gw.proxy = &Proxy{Client: gw.ClientOf, Guard: gw.Guard, Admit: gw.admit, report: gw.report, Traffic: gw.traffic}
-	gw.socks = &SOCKS{Client: gw.ClientOf, Guard: gw.Guard, Admit: gw.admit, report: gw.reportVerdict}
+	gw.proxy = &Proxy{Client: gw.ClientOf, Guard: gw.Guard, Slots: gw.slots, report: gw.report, Traffic: gw.traffic}
+	gw.socks = &SOCKS{Client: gw.ClientOf, Guard: gw.Guard, Slots: gw.slots, report: gw.reportVerdict}
 	gw.link = &CPLink{Target: gw.cpAddr, Client: gw.ClientOf}
 }
 
@@ -113,27 +120,6 @@ func (gw *Gateway) Client(remote netip.Addr) *Client { return gw.state.Load().Cl
 // ClientOf finds who a connection belongs to from both its ends.
 func (gw *Gateway) ClientOf(remote, local netip.Addr) *Client {
 	return gw.state.Load().ClientOf(remote, local)
-}
-
-// admit takes one of c's connection slots.
-func (gw *Gateway) admit(c *Client) (func(), bool) {
-	k := clientKey(c)
-	gw.connMu.Lock()
-	defer gw.connMu.Unlock()
-	if gw.conns[k] >= maxConnsPerClient {
-		return nil, false
-	}
-	gw.conns[k]++
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			gw.connMu.Lock()
-			defer gw.connMu.Unlock()
-			if gw.conns[k]--; gw.conns[k] <= 0 {
-				delete(gw.conns, k)
-			}
-		})
-	}, true
 }
 
 // Guard returns the state a connection reads: one whole apply.
@@ -147,7 +133,7 @@ func (gw *Gateway) Apply(a *v1.EgressApply) {
 	gw.state.Store(s)
 	gw.feeds.SetSpecs(a.GetFeeds())
 	gw.upstreams.set(a.GetDnsServers())
-	gw.guard.Store(NewGuard(s, gw.feeds, gw.rep))
+	gw.guard.Store(gw.newGuard(s))
 }
 
 // cpAddr is where a client's control-plane link is forwarded.
@@ -270,43 +256,27 @@ func (gw *Gateway) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer udp.Close()
 	start(func() error { return gw.dns.ServeUDP(ctx, udp) })
 
-	tcp, err := net.Listen("tcp", gw.cfg.DNSAddr)
-	if err != nil {
-		return err
+	for _, l := range []struct {
+		addr  string
+		serve func(ln net.Listener) error
+	}{
+		{gw.cfg.DNSAddr, func(ln net.Listener) error { return gw.dns.ServeTCP(ctx, ln) }},
+		{gw.cfg.ProxyAddr, func(ln net.Listener) error { return gw.proxy.Serve(ctx, ln, ModeProxy) }},
+		{gw.cfg.HTTPAddr, func(ln net.Listener) error { return gw.proxy.Serve(ctx, ln, ModeHTTP) }},
+		{gw.cfg.TLSAddr, func(ln net.Listener) error { return gw.proxy.Serve(ctx, ln, ModeTLS) }},
+		{gw.cfg.SOCKSAddr, func(ln net.Listener) error { return gw.socks.Serve(ctx, ln) }},
+		{gw.cfg.CPLinkAddr, func(ln net.Listener) error { return gw.link.Serve(ctx, ln) }},
+	} {
+		ln, err := net.Listen("tcp", l.addr)
+		if err != nil {
+			return err
+		}
+		defer ln.Close()
+		start(func() error { return l.serve(ln) })
 	}
-	start(func() error { return gw.dns.ServeTCP(ctx, tcp) })
-
-	proxyLn, err := net.Listen("tcp", gw.cfg.ProxyAddr)
-	if err != nil {
-		return err
-	}
-	start(func() error { return gw.proxy.Serve(ctx, proxyLn, ModeProxy) })
-
-	httpLn, err := net.Listen("tcp", gw.cfg.HTTPAddr)
-	if err != nil {
-		return err
-	}
-	start(func() error { return gw.proxy.Serve(ctx, httpLn, ModeHTTP) })
-
-	tlsLn, err := net.Listen("tcp", gw.cfg.TLSAddr)
-	if err != nil {
-		return err
-	}
-	start(func() error { return gw.proxy.Serve(ctx, tlsLn, ModeTLS) })
-
-	socksLn, err := net.Listen("tcp", gw.cfg.SOCKSAddr)
-	if err != nil {
-		return err
-	}
-	start(func() error { return gw.socks.Serve(ctx, socksLn) })
-
-	linkLn, err := net.Listen("tcp", gw.cfg.CPLinkAddr)
-	if err != nil {
-		return err
-	}
-	start(func() error { return gw.link.Serve(ctx, linkLn) })
 
 	start(func() error { return gw.refreshFeeds(ctx) })
 

@@ -39,8 +39,9 @@ const systemBundle = "/etc/ssl/certs/ca-certificates.crt"
 // SILO_EGRESS_CA carries the certificate for the container to install as
 // root before anything runs, and the rest points the runtimes that keep
 // their own store at the system bundle (requests and httpx use certifi, pip
-// its own) or at the certificate itself (Node reads only its bundled list
-// plus NODE_EXTRA_CA_CERTS).
+// its own, gRPC and so Google's SDKs theirs, Deno Mozilla's) or at the
+// certificate itself (Node reads only its bundled list plus
+// NODE_EXTRA_CA_CERTS).
 func caEnv(pem string) []string {
 	if pem == "" {
 		return nil
@@ -51,6 +52,8 @@ func caEnv(pem string) []string {
 		"SSL_CERT_FILE=" + systemBundle,
 		"REQUESTS_CA_BUNDLE=" + systemBundle,
 		"PIP_CERT=" + systemBundle,
+		"GRPC_DEFAULT_SSL_ROOTS_FILE_PATH=" + systemBundle,
+		"DENO_TLS_CA_STORE=system",
 	}
 }
 

@@ -2,10 +2,12 @@ package egress
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/netip"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -35,7 +37,7 @@ func TestOriginDialRefusesLoopback(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	if c, err := (*Guard)(nil).Dial(context.Background(), "tcp", ln.Addr().String()); err == nil {
+	if c, err := (*Guard)(nil).Dial(context.Background(), nil, "tcp", ln.Addr().String()); err == nil {
 		c.Close()
 		t.Fatal("the origin dial reached loopback")
 	} else if !strings.Contains(err.Error(), "internal address") {
@@ -43,15 +45,19 @@ func TestOriginDialRefusesLoopback(t *testing.T) {
 	}
 }
 
-// The verdict's lookup and the dial's are two lookups: a name that answers
+// The verdict and the dial each ask for the name's addresses: one that answers
 // outside for the first and inside for the second (DNS rebinding) is still
 // refused, because the dial checks the address it connects to.
 func TestSOCKSRebindIsRefusedAtTheDial(t *testing.T) {
 	s, _ := NewState(testApply(t))
 	b1 := s.Client(netip.MustParseAddr("10.213.1.1")) // Other protocols on
 	g := NewGuard(s, nil, nil)
+	asked := 0
 	g.Resolve = func(context.Context, string) ([]netip.Addr, error) {
-		return []netip.Addr{netip.MustParseAddr("93.184.215.14")}, nil
+		if asked++; asked == 1 {
+			return []netip.Addr{netip.MustParseAddr("93.184.215.14")}, nil
+		}
+		return []netip.Addr{netip.MustParseAddr("127.0.0.1")}, nil
 	}
 	inside := originEcho(t)
 	defer inside.Close()
@@ -106,5 +112,59 @@ func TestControlPlaneIsDialedThroughTheEnginesResolver(t *testing.T) {
 	d := cpDialer()
 	if d.Resolver == nil || d.Resolver == net.DefaultResolver || d.Resolver.Dial != nil {
 		t.Fatalf("the control plane's dialer resolves through %+v", d.Resolver)
+	}
+}
+
+// A name may answer with an address the lists allow for the verdict and one
+// they do not for the dial, so the lists are asked again about the address
+// actually connected to, and the refusal says whose list it was.
+func TestTheDialAsksTheBlockLists(t *testing.T) {
+	a := testApply(t)
+	a.Bots[0].Lists.Block = []string{"9.9.9.0/24"}
+	a.Operator.Block = []string{"8.8.8.8"}
+	s, err := NewState(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b1, b2 := s.Client(netip.MustParseAddr("10.213.1.1")), s.Client(netip.MustParseAddr("10.213.3.1"))
+	for _, tc := range []struct {
+		c     *Client
+		addr  string
+		whose string
+	}{{b1, "9.9.9.7", "Bot"}, {b2, "9.9.9.7", ""}, {b1, "8.8.8.8", "operator"}, {b2, "::ffff:8.8.8.8", "operator"}} {
+		answers := [][]netip.Addr{{netip.MustParseAddr("1.1.1.1")}, {netip.MustParseAddr(tc.addr)}}
+		g := NewGuard(s, nil, nil)
+		g.Resolve = func(context.Context, string) ([]netip.Addr, error) {
+			out := answers[0]
+			if len(answers) > 1 {
+				answers = answers[1:]
+			}
+			return out, nil
+		}
+		g.Forget = func(string) {}
+		var tried []string
+		g.connect = func(_ context.Context, _, addr string) (net.Conn, error) {
+			tried = append(tried, addr)
+			return nil, syscall.ECONNREFUSED
+		}
+		_, err := g.Dial(context.Background(), tc.c, "tcp", "site.example:443")
+		var ra *refusedAddr
+		if got := errors.As(err, &ra); got != (tc.whose != "") {
+			t.Errorf("%s: %v", tc.addr, err)
+			continue
+		}
+		if tc.whose == "" {
+			if len(tried) != 2 {
+				t.Errorf("%s: tried %v", tc.addr, tried)
+			}
+			continue
+		}
+		if len(tried) != 1 {
+			t.Errorf("%s: tried %v, want only the first", tc.addr, tried)
+		}
+		f := upstreamFailure("", "site.example", 443, err)
+		if f.reason != "blocked_host" || f.status != 403 || !strings.Contains(strings.ToLower(f.text), strings.ToLower(tc.whose)) {
+			t.Errorf("%s: %+v", tc.addr, f)
+		}
 	}
 }

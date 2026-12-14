@@ -66,8 +66,61 @@ func (s sinkSet) match(host, path string) (string, bool) {
 // of a leak, so that is all this flags.
 type secretShape struct {
 	name string
-	re   *regexp.Regexp
-	home hostSet
+	// marks are what one can begin with, re the whole of it from there, and
+	// all the same anywhere. Only a mark is looked for in everything a Bot
+	// sends: a pattern run over all of it costs every request of a page as
+	// much as the rest of the gateway does, and an upload's start a hundred
+	// times that.
+	marks   []string
+	re, all *regexp.Regexp
+	home    hostSet
+}
+
+const (
+	// secretMax is the longest credential looked for, its end included.
+	secretMax = 1024
+	// markTries is how many marks that begin nothing are looked at before the
+	// pattern is run over the rest at once: a text made of them would cost
+	// more one by one.
+	markTries = 64
+)
+
+// shapeOf is the credential pattern describes, from one of its marks on.
+func shapeOf(name, pattern string, home hostSet, marks ...string) secretShape {
+	edge := ""
+	if wordChar(marks[0][0]) {
+		// In the middle of a word it is the middle of something else.
+		edge = `\b`
+	}
+	return secretShape{name: name, marks: marks, home: home,
+		re: regexp.MustCompile(`^(?:` + pattern + `)`), all: regexp.MustCompile(edge + `(?:` + pattern + `)`)}
+}
+
+// in reports whether s has one.
+func (p *secretShape) in(s string) bool {
+	tries := 0
+	for _, mark := range p.marks {
+		for at := 0; ; at++ {
+			k := strings.Index(s[at:], mark)
+			if k < 0 {
+				break
+			}
+			if at += k; at > 0 && wordChar(s[at-1]) && wordChar(mark[0]) {
+				continue
+			}
+			if tries++; tries > markTries {
+				return p.all.MatchString(s)
+			}
+			if p.re.MatchString(s[at:min(at+secretMax, len(s))]) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func wordChar(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'A' <= c && c <= 'Z' || 'a' <= c && c <= 'z'
 }
 
 // homeOf is a credential's issuer: each domain and everything below it.
@@ -80,29 +133,30 @@ func homeOf(domains ...string) hostSet {
 }
 
 var secretShapes = []secretShape{
-	{"AWS access key", regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`), homeOf("amazonaws.com", "amazonaws.com.cn", "aws.amazon.com")},
-	{"GitHub token", regexp.MustCompile(`\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})\b`), homeOf("github.com", "githubusercontent.com", "ghcr.io")},
-	{"GitLab token", regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20,}\b`), homeOf("gitlab.com")},
-	{"OpenAI key", regexp.MustCompile(`\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}T3BlbkFJ[A-Za-z0-9_-]{20,}\b`), homeOf("openai.com")},
-	{"Anthropic key", regexp.MustCompile(`\bsk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{80,}\b`), homeOf("anthropic.com")},
-	{"OpenRouter key", regexp.MustCompile(`\bsk-or-v1-[a-f0-9]{64}\b`), homeOf("openrouter.ai")},
-	{"Slack token", regexp.MustCompile(`\bxox[baprs]-[A-Za-z0-9-]{10,}\b`), homeOf("slack.com")},
-	{"Google API key", regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`), homeOf("googleapis.com", "google.com", "youtube.com", "firebaseio.com")},
-	{"Stripe key", regexp.MustCompile(`\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b`), homeOf("stripe.com")},
+	shapeOf("AWS access key", `(?:AKIA|ASIA)[0-9A-Z]{16}\b`, homeOf("amazonaws.com", "amazonaws.com.cn", "aws.amazon.com"), "AKIA", "ASIA"),
+	shapeOf("GitHub token", `(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})\b`, homeOf("github.com", "githubusercontent.com", "ghcr.io"), "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"),
+	shapeOf("GitLab token", `glpat-[A-Za-z0-9_-]{20,}\b`, homeOf("gitlab.com"), "glpat-"),
+	shapeOf("OpenAI key", `sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}T3BlbkFJ[A-Za-z0-9_-]{20,}\b`, homeOf("openai.com"), "sk-"),
+	shapeOf("Anthropic key", `sk-ant-(?:api|admin)\d{2}-[A-Za-z0-9_-]{80,}\b`, homeOf("anthropic.com"), "sk-ant-"),
+	shapeOf("OpenRouter key", `sk-or-v1-[a-f0-9]{64}\b`, homeOf("openrouter.ai"), "sk-or-v1-"),
+	shapeOf("Slack token", `xox[baprs]-[A-Za-z0-9-]{10,}\b`, homeOf("slack.com"), "xox"),
+	shapeOf("Google API key", `AIza[0-9A-Za-z_-]{35}\b`, homeOf("googleapis.com", "google.com", "youtube.com", "firebaseio.com"), "AIza"),
+	shapeOf("Stripe key", `(?:sk|rk)_live_[A-Za-z0-9]{20,}\b`, homeOf("stripe.com"), "sk_live_", "rk_live_"),
 	// A private key has no service it is sent to.
-	{"private key", regexp.MustCompile(`-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----`), newHostSet()},
+	shapeOf("private key", `-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----`, newHostSet(), "-----BEGIN "),
 }
 
 // findSecretShape names the first credential-shaped string in s that is not
 // on its way to the service that issued it. An empty host is nobody's home.
 func findSecretShape(s, host string) (string, bool) {
-	for _, p := range secretShapes {
+	for i := range secretShapes {
+		p := &secretShapes[i]
 		if host != "" {
 			if _, home := p.home.match(host); home {
 				continue
 			}
 		}
-		if p.re.MatchString(s) {
+		if p.in(s) {
 			return p.name, true
 		}
 	}

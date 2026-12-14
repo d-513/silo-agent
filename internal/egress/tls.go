@@ -1,8 +1,8 @@
 package egress
 
 import (
+	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -196,19 +196,25 @@ func mirrorSpec(raw []byte, only string) *utls.ClientHelloSpec {
 
 // originHello is what a TLS connection to an origin is made with: the client's
 // hello (nil when it came over plain HTTP, or could not be read), the
-// protocol to narrow ALPN to, and the client's session cache.
+// protocol to narrow ALPN to, and what the client's connections left behind.
 type originHello struct {
 	hello []byte
 	only  string
-	cache utls.ClientSessionCache
-	roots *x509.CertPool
+	// memory is what the client's connections before this one left.
+	memory *tlsMemory
+	// verify checks the certificate the origin shows.
+	verify func(utls.ConnectionState) error
+	// plain sends Go's own hello in place of the client's: what is left when
+	// the mirrored one could not be carried through.
+	plain bool
 }
 
-// dialTLS opens a TLS connection to host that mirrors the client's hello and
-// verifies the origin's certificate (roots nil: the system's). The box only
-// ever sees the gateway's certificate, so this is the one place the origin is
-// checked at all; skipping it would hand the real value of every surrogate to
-// whoever answers on the way.
+// dialTLS opens a TLS connection to host that mirrors the client's hello.
+//
+// The origin's certificate is checked by o.verify, which is called for every
+// handshake, a resumed one too; InsecureSkipVerify only takes the library's
+// own check out of its way. Skipping the check would hand the real value of
+// every surrogate to whoever answers on the way.
 //
 // The spec is built for this handshake and never kept: applying one writes
 // the handshake's public keys into its key_share extension, and utls makes no
@@ -217,7 +223,10 @@ type originHello struct {
 //
 // It answers the protocol the origin chose: h2, http/1.1, or "" (none, which
 // is HTTP/1.1). Anything else is not something the gateway relays.
-func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, error) {
+func dialTLS(ctx context.Context, conn net.Conn, host string, o originHello) (*utls.UConn, string, error) {
+	if o.verify == nil {
+		return nil, "", errors.New("x509: nothing to check the site's certificate with")
+	}
 	// A hello with no pre-shared key resumes nothing, even when the cache
 	// holds a ticket for the origin: the client would not have resumed.
 	// (utls panics here otherwise.) A hello with one whose origin ticket the
@@ -226,12 +235,20 @@ func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, er
 	// with no ticket does. It must be the Config's flag: utls copies it onto
 	// the extension, so one set on the extension alone is overwritten and
 	// every such handshake fails "empty psk detected".
-	cfg := &utls.Config{ServerName: host, RootCAs: o.roots, ClientSessionCache: o.cache,
+	cfg := &utls.Config{ServerName: host, InsecureSkipVerify: true, VerifyConnection: o.verify,
 		PreferSkipResumptionOnNilExtension: true, OmitEmptyPsk: true}
+	if o.memory != nil {
+		cfg.ClientSessionCache = o.memory
+	}
 	var spec *utls.ClientHelloSpec
-	if o.hello != nil {
+	if o.hello != nil && !o.plain {
 		spec = mirrorSpec(o.hello, o.only)
 	}
+	if spec != nil && !fitShares(spec, o.memory.group(host)) {
+		spec = nil
+	}
+	words := &firstWords{Conn: conn}
+	conn = words
 	var uconn *utls.UConn
 	if spec != nil {
 		uconn = utls.UClient(conn, cfg, utls.HelloCustom)
@@ -254,7 +271,13 @@ func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, er
 		}
 		uconn = utls.UClient(conn, cfg, utls.HelloGolang)
 	}
-	if err := uconn.Handshake(); err != nil {
+	err := uconn.HandshakeContext(ctx)
+	if g := askedGroup(words.said); g != 0 {
+		// The next hello offers it at once.
+		o.memory.asked(host, g)
+	}
+	words.said, words.done = nil, true
+	if err != nil {
 		return nil, "", err
 	}
 	p := uconn.ConnectionState().NegotiatedProtocol
@@ -267,8 +290,9 @@ func dialTLS(conn net.Conn, host string, o originHello) (*utls.UConn, string, er
 // serverTLSConfig serves the box a certificate minted for the SNI it asked
 // for, offering only proto: what the origin chose from the box's own list, so
 // the box speaks to the gateway what it would have spoken to the origin. ""
-// offers no ALPN, which is HTTP/1.1.
-func serverTLSConfig(ca *CA, proto string) *tls.Config {
+// offers no ALPN, which is HTTP/1.1. A client that names nobody in its hello
+// (one that connected to an address) is served a certificate for host.
+func serverTLSConfig(ca *CA, proto, host string) *tls.Config {
 	var next []string
 	if proto != "" {
 		next = []string{proto}
@@ -276,9 +300,8 @@ func serverTLSConfig(ca *CA, proto string) *tls.Config {
 	return &tls.Config{
 		NextProtos: next,
 		GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
-			host := NormHost(hello.ServerName)
-			if host == "" {
-				return nil, errors.New("no SNI to mint a certificate for")
+			if sni := NormHost(hello.ServerName); sni != "" {
+				return ca.Cert(sni, time.Now())
 			}
 			return ca.Cert(host, time.Now())
 		},

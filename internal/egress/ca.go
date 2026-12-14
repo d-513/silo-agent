@@ -24,6 +24,9 @@ const CALifetime = 5 * 365 * 24 * time.Hour
 // and re-minted well before they lapse.
 const leafLifetime = 7 * 24 * time.Hour
 
+// commonNameMax is the longest common name a certificate may carry (RFC 5280).
+const commonNameMax = 64
+
 // GenerateCA makes a new CA: the certificate and key, PEM.
 func GenerateCA(name string, now time.Time) (certPEM, keyPEM []byte, err error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -133,6 +136,11 @@ func (c *CA) Cert(host string, now time.Time) (*tls.Certificate, error) {
 		NotAfter:     now.Add(leafLifetime),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	if len(host) > commonNameMax {
+		// The name that counts is the alternative one; a common name past
+		// its limit has some clients refuse the whole certificate.
+		tmpl.Subject = pkix.Name{}
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		tmpl.IPAddresses = []net.IP{ip}

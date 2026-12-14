@@ -45,7 +45,7 @@ A name on your network resolves as the gateway's [resolvers](#dns) answer it. An
 
 ### DNS
 
-`egress.dns` names the resolvers the gateway looks every outside name up with: comma-separated IPs, each optionally with a port (`10.0.0.53:5353`). Empty uses the control plane's own: systemd-resolved's upstreams where it runs, else the nameservers in the control plane's `/etc/resolv.conf` (never a loopback one). A change reaches the gateway within 30 seconds. With the control plane in a container on a network of its own, set it, or bind the host's `/run/systemd/resolve` into the container: see [Containers](/docs/config/containers/#on-a-network-of-its-own).
+`egress.dns` names the resolvers the gateway looks every outside name up with: comma-separated IPs, each optionally with a port (`10.0.0.53:5353`). Empty uses the control plane's own: systemd-resolved's upstreams where it runs, else the nameservers in the control plane's `/etc/resolv.conf` (never a loopback one). A change reaches the gateway within 30 seconds. To that server the gateway is one client, however many Bots look names up through it, and a server that limits or loses questions shows as pages that load slowly or with parts missing: the gateway goes over to one TCP connection when it is limited over UDP, and names a server that keeps failing in its log (`podman logs silo-egress`). If that shows up, name a stronger one here. With the control plane in a container on a network of its own, set it, or bind the host's `/run/systemd/resolve` into the container: see [Containers](/docs/config/containers/#on-a-network-of-its-own).
 
 ### Turning it off
 

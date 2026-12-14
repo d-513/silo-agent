@@ -88,7 +88,7 @@ func keptOrigin(t *testing.T, ca *CA) (net.Listener, *atomic.Int32, <-chan strin
 func serveHeads(c net.Conn, heads chan<- string) {
 	br := bufio.NewReader(c)
 	for {
-		head, err := readHead(br)
+		head, err := headBytes(br)
 		if err != nil {
 			return
 		}
@@ -102,6 +102,19 @@ func serveHeads(c net.Conn, heads chan<- string) {
 		heads <- string(head)
 		_, _ = io.WriteString(c, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
 	}
+}
+
+// headBytes reads one request's head, exactly as it came.
+func headBytes(br *bufio.Reader) ([]byte, error) {
+	var head []byte
+	for !bytes.HasSuffix(head, []byte("\r\n\r\n")) {
+		b, err := br.ReadByte()
+		if err != nil {
+			return nil, err
+		}
+		head = append(head, b)
+	}
+	return head, nil
 }
 
 func readOK(t *testing.T, br *bufio.Reader) {

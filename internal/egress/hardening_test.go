@@ -51,7 +51,7 @@ func TestVerdictBlocksANameOnAnAddressList(t *testing.T) {
 		t.Fatalf("a name resolving onto a threat list: %+v", v)
 	}
 	// The dial refuses the address however the name resolved for the verdict.
-	if _, err := g.Dial(context.Background(), "tcp", "45.9.148.9:443"); err == nil || !strings.Contains(err.Error(), "threat list") {
+	if _, err := g.Dial(context.Background(), nil, "tcp", "45.9.148.9:443"); err == nil || !strings.Contains(err.Error(), "threat list") {
 		t.Fatalf("dial: %v", err)
 	}
 }
@@ -83,34 +83,86 @@ func TestClientOfNeedsBothEnds(t *testing.T) {
 	}
 }
 
-func TestAdmitCapsConnectionsPerClient(t *testing.T) {
+func TestSlotsCapConnectionsPerClient(t *testing.T) {
 	gw := New(Config{})
 	gw.Apply(testApply(t))
+	gw.slots.wait = 50 * time.Millisecond
+	ctx := context.Background()
 	c := gw.Client(netip.MustParseAddr("10.213.1.1"))
+	take := func(c *Client) func() { r, _ := gw.slots.take(ctx, c); return r }
 	var releases []func()
 	for i := 0; i < maxConnsPerClient; i++ {
-		r, ok := gw.admit(c)
-		if !ok {
+		r := take(c)
+		if r == nil {
 			t.Fatalf("refused at %d", i)
 		}
 		releases = append(releases, r)
 	}
-	if _, ok := gw.admit(c); ok {
+	if take(c) != nil {
 		t.Fatal("admitted past the cap")
 	}
-	other := gw.Client(netip.MustParseAddr("10.213.3.1"))
-	if r, ok := gw.admit(other); !ok {
+	if r := take(gw.Client(netip.MustParseAddr("10.213.3.1"))); r == nil {
 		t.Fatal("one client's flood refused another")
 	} else {
 		r()
 	}
 	releases[0]()
 	releases[0]() // twice is once
-	if _, ok := gw.admit(c); !ok {
+	if take(c) == nil {
 		t.Fatal("a released slot was not given back")
 	}
-	if _, ok := gw.admit(c); ok {
+	if take(c) != nil {
 		t.Fatal("a double release gave back two slots")
+	}
+	if n := gw.slots.open(c); n != maxConnsPerClient {
+		t.Fatalf("%d open, want %d", n, maxConnsPerClient)
+	}
+}
+
+// Those past the cap wait in line, only so many of them, and get the slots in
+// the order they came.
+func TestSlotsWaitInLine(t *testing.T) {
+	s := &slots{max: 1, waiting: 2, wait: 5 * time.Second, by: map[string]*clientSlots{}}
+	c := &Client{BotID: "b"}
+	first, _ := s.take(context.Background(), c)
+	got := make(chan int, 2)
+	for i := range 2 {
+		go func() {
+			if r, _ := s.take(context.Background(), c); r != nil {
+				got <- i
+				r()
+			}
+		}()
+		for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
+			s.mu.Lock()
+			n := len(s.by[clientKey(c)].waiting)
+			s.mu.Unlock()
+			if n == i+1 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("it does not wait")
+			}
+		}
+	}
+	for range 3000 {
+		if r, full := s.take(context.Background(), c); r != nil || !full {
+			t.Fatal("more wait than may")
+		}
+	}
+	gone, leave := context.WithCancel(context.Background())
+	leave()
+	first()
+	if a, b := <-got, <-got; a != 0 || b != 1 {
+		t.Fatalf("served in the order %d, %d", a, b)
+	}
+	if r, _ := s.take(gone, c); r == nil {
+		t.Fatal("no slot once all are free")
+	} else {
+		r()
+	}
+	if len(s.by) != 0 {
+		t.Fatalf("%d clients kept with nothing open", len(s.by))
 	}
 }
 

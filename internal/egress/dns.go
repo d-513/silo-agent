@@ -109,40 +109,37 @@ func (d *DNS) handle(src netip.Addr, query []byte) ([]byte, bool) {
 // ServeUDP answers datagrams until ctx ends.
 func (d *DNS) ServeUDP(ctx context.Context, pc net.PacketConn) error {
 	buf := make([]byte, 4096)
+	wait := time.Duration(0)
 	for {
 		n, from, err := pc.ReadFrom(buf)
 		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
+			if goOn(ctx.Done(), err, "DNS queries", &wait) {
+				continue
 			}
 			return err
 		}
-		src := addrOf(from)
-		reply, ok := d.handle(src, buf[:n])
-		if ok {
+		wait = 0
+		if reply, ok := d.reply(addrOf(from), buf[:n]); ok {
 			_, _ = pc.WriteTo(reply, from)
 		}
 	}
+}
+
+// reply is handle for a query out of the blue: one it cannot cope with goes
+// without an answer.
+func (d *DNS) reply(src netip.Addr, query []byte) (b []byte, ok bool) {
+	defer survive("a DNS query")
+	return d.handle(src, query)
 }
 
 // ServeTCP answers length-prefixed queries until ctx ends. A truncated UDP
 // answer keeps TCP sane; we answer in full, so it is rarely used, but clients
 // still try it.
 func (d *DNS) ServeTCP(ctx context.Context, ln net.Listener) error {
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return err
-		}
-		go d.tcpConn(conn)
-	}
+	return serveConns(ctx.Done(), ln, "a DNS connection", d.tcpConn)
 }
 
 func (d *DNS) tcpConn(conn net.Conn) {
-	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	var mu sync.Mutex
 	for {

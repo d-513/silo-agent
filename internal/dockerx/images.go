@@ -24,8 +24,8 @@ const SpecLabel = "silo.spec"
 // variable, a bind, a capability, a sysctl) needs every existing one made
 // again; Outdated then reports them, and each is recreated by its own policy.
 var specs = map[string]string{
-	"bot":       "1",
-	"mcp-stdio": "1",
+	"bot":       "2",
+	"mcp-stdio": "2",
 	"drive":     "1",
 	"egress":    "1",
 }

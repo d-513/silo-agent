@@ -32,8 +32,8 @@ const (
 type SOCKS struct {
 	Client func(remote, local netip.Addr) *Client
 	Guard  func() *Guard
-	// Admit takes one of the client's connection slots; nil admits all.
-	Admit func(c *Client) (release func(), ok bool)
+	// Slots share the connections out among the clients; nil admits all.
+	Slots *slots
 	// Dial reaches the destination; nil is the guarded origin dial.
 	Dial   func(ctx context.Context, network, addr string) (net.Conn, error)
 	report func(c *Client, host string, v Verdict)
@@ -41,42 +41,31 @@ type SOCKS struct {
 
 // dial reaches the destination. With no Dial set it is the guarded origin
 // dial, which refuses an internal address however the name resolved.
-func (s *SOCKS) dial(ctx context.Context, g *Guard, network, addr string) (net.Conn, error) {
+func (s *SOCKS) dial(ctx context.Context, g *Guard, c *Client, network, addr string) (net.Conn, error) {
 	if s.Dial != nil {
 		return s.Dial(ctx, network, addr)
 	}
-	return g.Dial(ctx, network, addr)
+	return g.Dial(ctx, c, network, addr)
 }
 
 // Serve accepts connections until ctx ends. It answers one CONNECT per
 // connection.
 func (s *SOCKS) Serve(ctx context.Context, ln net.Listener) error {
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return err
-		}
-		go s.conn(ctx, conn)
-	}
+	return serveConns(ctx.Done(), ln, "a SOCKS connection", func(conn net.Conn) { s.conn(ctx, conn) })
 }
 
 func (s *SOCKS) conn(ctx context.Context, conn net.Conn) {
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
 	c := s.Client(addrOf(conn.RemoteAddr()), addrOf(conn.LocalAddr()))
 	if c == nil {
 		return
 	}
-	if s.Admit != nil {
-		release, ok := s.Admit(c)
-		if !ok {
-			return
-		}
-		defer release()
+	release, _ := s.Slots.take(ctx, c)
+	if release == nil {
+		return
 	}
+	defer release()
+	ctx = withAsker(ctx, c)
+	_ = conn.SetDeadline(time.Now().Add(helloTimeout))
 	if err := socksGreet(conn); err != nil {
 		return
 	}
@@ -109,7 +98,7 @@ func (s *SOCKS) conn(ctx context.Context, conn net.Conn) {
 		return
 	}
 	target := net.JoinHostPort(host, fmt.Sprint(port))
-	up, err := s.dial(ctx, g, "tcp", target)
+	up, err := s.dial(ctx, g, c, "tcp", target)
 	if err != nil {
 		// SOCKS has no room for a sentence, so the reply code carries what
 		// happened (a client prints "connection refused", "timed out") and

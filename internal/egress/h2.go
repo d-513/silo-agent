@@ -2,16 +2,17 @@ package egress
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"io"
+	"log"
+	"math"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"golang.org/x/net/http2"
@@ -21,361 +22,190 @@ import (
 // The HTTP/2 relay. A box that speaks HTTP/2 to an origin that does gets one
 // origin connection of its own, and every frame that shapes how a client
 // looks is the box's: its SETTINGS in its order (push turned off, since pushes
-// are not relayed), its first connection WINDOW_UPDATE, its PRIORITY frames,
-// its stream ids, and each request's header fields, pseudo-headers first, in
-// its order and case. What the gateway changes is only what it must: a
-// surrogate swapped, Accept-Encoding dropped where an answer is read for a
-// real value, and the HPACK encoding (its own table on each side). Requests
-// are judged one by one as on HTTP/1.1; flow control ends at the gateway on
-// each side, the box's windows offered to the origin as the box's own.
+// are not relayed), its WINDOW_UPDATEs, its PRIORITY frames, its stream ids,
+// and each request's header fields, pseudo-headers first, in its order and
+// case. What the gateway changes is only what it must: a surrogate swapped,
+// Accept-Encoding dropped where an answer is read for a real value, and the
+// HPACK encoding (its own table on each side).
+//
+// What holds it together:
+//
+//   - One lock over every stream's state, and a frame is queued to an end
+//     under it, so the order frames go out in is the order things happened in:
+//     never a reset before the headers that open a stream, or after its end,
+//     either of which costs a client the whole connection.
+//   - Nothing waits. A request is judged where it is read (its origin is
+//     known, so there is nothing to look up), its headers go out at once, and
+//     each part of a body goes on as it comes, or stands in its stream's queue
+//     until the other end has room. The one exception is a body from a Bot
+//     that has stand-ins, whose start is waited for a moment.
+//   - The box's windows are the origin's: what the box says it can take is
+//     what the origin is told, no more and no later, so an answer comes as
+//     fast as it would have without the gateway. Windows towards the box are
+//     the gateway's own.
+//   - An origin connection that ends is no error of the streams that are
+//     complete: they are delivered first, and what the origin never took up is
+//     handed back to the box as such, which it sends again by itself.
 const (
-	// h2StreamWindow and h2ConnWindow are what the box may send the gateway
-	// ahead of being read, per stream and in all.
+	// h2Held is what the connections of one box may have the gateway hold
+	// together, roughly: each is given its part of it as it begins (see
+	// h2Share), at most h2ShareMax and at least h2ShareMin. A browser's few
+	// dozen never notice; a box that opens every connection it may and reads
+	// none does not take the memory every Bot's network runs in.
+	h2Held     = 64 << 20
+	h2ShareMax = 4 << 20
+	h2ShareMin = 64 << 10
+	// h2StreamWindow is how far ahead the box may send one request's body,
+	// and h2QueueMax how much may wait to be written to one end.
 	h2StreamWindow = 256 << 10
-	h2ConnWindow   = 4 << 20
-	// h2MaxStreams caps the streams a box opens at once on one connection.
-	h2MaxStreams = 100
-	// h2HeadWait is how long a request's body is waited for before its
-	// verdict is made on what came: a streamed upload (a WebSocket over
-	// HTTP/2, gRPC) may send nothing more for a long time.
-	h2HeadWait = 300 * time.Millisecond
-	// h2MaxHeaderList bounds one request's headers from the box.
-	h2MaxHeaderList = 1 << 20
-	// h2UpdateAt is how much is read before the sender is given it back.
-	h2UpdateAt = 16 << 10
+	h2QueueMax     = 1 << 20
+	// h2TableMax is the largest header table an end may have the other use: a
+	// browser asks for 64 KB.
+	h2TableMax = 1 << 20
+	// h2ShortField is how long a path or a priority may be to be kept with its
+	// stream.
+	h2ShortField = 8 << 10
+	// h2MaxStreams is how many streams the box is told it may open at once
+	// until the origin says, h2StreamsCap the most it is told, and one past
+	// it by h2StreamsOver (it had not heard yet) is refused.
+	h2MaxStreams  = 100
+	h2StreamsCap  = 1000
+	h2StreamsOver = 256
 	// h2IdleTimeout ends a connection with no stream open for this long,
-	// longer than origins keep one, so the origin usually ends it first.
-	h2IdleTimeout = 5 * time.Minute
-
-	h2DefaultWindow = 65535
-	h2DefaultFrame  = 16384
-	h2DefaultTable  = 4096
+	// longer than origins keep one, so the origin usually ends it first; one
+	// the origin said it is leaving is not kept that long.
+	h2IdleTimeout    = 5 * time.Minute
+	h2LeavingTimeout = 10 * time.Second
 )
 
-var errStreamGone = errors.New("the stream was reset")
-
-// h2side is one end the relay speaks to: its framer, and one writer that
-// sends what was queued in order, so a reader never waits on a write.
-type h2side struct {
-	conn   net.Conn
-	fr     *http2.Framer
-	bw     *bufio.Writer
-	enc    *hpack.Encoder
-	encBuf bytes.Buffer
-	// maxFrame is the peer's MAX_FRAME_SIZE: the largest frame sent there.
-	maxFrame atomic.Uint32
-
-	mu     sync.Mutex
-	cond   *sync.Cond
-	queue  []func() error
-	closed bool
-	done   chan struct{}
-}
-
-func newH2Side(conn net.Conn, r io.Reader) *h2side {
-	s := &h2side{conn: conn, bw: bufio.NewWriterSize(conn, 32<<10), done: make(chan struct{})}
-	s.fr = http2.NewFramer(s.bw, r)
-	s.enc = hpack.NewEncoder(&s.encBuf)
-	s.maxFrame.Store(h2DefaultFrame)
-	s.cond = sync.NewCond(&s.mu)
-	return s
-}
-
-// send queues a write. Writes run in the order they were queued, on the
-// side's writer only (the HPACK encoder is the writer's).
-func (s *h2side) send(f func() error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed {
-		return
-	}
-	s.queue = append(s.queue, f)
-	s.cond.Signal()
-}
-
-// close takes no more writes; what is queued is still written.
-func (s *h2side) close() {
-	s.mu.Lock()
-	s.closed = true
-	s.cond.Broadcast()
-	s.mu.Unlock()
-}
-
-func (s *h2side) run() error {
-	defer close(s.done)
-	for {
-		s.mu.Lock()
-		for len(s.queue) == 0 && !s.closed {
-			s.cond.Wait()
-		}
-		q := s.queue
-		s.queue = nil
-		closed := s.closed
-		s.mu.Unlock()
-		for _, f := range q {
-			if err := f(); err != nil {
-				return err
-			}
-		}
-		if err := s.bw.Flush(); err != nil {
-			return err
-		}
-		if closed && len(q) == 0 {
-			return nil
-		}
-	}
-}
-
-// writeHeaders encodes fields and writes them as HEADERS and as many
-// CONTINUATION frames as the peer's frame size needs.
-func (s *h2side) writeHeaders(id uint32, fields []hpack.HeaderField, end bool, prio *http2.PriorityParam) error {
-	s.encBuf.Reset()
-	for _, f := range fields {
-		if err := s.enc.WriteField(f); err != nil {
-			return err
-		}
-	}
-	block := append([]byte(nil), s.encBuf.Bytes()...)
-	max := int(s.maxFrame.Load())
-	first := max
-	if prio != nil {
-		first -= 5
-	}
-	frag := block
-	if len(frag) > first {
-		frag = block[:first]
-	}
-	block = block[len(frag):]
-	p := http2.HeadersFrameParam{StreamID: id, BlockFragment: frag, EndStream: end, EndHeaders: len(block) == 0}
-	if prio != nil {
-		p.Priority = *prio
-	}
-	if err := s.fr.WriteHeaders(p); err != nil {
-		return err
-	}
-	for len(block) > 0 {
-		n := min(len(block), max)
-		if err := s.fr.WriteContinuation(id, n == len(block), block[:n]); err != nil {
-			return err
-		}
-		block = block[n:]
-	}
-	return nil
-}
-
-// flowBuf holds one direction of a stream's body between the reader that got
-// it and the goroutine that passes it on. It never blocks a write: flow
-// control bounds what a peer may send ahead.
-type flowBuf struct {
-	mu       sync.Mutex
-	cond     *sync.Cond
-	chunks   [][]byte
-	n        int
-	err      error
-	trailers []hpack.HeaderField
-	timedOut bool
-	discard  bool
-	// consumed is told how much was read off, and how much is still held.
-	consumed func(n, left int)
-}
-
-func newFlowBuf(consumed func(n, left int)) *flowBuf {
-	b := &flowBuf{consumed: consumed}
-	b.cond = sync.NewCond(&b.mu)
-	return b
-}
-
-func (b *flowBuf) write(p []byte) {
-	b.mu.Lock()
-	if b.discard || b.err != nil {
-		b.mu.Unlock()
-		b.consumed(len(p), 0)
-		return
-	}
-	b.chunks = append(b.chunks, append([]byte(nil), p...))
-	b.n += len(p)
-	b.cond.Signal()
-	b.mu.Unlock()
-}
-
-// finish ends the body: io.EOF (with the trailers, if any) or why it broke.
-func (b *flowBuf) finish(err error, trailers []hpack.HeaderField) {
-	b.mu.Lock()
-	if b.err == nil {
-		b.err, b.trailers = err, trailers
-	}
-	b.cond.Broadcast()
-	b.mu.Unlock()
-}
-
-// drop ends the body, gives back what it held, and drops what comes later.
-func (b *flowBuf) drop() {
-	b.mu.Lock()
-	n := b.n
-	b.chunks, b.n, b.discard = nil, 0, true
-	if b.err == nil {
-		b.err = errStreamGone
-	}
-	b.cond.Broadcast()
-	b.mu.Unlock()
-	if n > 0 {
-		b.consumed(n, 0)
-	}
-}
-
-func (b *flowBuf) take(p []byte) int {
-	k := 0
-	for k < len(p) && len(b.chunks) > 0 {
-		c := copy(p[k:], b.chunks[0])
-		k += c
-		if c == len(b.chunks[0]) {
-			b.chunks = b.chunks[1:]
-		} else {
-			b.chunks[0] = b.chunks[0][c:]
-		}
-	}
-	b.n -= k
-	return k
-}
-
-func (b *flowBuf) Read(p []byte) (int, error) {
-	b.mu.Lock()
-	for b.n == 0 && b.err == nil {
-		b.cond.Wait()
-	}
-	if b.n == 0 {
-		err := b.err
-		b.mu.Unlock()
-		return 0, err
-	}
-	k := b.take(p)
-	left := b.n
-	var err error
-	if left == 0 && b.err == io.EOF {
-		// The body's end comes with its last bytes, so the last DATA frame
-		// carries END_STREAM as the client's did.
-		err = io.EOF
-	}
-	b.mu.Unlock()
-	b.consumed(k, left)
-	return k, err
-}
-
-// head reads up to max bytes for the verdict: what has come by when max is
-// held, the body ends, or wait has passed. ended reports that it is the whole
-// body.
-func (b *flowBuf) head(max int, wait time.Duration) (head []byte, ended bool) {
-	t := time.AfterFunc(wait, func() {
-		b.mu.Lock()
-		b.timedOut = true
-		b.cond.Broadcast()
-		b.mu.Unlock()
-	})
-	defer t.Stop()
-	b.mu.Lock()
-	for b.n < max && b.err == nil && !b.timedOut {
-		b.cond.Wait()
-	}
-	out := make([]byte, min(b.n, max))
-	k := b.take(out)
-	left := b.n
-	ended = left == 0 && b.err == io.EOF
-	b.mu.Unlock()
-	if k > 0 {
-		b.consumed(k, left)
-	}
-	return out[:k], ended
-}
-
-func (b *flowBuf) trailerFields() []hpack.HeaderField {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.trailers
-}
-
-// h2stream is one request and its answer.
+// h2stream is one request and its answer. Everything in it is under the
+// relay's lock.
 type h2stream struct {
-	id  uint32
-	seq uint64
-	// up is the request body (box to origin), down the answer's.
-	up, down *flowBuf
-	// boxSend and orSend are what may still be sent on it to the box and to
-	// the origin; boxRecv and orRecv what each may still send the gateway.
-	boxSend, orSend int64
+	id uint32
+	// toOr carries the request, toBox the answer.
+	toOr, toBox h2flow
+	// boxRecv and orRecv are what each end may still send the gateway;
+	// boxPend and orPend what it sent that was dealt with and not yet given
+	// back.
 	boxRecv, orRecv int64
-	// pendBox and pendOr are read and not yet given back.
-	pendBox, pendOr int64
+	boxPend, orPend int64
+	// owed is what of the box's bytes the connection's window is still short
+	// of, and unread what the stream's is: never more than is held here.
+	// Of owed, waitN was given back early, because the stream's turn had not
+	// come (see wait).
+	owed, unread, waitN int64
 
-	method   string
+	// The request, until its HEADERS go out.
+	fields       []hpack.HeaderField
+	prio         *http2.PriorityParam
+	endOnHeaders bool
+	prioUpdate   string
+	credit       int64 // the box's WINDOW_UPDATEs that came before
+	method, path string
+
+	// raw is the body held back for the verdict, which judged says was made;
+	// ready says the request may go out, and opened that it did.
+	raw                   [][]byte
+	rawN                  int
+	judged, ready, opened bool
+	verdict               string
+	g                     *Guard
+	// seen is the start of the body, for the shape checks, past the judge0
+	// bytes the verdict saw; size is how much of the body the verdict counted.
+	seen          []byte
+	shaped, added bool
+	judge0        int
+	size          int64
+
 	swapHost bool
-	verdict  string
+	up, down *replacer
+	sniff    *sniffer
+	// pull is set when the answer must be decoded to be read, and pulling
+	// while that goes on.
+	pull    *pullBuf
+	pulling bool
 
-	opened   bool // its HEADERS went to the origin
-	answered bool // the box has its answer's headers
-	boxEnded bool // the box ended its side
-	orEnded  bool // the origin ended its side
-	respSeen bool // the origin's final headers came
-	dead     bool // reset
-	upDone   bool
-	downDone bool
-	finished bool
-	upN      int64
-	downN    int64
+	boxEnded, orEnded bool // that end finished its half
+	boxReset, orReset bool // or broke the stream off
+	answered          bool // the origin's final headers came
+	replied           bool // the gateway answered itself
+	counted           bool // no longer one of the origin's open streams
+	gone              bool
 }
 
 type h2relay struct {
 	p    *Proxy
 	ctx  context.Context
-	g    *Guard
 	c    *Client
+	up   *originConn
 	host string
 	port int
 	box  *h2side
 	or   *h2side
 
-	mu      sync.Mutex
-	cond    *sync.Cond
+	// share is how much of one thing this connection may have the gateway
+	// hold (see h2Held), stream what one request may of its body.
+	share, stream int64
+
+	over chan struct{}
+	once sync.Once
+
+	mu sync.Mutex
+	// cond is told when decoded bytes go on, or bytes to decode are read.
+	cond *sync.Cond
+	// What is held beside what the windows bound: the headers and trailers
+	// not yet sent, the bodies of requests whose turn has not come, the starts
+	// of bodies kept for their checks and those being checked, answers decoded
+	// and answers still to be.
+	fieldsN, waitN, seenN, checkN, decodedN, pullN int64
+
 	streams map[uint32]*h2stream
-	// seqNext numbers streams as the box opens them, and seqTurn is the one
-	// whose HEADERS may go to the origin next: they go in the box's order,
-	// or the origin would take an earlier id as closed.
-	seqNext, seqTurn uint64
-	lastBoxID        uint32
-	open             int    // streams opened to the origin and not yet done
-	orMax            uint32 // the origin's MAX_CONCURRENT_STREAMS
-	// Connection windows: what may be sent to each, and what each may send.
-	boxSend, orSend int64
+	// pending are the requests that have not gone to the origin, in the order
+	// the box made them: they go in that order, or the origin would take an
+	// earlier id as closed.
+	pending   []*h2stream
+	lastBoxID uint32
+	open      int    // streams the origin has and has not finished
+	orMax     uint32 // how many it takes at once
+	// What each end may still send on the connection, and what it sent that
+	// was dealt with and not yet given back.
 	boxRecv, orRecv int64
-	pendBox, pendOr int64
-	// Initial stream windows: what a new stream may send the box and the
-	// origin (their INITIAL_WINDOW_SIZE), and what the origin may send on a
-	// new stream (the box's, as the box asked).
-	boxInit, orInit, orStreamRecv int64
-	// orConnRecvInit is the origin's whole connection window as offered: the
-	// default and the box's first WINDOW_UPDATE.
-	orConnRecvInit int64
-	sawHeaders     bool
-	orGoAway       bool
-	closed         bool
-	once           sync.Once
+	boxPend, orPend int64
+	// orInit is the origin's connection window as it was offered before the
+	// first request.
+	orInit int64
+	// excess is how much the box was sent that the origin was not: the box
+	// gives it back with the rest, and it is not the origin's.
+	excess int64
+	// again are the requests the box was once asked to make a second time
+	// because the origin broke them off unanswered (see orRST).
+	again map[string]bool
+	// told is the last stream id the box was told the origin took up.
+	told    uint32
+	leaving bool // the origin said it takes no new streams
+	orGone  bool // the origin's connection ended
+	closed  bool
+	idle    *time.Timer
+}
+
+// h2Share is how much a new connection of a box with open others may have the
+// gateway hold.
+func h2Share(open int) int64 {
+	return min(max(h2Held/int64(max(open, 1)), h2ShareMin), h2ShareMax)
 }
 
 // relayH2 relays an HTTP/2 box connection to its HTTP/2 origin connection
 // until either ends.
 func (p *Proxy) relayH2(ctx context.Context, box net.Conn, up *originConn, c *Client, host string, port int) error {
-	defer box.Close()
 	defer up.Close()
-	r := &h2relay{p: p, ctx: ctx, g: p.Guard(), c: c, host: host, port: port, streams: map[uint32]*h2stream{},
-		orMax: h2MaxStreams, boxSend: h2DefaultWindow, orSend: h2DefaultWindow, boxRecv: h2ConnWindow,
-		orRecv: h2DefaultWindow, boxInit: h2DefaultWindow, orInit: h2DefaultWindow,
-		orStreamRecv: h2DefaultWindow, orConnRecvInit: h2DefaultWindow}
+	share := h2Share(p.Slots.open(c))
+	r := &h2relay{p: p, ctx: ctx, c: c, up: up, host: host, port: port, streams: map[uint32]*h2stream{},
+		share: share, stream: min(share/4, h2StreamWindow),
+		over: make(chan struct{}), orMax: math.MaxUint32, told: math.MaxInt32,
+		boxRecv: share, orRecv: h2DefaultWindow, orInit: h2DefaultWindow}
 	r.cond = sync.NewCond(&r.mu)
 	boxBR := bufio.NewReaderSize(box, 32<<10)
-	r.box = newH2Side(box, boxBR)
-	r.or = newH2Side(up.conn, up.br)
-	r.box.fr.ReadMetaHeaders = hpack.NewDecoder(h2DefaultTable, nil)
-	r.box.fr.MaxHeaderListSize = h2MaxHeaderList
-	r.or.fr.ReadMetaHeaders = hpack.NewDecoder(h2DefaultTable, nil)
+	r.box, r.or = newH2Side(box, boxBR, int(min(share, h2QueueMax))), newH2Side(up.conn, up.br, int(min(share, h2QueueMax)))
 
 	_ = box.SetReadDeadline(time.Now().Add(helloTimeout))
 	pre := make([]byte, len(http2.ClientPreface))
@@ -391,237 +221,234 @@ func (p *Proxy) relayH2(ctx context.Context, box net.Conn, up *originConn, c *Cl
 		return errors.New("an HTTP/2 client that did not open with SETTINGS")
 	}
 	_ = box.SetReadDeadline(time.Time{})
-	var mirrored []http2.Setting
-	_ = sf.ForeachSetting(func(s http2.Setting) error {
-		if s.ID == http2.SettingEnablePush {
-			s.Val = 0
-		}
-		mirrored = append(mirrored, s)
-		return nil
-	})
-	r.boxSettings(mirrored, true)
-	r.or.send(func() error {
-		if _, err := r.or.bw.WriteString(http2.ClientPreface); err != nil {
-			return err
-		}
-		return r.or.fr.WriteSettings(mirrored...)
-	})
-	r.box.send(func() error {
-		if err := r.box.fr.WriteSettings(
-			http2.Setting{ID: http2.SettingMaxConcurrentStreams, Val: h2MaxStreams},
-			http2.Setting{ID: http2.SettingInitialWindowSize, Val: h2StreamWindow},
-		); err != nil {
-			return err
-		}
-		if err := r.box.fr.WriteWindowUpdate(0, h2ConnWindow-h2DefaultWindow); err != nil {
-			return err
-		}
-		return r.box.fr.WriteSettingsAck()
-	})
+	r.or.send(func() error { _, err := r.or.bw.WriteString(http2.ClientPreface); return err })
+	r.box.settings(http2.Setting{ID: http2.SettingMaxConcurrentStreams, Val: h2MaxStreams},
+		http2.Setting{ID: http2.SettingInitialWindowSize, Val: uint32(r.stream)})
+	r.box.windowUpdate(0, share-h2DefaultWindow)
+	r.boxSettings(sf)
+	r.idle = time.AfterFunc(h2IdleTimeout, r.idled)
+	defer r.idle.Stop()
 
-	go func() { defer survive("an HTTP/2 writer"); defer r.shutdown(); _ = r.box.run() }()
-	go func() { defer survive("an HTTP/2 writer"); defer r.shutdown(); _ = r.or.run() }()
-	orDone := make(chan struct{})
-	go func() {
-		defer close(orDone)
-		defer survive("an HTTP/2 origin reader")
-		defer r.shutdown()
-		_ = r.readOrigin()
-	}()
-	_ = r.readBox()
-	r.shutdown()
-	<-orDone
-	return nil
+	var wg sync.WaitGroup
+	run := func(what string, f func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ok := false
+			defer func() {
+				if !ok {
+					r.end(partingWrite)
+				}
+			}()
+			defer survive(what)
+			f()
+			ok = true
+		}()
+	}
+	run("an HTTP/2 writer", func() {
+		if err := r.box.run(); err != nil {
+			if err == errFlood {
+				log.Printf("egress: HTTP/2 from a client for %s: the client %v", host, err)
+			}
+			r.end(partingWrite)
+		}
+	})
+	run("an HTTP/2 writer", func() {
+		if err := r.or.run(); err != nil {
+			if err == errFlood {
+				log.Printf("egress: HTTP/2 %s:%d: the site %v", host, port, err)
+			}
+			// It may have said why before it stopped listening.
+			_ = r.or.conn.SetReadDeadline(time.Now().Add(partingWrite))
+		}
+	})
+	run("an HTTP/2 client's reader", func() {
+		_ = r.readBox()
+		r.end(partingWrite)
+	})
+	run("an HTTP/2 origin's reader", func() { r.originGone(r.readOrigin()) })
+
+	select {
+	case <-r.over:
+	case <-ctx.Done():
+		r.end(partingWrite)
+	}
+	// The origin has nothing more to hear but the last frames, and the box
+	// all that was left for it.
+	select {
+	case <-r.or.done:
+	case <-time.After(time.Second):
+	}
+	_ = up.Close()
+	<-r.box.done
+	closeWrite(box)
+	_ = box.SetReadDeadline(time.Now().Add(lingerFor))
+	wg.Wait()
+	return box.Close()
 }
 
-// shutdown ends the relay: every stream, then both writers (given a moment to
-// send what they hold), then both connections.
-func (r *h2relay) shutdown() {
+// end ends the relay: no stream goes on, and what is queued to either end is
+// still written, each part within grace.
+func (r *h2relay) end(grace time.Duration) {
 	r.once.Do(func() {
 		r.mu.Lock()
 		r.closed = true
-		streams := make([]*h2stream, 0, len(r.streams))
 		for _, s := range r.streams {
-			s.dead = true
-			streams = append(streams, s)
+			s.gone = true
+			r.count(s)
+			if s.pull != nil {
+				s.pull.drop()
+			}
 		}
+		clear(r.streams)
+		r.pending = nil
 		r.cond.Broadcast()
 		r.mu.Unlock()
-		for _, s := range streams {
-			s.up.finish(errStreamGone, nil)
-			s.down.finish(errStreamGone, nil)
-		}
-		r.box.close()
-		r.or.close()
-		wait := time.After(time.Second)
-		for _, d := range []chan struct{}{r.box.done, r.or.done} {
-			select {
-			case <-d:
-			case <-wait:
-			}
-		}
-		_ = r.box.conn.Close()
-		_ = r.or.conn.Close()
+		r.or.close(partingWrite)
+		r.box.close(grace)
+		close(r.over)
 	})
 }
 
-// boxSettings applies a SETTINGS frame from the box. The first one is also what
-// the gateway offers the origin, so the origin side is set to receive by it.
-func (r *h2relay) boxSettings(set []http2.Setting, first bool) {
+// idled ends a connection nobody has used for a while.
+func (r *h2relay) idled() {
+	r.mu.Lock()
+	if r.closed || len(r.streams) > 0 {
+		r.mu.Unlock()
+		return
+	}
+	r.box.goAway(r.lastBoxID, http2.ErrCodeNo, nil)
+	r.or.goAway(0, http2.ErrCodeNo, nil)
+	r.mu.Unlock()
+	r.end(partingWrite)
+}
+
+// idleFor is how long the connection may now go without a stream.
+func (r *h2relay) idleFor() time.Duration {
+	if r.leaving {
+		return h2LeavingTimeout
+	}
+	return h2IdleTimeout
+}
+
+// until waits for ok, or the relay's end.
+func (r *h2relay) until(ok func() bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, s := range set {
-		switch s.ID {
-		case http2.SettingInitialWindowSize:
-			d := int64(s.Val) - r.boxInit
-			r.boxInit = int64(s.Val)
-			for _, st := range r.streams {
-				st.boxSend += d
-			}
-			if first {
-				r.orStreamRecv = int64(s.Val)
-			}
-		case http2.SettingMaxFrameSize:
-			r.box.maxFrame.Store(s.Val)
-			if first {
-				r.or.fr.SetMaxReadFrameSize(s.Val)
-			}
-		case http2.SettingHeaderTableSize:
-			v := s.Val
-			r.box.send(func() error { r.box.enc.SetMaxDynamicTableSizeLimit(v); return nil })
-			if first {
-				r.or.fr.ReadMetaHeaders = hpack.NewDecoder(v, nil)
-			}
-		case http2.SettingMaxHeaderListSize:
-			if first {
-				r.or.fr.MaxHeaderListSize = s.Val
-			}
-		}
+	for !ok() && !r.closed {
+		r.cond.Wait()
 	}
-	r.cond.Broadcast()
 }
 
-// orSettings applies a SETTINGS frame from the origin.
-func (r *h2relay) orSettings(f *http2.SettingsFrame) {
-	r.mu.Lock()
-	_ = f.ForeachSetting(func(s http2.Setting) error {
-		switch s.ID {
-		case http2.SettingInitialWindowSize:
-			d := int64(s.Val) - r.orInit
-			r.orInit = int64(s.Val)
-			for _, st := range r.streams {
-				st.orSend += d
-			}
-		case http2.SettingMaxFrameSize:
-			r.or.maxFrame.Store(s.Val)
-		case http2.SettingHeaderTableSize:
-			v := s.Val
-			r.or.send(func() error { r.or.enc.SetMaxDynamicTableSizeLimit(v); return nil })
-		case http2.SettingMaxConcurrentStreams:
-			r.orMax = s.Val
-			v := min(s.Val, h2MaxStreams)
-			r.box.send(func() error {
-				return r.box.fr.WriteSettings(http2.Setting{ID: http2.SettingMaxConcurrentStreams, Val: v})
-			})
-		}
-		return nil
-	})
-	r.cond.Broadcast()
-	r.mu.Unlock()
-	r.or.send(func() error { return r.or.fr.WriteSettingsAck() })
-}
-
+// readBox reads the box's frames until its connection ends.
 func (r *h2relay) readBox() error {
 	for {
-		r.mu.Lock()
-		idle := len(r.streams) == 0
-		r.mu.Unlock()
-		if idle {
-			_ = r.box.conn.SetReadDeadline(time.Now().Add(h2IdleTimeout))
-		} else {
-			_ = r.box.conn.SetReadDeadline(time.Time{})
-		}
+		r.or.room()
+		r.until(func() bool { return r.checkN <= r.share })
 		f, err := r.box.fr.ReadFrame()
 		if err != nil {
 			var se http2.StreamError
 			if errors.As(err, &se) {
-				r.box.send(func() error { return r.box.fr.WriteRSTStream(se.StreamID, se.Code) })
-				if s := r.stream(se.StreamID); s != nil {
-					r.reset(s, true, http2.ErrCodeCancel)
+				r.mu.Lock()
+				if s := r.streams[se.StreamID]; s != nil {
+					r.abort(s, &s.toBox, se.Code)
+					r.abort(s, &s.toOr, http2.ErrCodeCancel)
+					r.settle(s)
 				}
+				r.mu.Unlock()
 				continue
 			}
-			var ce http2.ConnectionError
-			if errors.As(err, &ce) {
-				r.goAway(r.box, http2.ErrCode(ce))
-			} else if isDeadline(err) {
-				r.goAway(r.box, http2.ErrCodeNo)
-				r.goAway(r.or, http2.ErrCodeNo)
-			}
-			return err
+			return r.boxBroke(err)
 		}
 		switch f := f.(type) {
 		case *http2.SettingsFrame:
-			if f.IsAck() {
-				continue
+			if !f.IsAck() {
+				r.boxSettings(f)
 			}
-			var set []http2.Setting
-			_ = f.ForeachSetting(func(s http2.Setting) error { set = append(set, s); return nil })
-			r.boxSettings(set, false)
-			r.box.send(func() error { return r.box.fr.WriteSettingsAck() })
 		case *http2.WindowUpdateFrame:
-			r.boxWindow(f)
-		case *http2.MetaHeadersFrame:
-			if err := r.boxHeaders(f); err != nil {
-				return err
+			r.boxWindow(f.StreamID, int64(f.Increment))
+		case *http2.HeadersFrame:
+			id, end := f.StreamID, f.StreamEnded()
+			var prio *http2.PriorityParam
+			if f.HasPriority() {
+				pp := f.Priority
+				prio = &pp
 			}
+			fields, tooBig, err := r.box.readFields(f)
+			if err != nil {
+				return r.boxBroke(err)
+			}
+			r.boxHeaders(id, fields, prio, end, tooBig)
 		case *http2.DataFrame:
 			if err := r.boxData(f); err != nil {
-				return err
+				return r.boxBroke(err)
 			}
 		case *http2.RSTStreamFrame:
-			if s := r.stream(f.StreamID); s != nil {
-				r.reset(s, true, f.ErrCode)
+			r.mu.Lock()
+			if s := r.streams[f.StreamID]; s != nil {
+				s.boxReset = true
+				r.abort(s, &s.toOr, f.ErrCode)
+				r.settle(s)
 			}
+			r.mu.Unlock()
 		case *http2.PriorityFrame:
 			id, pp := f.StreamID, f.PriorityParam
 			r.or.send(func() error { return r.or.fr.WritePriority(id, pp) })
 		case *http2.PriorityUpdateFrame:
-			id, pv := f.PrioritizedStreamID, f.Priority
-			r.or.send(func() error { return r.or.fr.WritePriorityUpdate(id, pv) })
+			r.priority(f.PrioritizedStreamID, f.Priority)
 		case *http2.PingFrame:
-			if !f.IsAck() {
-				// The origin answers the box's ping, as it would have.
-				d := f.Data
-				r.or.send(func() error { return r.or.fr.WritePing(false, d) })
+			if f.IsAck() {
+				continue
 			}
+			r.mu.Lock()
+			if r.orGone {
+				r.box.ping(true, f.Data)
+			} else {
+				// The origin answers the box's ping, as it would have: a
+				// browser asks so whether a connection is still any good.
+				r.or.ping(false, f.Data)
+			}
+			r.mu.Unlock()
 		case *http2.GoAwayFrame:
-			last, code := f.LastStreamID, f.ErrCode
-			r.or.send(func() error { return r.or.fr.WriteGoAway(last, code, nil) })
+			r.or.goAway(f.LastStreamID, f.ErrCode, f.DebugData())
 		case *http2.PushPromiseFrame:
-			r.goAway(r.box, http2.ErrCodeProtocol)
-			return errors.New("a client sent PUSH_PROMISE")
+			return r.boxBroke(http2.ConnectionError(http2.ErrCodeProtocol))
 		}
 	}
 }
 
+// boxBroke tells the box what of its own broke the connection, if it did.
+func (r *h2relay) boxBroke(err error) error {
+	var ce http2.ConnectionError
+	if errors.As(err, &ce) {
+		log.Printf("egress: HTTP/2 from a client for %s: %v", r.host, err)
+		r.mu.Lock()
+		r.box.goAway(min(r.lastBoxID, r.told), http2.ErrCode(ce), nil)
+		r.mu.Unlock()
+	}
+	return err
+}
+
+// readOrigin reads the origin's frames until its connection ends, and says why
+// it did.
 func (r *h2relay) readOrigin() error {
 	for {
+		r.box.room()
+		r.until(func() bool { return r.pullN <= 4*r.share })
 		f, err := r.or.fr.ReadFrame()
 		if err != nil {
 			var se http2.StreamError
 			if errors.As(err, &se) {
-				r.or.send(func() error { return r.or.fr.WriteRSTStream(se.StreamID, se.Code) })
-				if s := r.stream(se.StreamID); s != nil {
-					r.reset(s, false, http2.ErrCodeInternal)
+				r.mu.Lock()
+				if s := r.streams[se.StreamID]; s != nil {
+					log.Printf("egress: HTTP/2 %s:%d: the site broke the protocol on a stream: %v", r.host, r.port, se)
+					r.abort(s, &s.toOr, se.Code)
+					r.failAnswer(s, http2.ErrCodeProtocol)
 				}
+				r.mu.Unlock()
 				continue
 			}
-			var ce http2.ConnectionError
-			if errors.As(err, &ce) {
-				r.goAway(r.or, http2.ErrCode(ce))
-			}
-			return err
+			return r.originBroke(err)
 		}
 		switch f := f.(type) {
 		case *http2.SettingsFrame:
@@ -629,34 +456,36 @@ func (r *h2relay) readOrigin() error {
 				r.orSettings(f)
 			}
 		case *http2.WindowUpdateFrame:
-			r.orWindow(f)
-		case *http2.MetaHeadersFrame:
-			r.orHeaders(f)
+			r.orWindow(f.StreamID, int64(f.Increment))
+		case *http2.HeadersFrame:
+			id, end := f.StreamID, f.StreamEnded()
+			fields, tooBig, err := r.or.readFields(f)
+			if err != nil {
+				return r.originBroke(err)
+			}
+			r.orHeaders(id, fields, end, tooBig)
 		case *http2.DataFrame:
 			if err := r.orData(f); err != nil {
-				return err
+				return r.originBroke(err)
 			}
 		case *http2.RSTStreamFrame:
-			if s := r.stream(f.StreamID); s != nil {
-				r.reset(s, false, f.ErrCode)
-			}
+			r.orRST(f.StreamID, f.ErrCode)
 		case *http2.PingFrame:
-			d := f.Data
 			if f.IsAck() {
-				r.box.send(func() error { return r.box.fr.WritePing(true, d) })
+				r.box.ping(true, f.Data)
 			} else {
-				r.or.send(func() error { return r.or.fr.WritePing(true, d) })
+				r.or.ping(true, f.Data)
 			}
 		case *http2.GoAwayFrame:
-			r.mu.Lock()
-			r.orGoAway = true
-			r.mu.Unlock()
-			last, code := f.LastStreamID, f.ErrCode
-			r.box.send(func() error { return r.box.fr.WriteGoAway(last, code, nil) })
+			r.orGoAway(f)
 		case *http2.PushPromiseFrame:
-			// Push was turned off in the SETTINGS the origin was sent.
-			r.goAway(r.or, http2.ErrCodeProtocol)
-			return errors.New("the origin pushed with push turned off")
+			// Push was turned off if the box's SETTINGS named it at all; an
+			// origin that pushes anyway is turned down for that stream alone.
+			id := f.PromiseID
+			if _, _, err := r.or.readFields(f); err != nil {
+				return r.originBroke(err)
+			}
+			r.or.reset(id, http2.ErrCodeRefusedStream)
 		}
 		// ALTSVC (HTTP/3, not carried), ORIGIN (other names on this
 		// connection, which the box's certificate does not cover) and
@@ -664,444 +493,646 @@ func (r *h2relay) readOrigin() error {
 	}
 }
 
-func (r *h2relay) goAway(side *h2side, code http2.ErrCode) {
-	r.mu.Lock()
-	last := r.lastBoxID
-	r.mu.Unlock()
-	side.send(func() error { return side.fr.WriteGoAway(last, code, nil) })
+func (r *h2relay) originBroke(err error) error {
+	var ce http2.ConnectionError
+	if errors.As(err, &ce) {
+		r.or.goAway(0, http2.ErrCode(ce), nil)
+	}
+	return err
 }
 
-func (r *h2relay) stream(id uint32) *h2stream {
+// boxSettings applies a SETTINGS frame from the box and passes it on, with
+// push turned off: what it lets the gateway send is what it lets the origin.
+func (r *h2relay) boxSettings(f *http2.SettingsFrame) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.streams[id]
+	var set []http2.Setting
+	_ = f.ForeachSetting(func(s http2.Setting) error {
+		v := s.Val
+		switch s.ID {
+		case http2.SettingEnablePush:
+			s.Val = 0
+		case http2.SettingInitialWindowSize:
+			d := int64(v) - r.box.init
+			r.box.init = int64(v)
+			for _, st := range r.streams {
+				st.toBox.win += d
+				// Less is only what the origin may send once it has heard.
+				st.orRecv += max(d, 0)
+			}
+		case http2.SettingHeaderTableSize:
+			v = min(v, h2TableMax)
+			s.Val = v
+			r.box.send(func() error { r.box.enc.SetMaxDynamicTableSizeLimit(v); return nil })
+			r.or.table.Store(v)
+		}
+		set = append(set, s)
+		return nil
+	})
+	r.or.settings(set...)
+	r.box.send(func() error { return r.box.fr.WriteSettingsAck() })
+	r.flushAll(r.box)
 }
 
-func (r *h2relay) boxWindow(f *http2.WindowUpdateFrame) {
+// orSettings applies a SETTINGS frame from the origin.
+func (r *h2relay) orSettings(f *http2.SettingsFrame) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	n := int64(f.Increment)
-	if f.StreamID == 0 {
-		r.boxSend += n
-		if !r.sawHeaders {
-			// Before its first request, the box's connection window is what
-			// the origin is offered too.
-			r.orRecv += n
-			r.orConnRecvInit += n
-			r.or.send(func() error { return r.or.fr.WriteWindowUpdate(0, uint32(n)) })
-		}
-	} else if s := r.streams[f.StreamID]; s != nil {
-		s.boxSend += n
-	}
-	r.cond.Broadcast()
-}
-
-func (r *h2relay) orWindow(f *http2.WindowUpdateFrame) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	n := int64(f.Increment)
-	if f.StreamID == 0 {
-		r.orSend += n
-	} else if s := r.streams[f.StreamID]; s != nil {
-		s.orSend += n
-	}
-	r.cond.Broadcast()
-}
-
-// boxHeaders opens a stream for a request, or takes its trailers.
-func (r *h2relay) boxHeaders(f *http2.MetaHeadersFrame) error {
-	id := f.StreamID
-	fields := append([]hpack.HeaderField(nil), f.Fields...)
-	r.mu.Lock()
-	if s := r.streams[id]; s != nil {
-		s.boxEnded = s.boxEnded || f.StreamEnded()
-		r.mu.Unlock()
-		if !f.StreamEnded() {
-			r.reset(s, true, http2.ErrCodeProtocol)
-			r.box.send(func() error { return r.box.fr.WriteRSTStream(id, http2.ErrCodeProtocol) })
-			return nil
-		}
-		s.up.finish(io.EOF, fields)
-		return nil
-	}
-	if id%2 == 0 || id <= r.lastBoxID {
-		r.mu.Unlock()
-		r.goAway(r.box, http2.ErrCodeProtocol)
-		return errors.New("a client reused a stream id")
-	}
-	r.lastBoxID = id
-	if r.orGoAway || r.closed || len(r.streams) >= h2MaxStreams {
-		r.mu.Unlock()
-		r.box.send(func() error { return r.box.fr.WriteRSTStream(id, http2.ErrCodeRefusedStream) })
-		return nil
-	}
-	s := &h2stream{id: id, seq: r.seqNext, boxSend: r.boxInit, orSend: r.orInit,
-		boxRecv: h2StreamWindow, orRecv: r.orStreamRecv, boxEnded: f.StreamEnded()}
-	r.seqNext++
-	s.up = newFlowBuf(func(n, left int) { r.consumed(s, true, n, left) })
-	s.down = newFlowBuf(func(n, left int) { r.consumed(s, false, n, left) })
-	r.streams[id] = s
-	r.sawHeaders = true
-	r.mu.Unlock()
-	if f.StreamEnded() {
-		s.up.finish(io.EOF, nil)
-	}
-	var prio *http2.PriorityParam
-	if f.HasPriority() {
-		pp := f.Priority
-		prio = &pp
-	}
-	go func() {
-		defer survive("an HTTP/2 request")
-		r.serveStream(s, fields, prio, f.StreamEnded(), f.Truncated)
-	}()
-	return nil
-}
-
-func (r *h2relay) boxData(f *http2.DataFrame) error {
-	n := int64(f.Length)
-	r.mu.Lock()
-	if n > r.boxRecv {
-		r.mu.Unlock()
-		r.goAway(r.box, http2.ErrCodeFlowControl)
-		return errors.New("a client sent past its connection window")
-	}
-	r.boxRecv -= n
-	s := r.streams[f.StreamID]
-	if s == nil || s.boxEnded || s.dead {
-		// A stream that is over: its bytes are given back at once.
-		r.boxRecv += n
-		r.mu.Unlock()
-		if n > 0 {
-			r.box.send(func() error { return r.box.fr.WriteWindowUpdate(0, uint32(n)) })
-		}
-		return nil
-	}
-	if n > s.boxRecv {
-		r.boxRecv += n
-		r.mu.Unlock()
-		r.reset(s, true, http2.ErrCodeFlowControl)
-		id := s.id
-		r.box.send(func() error { return r.box.fr.WriteRSTStream(id, http2.ErrCodeFlowControl) })
-		return nil
-	}
-	s.boxRecv -= n
-	ended := f.StreamEnded()
-	s.boxEnded = ended
-	r.mu.Unlock()
-	data := f.Data()
-	if pad := int(n) - len(data); pad > 0 {
-		r.consumed(s, true, pad, 1)
-	}
-	if len(data) > 0 {
-		s.up.write(data)
-	}
-	if ended {
-		s.up.finish(io.EOF, nil)
-	}
-	return nil
-}
-
-func (r *h2relay) orData(f *http2.DataFrame) error {
-	n := int64(f.Length)
-	r.mu.Lock()
-	if n > r.orRecv {
-		r.mu.Unlock()
-		r.goAway(r.or, http2.ErrCodeFlowControl)
-		return errors.New("the origin sent past its connection window")
-	}
-	r.orRecv -= n
-	s := r.streams[f.StreamID]
-	if s == nil || s.orEnded || s.dead {
-		r.orRecv += n
-		r.mu.Unlock()
-		if n > 0 {
-			r.or.send(func() error { return r.or.fr.WriteWindowUpdate(0, uint32(n)) })
-		}
-		return nil
-	}
-	if n > s.orRecv {
-		r.orRecv += n
-		r.mu.Unlock()
-		r.reset(s, false, http2.ErrCodeFlowControl)
-		id := s.id
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeFlowControl) })
-		return nil
-	}
-	s.orRecv -= n
-	ended := f.StreamEnded()
-	s.orEnded = ended
-	r.mu.Unlock()
-	data := f.Data()
-	if pad := int(n) - len(data); pad > 0 {
-		r.consumed(s, false, pad, 1)
-	}
-	if len(data) > 0 {
-		s.down.write(data)
-	}
-	if ended {
-		s.down.finish(io.EOF, nil)
-	}
-	return nil
-}
-
-// consumed gives back n bytes the box (fromBox) or the origin sent on s, once
-// enough has been read or nothing is left held.
-func (r *h2relay) consumed(s *h2stream, fromBox bool, n, left int) {
-	r.mu.Lock()
-	var si, ci int64
-	if fromBox {
-		s.pendBox += int64(n)
-		r.pendBox += int64(n)
-		if s.pendBox >= min(h2UpdateAt, h2StreamWindow/2) || left == 0 {
-			if !s.boxEnded && !s.dead {
-				si = s.pendBox
-				s.boxRecv += si
+	_ = f.ForeachSetting(func(s http2.Setting) error {
+		v := s.Val
+		switch s.ID {
+		case http2.SettingInitialWindowSize:
+			d := int64(v) - r.or.init
+			r.or.init = int64(v)
+			for _, st := range r.streams {
+				st.toOr.win += d
 			}
-			s.pendBox = 0
-		}
-		if r.pendBox >= min(h2UpdateAt, h2ConnWindow/2) || left == 0 {
-			ci = r.pendBox
-			r.boxRecv += ci
-			r.pendBox = 0
-		}
-	} else {
-		s.pendOr += int64(n)
-		r.pendOr += int64(n)
-		if s.pendOr >= min(h2UpdateAt, max(r.orStreamRecv/2, 1)) || left == 0 {
-			if !s.orEnded && !s.dead {
-				si = s.pendOr
-				s.orRecv += si
-			}
-			s.pendOr = 0
-		}
-		if r.pendOr >= min(h2UpdateAt, max(r.orConnRecvInit/2, 1)) || left == 0 {
-			ci = r.pendOr
-			r.orRecv += ci
-			r.pendOr = 0
-		}
-	}
-	r.mu.Unlock()
-	if si == 0 && ci == 0 {
-		return
-	}
-	side := r.or
-	if fromBox {
-		side = r.box
-	}
-	id := s.id
-	side.send(func() error {
-		if si > 0 {
-			if err := side.fr.WriteWindowUpdate(id, uint32(si)); err != nil {
-				return err
-			}
-		}
-		if ci > 0 {
-			return side.fr.WriteWindowUpdate(0, uint32(ci))
+		case http2.SettingHeaderTableSize:
+			r.or.send(func() error { r.or.enc.SetMaxDynamicTableSizeLimit(v); return nil })
+		case http2.SettingMaxConcurrentStreams:
+			r.orMax = v
+			r.box.settings(http2.Setting{ID: http2.SettingMaxConcurrentStreams, Val: min(v, h2StreamsCap)})
 		}
 		return nil
 	})
+	r.or.send(func() error { return r.or.fr.WriteSettingsAck() })
+	r.flushAll(r.or)
+	r.advance()
 }
 
-// sendData sends data on s within the peer's windows, the last frame carrying
-// END_STREAM when end is set.
-func (r *h2relay) sendData(s *h2stream, toBox bool, data []byte, end bool) error {
-	side := r.or
-	if toBox {
-		side = r.box
+// flow is the direction of s that ends at side.
+func (r *h2relay) flow(s *h2stream, side *h2side) *h2flow {
+	if side == r.box {
+		return &s.toBox
 	}
-	first := true
-	for first || len(data) > 0 {
-		first = false
-		k := 0
-		r.mu.Lock()
-		for {
-			if s.dead || r.closed {
-				r.mu.Unlock()
-				return errStreamGone
-			}
-			conn, str := &r.orSend, &s.orSend
-			if toBox {
-				conn, str = &r.boxSend, &s.boxSend
-			}
-			if len(data) == 0 {
-				break
-			}
-			if *conn > 0 && *str > 0 {
-				k = int(min(int64(len(data)), *conn, *str, int64(side.maxFrame.Load())))
-				*conn -= int64(k)
-				*str -= int64(k)
-				break
-			}
-			r.cond.Wait()
-		}
-		r.mu.Unlock()
-		part := data[:k]
-		data = data[k:]
-		last := end && len(data) == 0
-		id := s.id
-		side.send(func() error { return side.fr.WriteData(id, last, part) })
-	}
-	return nil
+	return &s.toOr
 }
 
-// pump passes src on as s's body, then its trailers or the end of the stream.
-func (r *h2relay) pump(s *h2stream, toBox bool, src io.Reader, trailers func() []hpack.HeaderField) (int64, error) {
-	side := r.or
-	if toBox {
-		side = r.box
+// flushAll sends what every stream has for side that it has room for, the
+// streams in their order.
+func (r *h2relay) flushAll(side *h2side) {
+	ids := make([]uint32, 0, len(r.streams))
+	for id, s := range r.streams {
+		if f := r.flow(s, side); f.n > 0 {
+			ids = append(ids, id)
+		}
 	}
-	var sent int64
-	for {
-		buf := make([]byte, side.maxFrame.Load())
-		n, err := src.Read(buf)
-		if err != nil && err != io.EOF {
-			return sent, err
-		}
-		end := err == io.EOF
-		var tr []hpack.HeaderField
-		if end {
-			tr = trailers()
-		}
-		if n > 0 || (end && len(tr) == 0) {
-			if e := r.sendData(s, toBox, buf[:n], end && len(tr) == 0); e != nil {
-				return sent, e
-			}
-			sent += int64(n)
-		}
-		if end {
-			if len(tr) > 0 {
-				id := s.id
-				side.send(func() error { return side.writeHeaders(id, tr, true, nil) })
-			}
-			return sent, nil
+	slices.Sort(ids)
+	for _, id := range ids {
+		if s := r.streams[id]; s != nil {
+			r.flush(s, r.flow(s, side))
 		}
 	}
 }
 
-// takeTurn waits until s may send its HEADERS to the origin: every stream the
-// box opened before it has sent or given up its own, and (slot) the origin
-// has room for another stream.
-func (r *h2relay) takeTurn(s *h2stream, slot bool) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for r.seqTurn != s.seq || (slot && !s.dead && r.open >= int(r.orMax)) {
-		if r.closed {
-			return false
+// wake goes on with the streams that waited for side to take more at all, a
+// frame of each in turn.
+func (r *h2relay) wake(side *h2side) {
+	list := side.waiting
+	side.waiting = nil
+	for len(list) > 0 {
+		s := list[0]
+		list = list[1:]
+		f := r.flow(s, side)
+		f.waiting = false
+		if s.gone || f.closed() {
+			continue
 		}
-		r.cond.Wait()
+		if side.win <= 0 {
+			f.waiting = true
+			side.waiting = append(side.waiting, s)
+			continue
+		}
+		if r.step(s, f) && f.n > 0 {
+			f.waiting = true
+			list = append(list, s)
+		} else {
+			r.flush(s, f)
+		}
+	}
+}
+
+// step sends one frame of what f holds, as large as the windows let it be, and
+// says whether it could.
+func (r *h2relay) step(s *h2stream, f *h2flow) bool {
+	if f.n == 0 || !f.head {
+		return false
+	}
+	k := min(int64(len(f.q[0])), int64(h2Frame), f.win, f.to.win)
+	if k <= 0 {
+		if f.win > 0 && !f.waiting {
+			f.waiting = true
+			f.to.waiting = append(f.to.waiting, s)
+		}
+		return false
+	}
+	part := f.q[0][:k]
+	if f.q[0] = f.q[0][k:]; len(f.q[0]) == 0 {
+		f.q = f.q[1:]
+	}
+	f.n -= int(k)
+	f.win -= k
+	f.to.win -= k
+	f.total += k
+	f.fin = f.ended && f.n == 0 && len(f.trailers) == 0
+	f.to.data(s.id, part, f.fin)
+	switch {
+	case f == &s.toOr:
+		r.repay(s)
+	case f.own:
+		r.excess += k
+		r.decodedN -= k
+		r.cond.Broadcast()
 	}
 	return true
 }
 
-func (r *h2relay) passTurn() {
-	r.mu.Lock()
-	r.seqTurn++
-	r.cond.Broadcast()
-	r.mu.Unlock()
-}
-
-// skipTurn gives up s's turn without sending anything to the origin.
-func (r *h2relay) skipTurn(s *h2stream) {
-	if r.takeTurn(s, false) {
-		r.passTurn()
-	}
-}
-
-// reset ends s after a reset from the box (fromBox) or the origin, telling the
-// other side when it knows of the stream.
-func (r *h2relay) reset(s *h2stream, fromBox bool, code http2.ErrCode) {
-	r.mu.Lock()
-	if s.dead {
-		r.mu.Unlock()
+// flush sends what f holds as far as the windows go, then how it ends.
+func (r *h2relay) flush(s *h2stream, f *h2flow) {
+	if s.gone || f.dead {
 		return
 	}
-	s.dead = true
-	opened, answeredOrEnded := s.opened, s.finished
-	r.cond.Broadcast()
-	r.mu.Unlock()
-	s.up.drop()
-	s.down.drop()
-	id := s.id
-	if fromBox && opened {
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, code) })
+	for r.step(s, f) {
 	}
-	if !fromBox && !answeredOrEnded {
-		r.box.send(func() error { return r.box.fr.WriteRSTStream(id, code) })
+	if f.n > 0 {
+		return
 	}
-	r.done(s, true, 0)
-	r.done(s, false, 0)
-}
-
-// done marks one direction of s over; with both, s is forgotten and its
-// traffic counted.
-func (r *h2relay) done(s *h2stream, upSide bool, n int64) {
-	r.mu.Lock()
-	if upSide && !s.upDone {
-		s.upDone, s.upN = true, n
-	}
-	if !upSide && !s.downDone {
-		s.downDone, s.downN = true, n
-	}
-	report := false
-	if s.upDone && s.downDone && !s.finished {
-		s.finished = true
-		delete(r.streams, s.id)
-		if s.opened {
-			r.open--
+	if f.ended && f.head && !f.fin {
+		f.fin = true
+		if len(f.trailers) > 0 {
+			f.to.headers(s.id, f.trailers, true, nil)
+			f.trailers = nil
+			r.letFields(f)
+		} else {
+			f.to.data(s.id, nil, true)
 		}
-		r.cond.Broadcast()
-		report = s.verdict != "block"
 	}
-	r.mu.Unlock()
-	if report {
-		r.p.traffic(r.c, r.host, s.upN, s.downN, s.verdict)
+	switch over := f.fin && (f == &s.toBox && s.boxEnded || f == &s.toOr && s.orEnded); {
+	case over, f.ended && !f.fin, f == &s.toBox && s.pulling:
+	case f.quiet:
+		f.dead = true
+	case f.rst != nil:
+		f.dead = true
+		f.to.reset(s.id, *f.rst)
+	}
+	r.settle(s)
+}
+
+// abort breaks off the direction f at once: what it holds is dropped, and the
+// end it goes to told with code if it knows of the stream and still has it
+// open.
+func (r *h2relay) abort(s *h2stream, f *h2flow, code http2.ErrCode) {
+	if f.dead {
+		return
+	}
+	n := f.drop()
+	f.trailers = nil
+	r.letFields(f)
+	f.dead = true
+	if f == &s.toOr {
+		s.raw, s.rawN, s.fields = nil, 0, nil
+		r.repay(s)
+		if s.opened && !s.orReset && !(f.fin && s.orEnded) {
+			f.to.reset(s.id, code)
+		}
+		return
+	}
+	if f.own {
+		r.decodedN -= int64(n)
+	} else {
+		r.creditOr(nil, n+s.down.held())
+	}
+	if s.pull != nil {
+		r.unpull(nil, s.pull.drop())
+	}
+	r.cond.Broadcast()
+	if !s.boxReset && !(f.fin && s.boxEnded) {
+		f.to.reset(s.id, code)
 	}
 }
 
-// answer answers s from the gateway itself (a block, a failure) and ends it.
-func (r *h2relay) answer(s *h2stream, status int, reason, msg string) {
+// settle forgets s once both ends are done with it.
+func (r *h2relay) settle(s *h2stream) {
+	if s.gone {
+		return
+	}
+	boxDone := s.boxReset || s.toBox.dead || s.toBox.fin && s.boxEnded
+	if s.boxReset && !s.toBox.dead {
+		r.abort(s, &s.toBox, http2.ErrCodeCancel)
+	}
+	orDone := !s.opened && boxDone || s.opened && (s.orReset || s.toOr.dead || s.toOr.fin && s.orEnded)
+	if s.opened && orDone && !s.counted {
+		s.counted = true
+		r.open--
+		defer r.advance()
+	}
+	if !boxDone || !orDone {
+		return
+	}
+	if !s.toOr.dead {
+		// The origin was done with it before it was whole.
+		s.toOr.drop()
+		s.toOr.dead = true
+		r.letFields(&s.toOr)
+		r.repay(s)
+	}
+	r.letFields(&s.toBox)
+	s.gone = true
+	delete(r.streams, s.id)
+	r.count(s)
+	if !s.opened {
+		// Those behind it may have waited for it.
+		defer r.advance()
+	}
+	if len(r.streams) > 0 {
+		return
+	}
+	if r.orGone {
+		go r.end(halfOpen)
+		return
+	}
+	r.idle.Reset(r.idleFor())
+}
+
+// count adds s to the traffic rows.
+func (r *h2relay) count(s *h2stream) {
+	if s.opened {
+		r.look(s)
+	} else {
+		r.unsee(s)
+	}
+	if s.verdict != "block" {
+		r.p.traffic(r.c, r.host, s.toOr.total, s.toBox.total, s.verdict)
+	}
+}
+
+// repay gives the box back what of s's body is no longer held here, on the
+// stream and on the connection. It goes by what is held, not by what was sent
+// on: a stand-in and its value need not be of one length, and a window that
+// lost the difference each time would close.
+func (r *h2relay) repay(s *h2stream) {
+	held := int64(0)
+	if !s.toOr.dead {
+		held = int64(s.rawN + s.toOr.n + s.up.held())
+	}
+	if s.waitN > held {
+		r.waitN -= s.waitN - held
+		s.waitN = held
+	}
+	if n := s.owed - held; n > 0 {
+		s.owed = held
+		r.creditBox(n)
+	}
+	n := s.unread - held
+	if n <= 0 {
+		return
+	}
+	s.unread = held
+	if s.boxEnded || s.boxReset || s.gone {
+		return
+	}
+	// Once enough has gathered to be worth a frame.
+	if s.boxPend += n; s.boxPend >= r.stream/4 {
+		r.box.windowUpdate(s.id, s.boxPend)
+		s.boxRecv += s.boxPend
+		s.boxPend = 0
+	}
+}
+
+// creditBox gives the box back n bytes on the connection.
+func (r *h2relay) creditBox(n int64) {
+	if r.boxPend += n; r.boxPend >= r.share/4 {
+		r.box.windowUpdate(0, r.boxPend)
+		r.boxRecv += r.boxPend
+		r.boxPend = 0
+	}
+}
+
+// wait gives the connection back what is held of a request whose turn has not
+// come: the request it waits for may need that window to end. What is held so
+// is bounded, and the request that goes past is handed back for the box to
+// make again. A box that kept to what the origin takes at once never has one.
+func (r *h2relay) wait(s *h2stream) {
+	if !s.ready || s.opened || s.gone || s.toOr.dead || s.owed == 0 {
+		return
+	}
+	if r.waitN+s.owed > r.share {
+		r.abort(s, &s.toOr, http2.ErrCodeCancel)
+		r.abort(s, &s.toBox, http2.ErrCodeRefusedStream)
+		r.settle(s)
+		return
+	}
+	r.waitN += s.owed
+	s.waitN += s.owed
+	r.creditBox(s.owed)
+	s.owed = 0
+}
+
+// holdFields counts fields, which f will have to keep a while, and says whether
+// there is room for them: a connection may always hold one message's.
+func (r *h2relay) holdFields(f *h2flow, fields []hpack.HeaderField) bool {
+	n := int64(fieldBytes(fields))
+	if r.fieldsN > 0 && r.fieldsN+n > r.share {
+		return false
+	}
+	f.fieldsN += n
+	r.fieldsN += n
+	return true
+}
+
+func (r *h2relay) letFields(f *h2flow) {
+	r.fieldsN -= f.fieldsN
+	f.fieldsN = 0
+}
+
+// unpull takes n bytes of an answer as read by its decoder, or as never to be.
+func (r *h2relay) unpull(s *h2stream, n int) {
+	if n > 0 {
+		r.pullN -= int64(n)
+		r.creditOr(s, n)
+		r.cond.Broadcast()
+	}
+}
+
+// creditOr gives the origin back n bytes that never reach the box as they
+// came, which the box therefore will not give back: padding, what came for a
+// stream that is over, an answer the gateway decoded.
+func (r *h2relay) creditOr(s *h2stream, n int) {
+	if n == 0 || r.orGone {
+		return
+	}
+	if r.orPend += int64(n); r.orPend >= max(r.orInit/4, 1) {
+		r.or.windowUpdate(0, r.orPend)
+		r.orRecv += r.orPend
+		r.orPend = 0
+	}
+	if s == nil || s.gone || s.orEnded || s.orReset || s.toOr.dead {
+		return
+	}
+	if s.orPend += int64(n); s.orPend >= max(r.box.init/4, 1) {
+		r.or.windowUpdate(s.id, s.orPend)
+		s.orRecv += s.orPend
+		s.orPend = 0
+	}
+}
+
+// boxWindow takes a WINDOW_UPDATE from the box: it may be sent that much more,
+// and so may the gateway by the origin.
+func (r *h2relay) boxWindow(id uint32, n int64) {
 	r.mu.Lock()
-	if s.dead || s.answered {
+	defer r.mu.Unlock()
+	if id == 0 {
+		r.box.win += n
+		own := min(n, r.excess)
+		r.excess -= own
+		if n = min(n-own, h2MaxWindow-r.orRecv); n > 0 && !r.orGone {
+			if r.lastBoxID == 0 {
+				r.orInit += n
+			}
+			r.orRecv += n
+			r.or.windowUpdate(0, n)
+		}
+		r.wake(r.box)
+		return
+	}
+	s := r.streams[id]
+	if s == nil {
+		return
+	}
+	s.toBox.win += n
+	if !s.toBox.own && !s.orEnded && !s.orReset && !s.toOr.dead {
+		if n = min(n, h2MaxWindow-s.orRecv); n > 0 {
+			s.orRecv += n
+			if s.opened {
+				r.or.windowUpdate(id, n)
+			} else {
+				s.credit += n
+			}
+		}
+	}
+	r.flush(s, &s.toBox)
+}
+
+func (r *h2relay) orWindow(id uint32, n int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if id == 0 {
+		r.or.win += n
+		r.wake(r.or)
+	} else if s := r.streams[id]; s != nil {
+		s.toOr.win += n
+		r.flush(s, &s.toOr)
+	}
+}
+
+// priority passes on how urgent the box finds a stream, once the origin knows
+// of it.
+func (r *h2relay) priority(id uint32, value string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(value) > h2ShortField {
+		return
+	}
+	if s := r.streams[id]; s != nil && !s.opened {
+		s.prioUpdate = value
+		return
+	} else if s == nil && id <= r.lastBoxID {
+		return
+	}
+	r.or.sendN(len(value)+1, func() error { return r.or.fr.WritePriorityUpdate(id, value) })
+}
+
+// boxHeaders takes a request's headers, or the trailers of one.
+func (r *h2relay) boxHeaders(id uint32, fields []hpack.HeaderField, prio *http2.PriorityParam, end, tooBig bool) {
+	r.mu.Lock()
+	if s := r.streams[id]; s != nil {
+		enough := false
+		switch {
+		case s.boxEnded || s.boxReset:
+		case !end || tooBig || malformed(fields) || !s.toOr.dead && !r.holdFields(&s.toOr, fields):
+			r.abort(s, &s.toBox, http2.ErrCodeProtocol)
+			r.abort(s, &s.toOr, http2.ErrCodeCancel)
+			r.settle(s)
+		case s.toOr.dead:
+			s.boxEnded = true
+			r.settle(s)
+		default:
+			s.boxEnded = true
+			s.toOr.trailers = fields
+			enough = r.body(s, nil)
+		}
+		r.mu.Unlock()
+		if enough {
+			r.judge(s)
+		}
+		return
+	}
+	if r.closed || id%2 == 0 || id <= r.lastBoxID {
+		// Of a stream that is over: what was on its way when it ended.
 		r.mu.Unlock()
 		return
 	}
-	s.answered = true
-	boxEnded := s.boxEnded
+	r.lastBoxID = id
+	if malformed(fields) {
+		r.box.reset(id, http2.ErrCodeProtocol)
+		r.mu.Unlock()
+		return
+	}
+	s := &h2stream{id: id, fields: fields, prio: prio, endOnHeaders: end, boxEnded: end,
+		toOr:  h2flow{to: r.or, win: r.or.init, ended: false},
+		toBox: h2flow{to: r.box, win: r.box.init}, boxRecv: r.stream, orRecv: r.box.init}
+	if r.orGone || id > r.told || len(r.streams) >= h2StreamsCap+h2StreamsOver || !r.holdFields(&s.toOr, fields) {
+		r.box.reset(id, http2.ErrCodeRefusedStream)
+		r.mu.Unlock()
+		return
+	}
+	s.g = r.p.Guard()
+	r.streams[id] = s
+	r.pending = append(r.pending, s)
+	r.idle.Stop()
+	hold := !end && len(s.g.State.bot(r.c).surrogates) > 0
 	r.mu.Unlock()
-	body := []byte(msg + "\n")
-	id := s.id
-	fields := []hpack.HeaderField{
-		{Name: ":status", Value: strconv.Itoa(status)},
-		{Name: "content-type", Value: "text/plain; charset=utf-8"},
-		{Name: "x-silo-filter", Value: reason},
-		{Name: "content-length", Value: strconv.Itoa(len(body))},
+	if tooBig {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		s.judged = true
+		r.reply(s, http.StatusRequestHeaderFieldsTooLarge, "bad_request", "Silo network filter: the request's headers are too large.")
+		return
 	}
-	r.box.send(func() error { return r.box.writeHeaders(id, fields, false, nil) })
-	_ = r.sendData(s, true, body, true)
-	if !boxEnded {
-		// The box may still be sending a body nobody will read.
-		r.box.send(func() error { return r.box.fr.WriteRSTStream(id, http2.ErrCodeNo) })
+	if hold {
+		// A stand-in in the body's start is better refused before anything
+		// went out.
+		time.AfterFunc(bodyHeadWait, func() {
+			defer survive("an HTTP/2 request")
+			r.judge(s)
+		})
+		return
 	}
-	s.up.drop()
-	r.mu.Lock()
-	opened := s.opened
-	r.mu.Unlock()
-	if opened {
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeCancel) })
-		s.down.drop()
-	}
-	r.done(s, true, 0)
-	r.done(s, false, int64(len(body)))
+	r.judge(s)
 }
 
-// payloadOf2 is the text the shape checks read for an HTTP/2 request.
-func payloadOf2(method, path string, fields []hpack.HeaderField, body []byte) string {
+// malformed reports a request no one may pass on (RFC 9113 §8.2.1): an origin
+// that writes such fields out as HTTP/1.1 behind its door would read others.
+func malformed(fields []hpack.HeaderField) bool {
+	for _, f := range fields {
+		if f.Name == "" || strings.ContainsAny(f.Value, "\x00\r\n") {
+			return true
+		}
+		for i, c := range []byte(f.Name) {
+			if c <= ' ' || c >= 0x7f || 'A' <= c && c <= 'Z' || c == ':' && i > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// judge makes the verdict on s and, when it passes, lets it go out.
+func (r *h2relay) judge(s *h2stream) {
+	r.mu.Lock()
+	if s.judged || s.gone {
+		r.mu.Unlock()
+		return
+	}
+	s.judged = true
+	fields, body := s.fields, slices.Concat(s.raw...)
+	r.mu.Unlock()
+
+	var method, path, length string
+	stray := ""
+	for _, f := range fields {
+		switch f.Name {
+		case ":method":
+			method = f.Value
+		case ":path":
+			path = f.Value
+		case ":authority", "host":
+			// One connection is for one origin: the box was handed a
+			// certificate for this name alone, and the verdict judges it.
+			if f.Value != "" {
+				if ah, ap := hostPort(f.Value, r.port); ah != r.host || ap != r.port {
+					stray = f.Value
+				}
+			}
+		case "content-length":
+			length = f.Value
+		}
+	}
+	var v Verdict
+	size := int64(len(body))
+	if n, err := strconv.ParseInt(length, 10, 64); err == nil && n >= 0 {
+		size = n
+	}
+	if stray == "" {
+		v = s.g.Check(r.ctx, Request{Client: r.c, Host: r.host, Port: r.port, Proto: "https", Method: method,
+			Path: path, Payload: payloadOf(method, path, fieldText(fields), body), Size: size, Secure: true, Addrs: r.up.addrs()})
+	}
+	switch {
+	case v.Block:
+		r.p.reportVerdict(r.c, r.host, v, 0, 0)
+	case v.Flag:
+		r.p.reportVerdict(r.c, r.host, v, size, 0)
+	}
+
+	b := s.g.State.bot(r.c)
+	swapHost := b.surrogateHost(r.host)
+	out := fields
+	if swapHost {
+		out = make([]hpack.HeaderField, 0, len(fields))
+		for _, f := range fields {
+			if f.Name == "accept-encoding" || f.Name == "te" {
+				// The answer is read for the real value, which a compressed
+				// body would hide; ask for it plain.
+				continue
+			}
+			if !f.IsPseudo() {
+				f.Value = b.swapHeader(f.Value, r.host)
+			}
+			out = append(out, f)
+		}
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if s.gone {
+		return
+	}
+	s.method, s.judge0, s.size = method, len(body), max(size, int64(len(body)))
+	if len(path) <= h2ShortField {
+		s.path = path
+	}
+	switch {
+	case stray != "":
+		r.reply(s, http.StatusMisdirectedRequest, "misdirected", "Silo network filter: this connection is for "+r.host+"; "+stray+" needs a connection of its own.")
+		return
+	case v.Block:
+		s.verdict = "block"
+		r.p.traffic(r.c, r.host, 0, 0, "block")
+		r.reply(s, http.StatusForbidden, v.Reason, blockText(v.Detail))
+		return
+	}
+	s.verdict = verdictName(v)
+	s.fields, s.swapHost, s.up = out, swapHost, newRewriter(b.bodySwaps(r.host, true))
+	s.ready = true
+	for len(s.raw) > 0 {
+		p := s.raw[0]
+		s.raw, s.rawN = s.raw[1:], s.rawN-len(p)
+		if r.upload(s, p, false); s.gone || s.toOr.dead {
+			return
+		}
+	}
+	if s.boxEnded && !s.endOnHeaders {
+		if r.upload(s, nil, true); s.gone || s.toOr.dead {
+			return
+		}
+	}
+	r.advance()
+	r.wait(s)
+}
+
+// fieldText is a header list as the shape checks read it.
+func fieldText(fields []hpack.HeaderField) string {
 	var b strings.Builder
-	b.WriteString(method)
-	b.WriteByte(' ')
-	b.WriteString(path)
-	b.WriteByte('\n')
 	for _, f := range fields {
 		if f.IsPseudo() {
 			continue
@@ -1111,216 +1142,318 @@ func payloadOf2(method, path string, fields []hpack.HeaderField, body []byte) st
 		b.WriteString(f.Value)
 		b.WriteByte('\n')
 	}
-	if len(body) > 0 {
-		b.WriteByte('\n')
-		b.Write(body)
-	}
 	return b.String()
 }
 
-// serveStream judges one request and sends it on.
-func (r *h2relay) serveStream(s *h2stream, fields []hpack.HeaderField, prio *http2.PriorityParam, endOnHeaders, truncated bool) {
-	var method, path, authority, hostHdr, length string
-	for _, f := range fields {
-		switch f.Name {
-		case ":method":
-			method = f.Value
-		case ":path":
-			path = f.Value
-		case ":authority":
-			authority = f.Value
-		case "host":
-			hostHdr = f.Value
-		case "content-length":
-			length = f.Value
-		}
-	}
-	r.mu.Lock()
-	s.method = method
-	r.mu.Unlock()
-	if truncated {
-		r.skipTurn(s)
-		r.answer(s, http.StatusRequestHeaderFieldsTooLarge, "bad_request", "Silo network filter: the request's headers are too large.")
-		return
-	}
-	if authority == "" {
-		authority = hostHdr
-	}
-	if authority != "" {
-		// One connection is for one origin: the box was handed a certificate
-		// for this name alone, and the verdict judged it.
-		if ah, ap := hostPort(authority, r.port); ah != r.host || ap != r.port {
-			r.skipTurn(s)
-			r.answer(s, http.StatusMisdirectedRequest, "misdirected", "Silo network filter: this connection is for "+r.host+"; "+ah+" needs a connection of its own.")
-			return
-		}
-	}
-	var head []byte
-	ended := endOnHeaders
-	if !endOnHeaders {
-		head, ended = s.up.head(payloadCap, h2HeadWait)
-	}
-	size := int64(len(head))
-	if n, err := strconv.ParseInt(length, 10, 64); err == nil && n >= 0 {
-		size = n
-	}
-	g, c, host := r.g, r.c, r.host
-	v := g.Check(r.ctx, Request{Client: c, Host: host, Port: r.port, Proto: "https", Method: method,
-		Path: path, Payload: payloadOf2(method, path, fields, head), Size: size, Secure: true})
-	if v.Block {
-		r.p.reportVerdict(c, host, v, 0, 0)
-		r.p.traffic(c, host, 0, 0, "block")
-		r.mu.Lock()
-		s.verdict = "block"
-		r.mu.Unlock()
-		r.skipTurn(s)
-		r.answer(s, http.StatusForbidden, v.Reason, blockText(v.Detail))
-		return
-	}
-	if v.Flag {
-		r.p.reportVerdict(c, host, v, size, 0)
-	}
-	b := g.State.bot(c)
-	swapHost := b.surrogateHost(host)
-	out := make([]hpack.HeaderField, 0, len(fields))
-	for _, f := range fields {
-		if swapHost && f.Name == "accept-encoding" {
-			// The answer is read for the real value, which a compressed
-			// body would hide; ask for it plain.
-			continue
-		}
-		if swapHost && !f.IsPseudo() {
-			f.Value = b.swapHeader(f.Value, host)
-		}
-		out = append(out, f)
-	}
-	if !r.takeTurn(s, true) {
-		return
-	}
-	r.mu.Lock()
-	dead := s.dead
-	if !dead {
-		s.opened = true
-		s.swapHost = swapHost
-		s.verdict = verdictName(v)
-		r.open++
-	}
-	r.mu.Unlock()
-	if dead {
-		r.passTurn()
-		r.done(s, true, 0)
-		r.done(s, false, 0)
-		return
-	}
-	id := s.id
-	endNow := endOnHeaders
-	r.or.send(func() error { return r.or.writeHeaders(id, out, endNow, prio) })
-	r.passTurn()
-	if endNow {
-		r.done(s, true, 0)
-		return
-	}
-	var rest io.Reader = bytes.NewReader(head)
-	if !ended {
-		rest = io.MultiReader(rest, s.up)
-	}
-	src := newReplacer(rest, b.bodySwaps(host, true))
-	leakIn := ""
-	sent, err := r.pump(s, false, src, func() []hpack.HeaderField {
-		var tr []hpack.HeaderField
-		for _, f := range s.up.trailerFields() {
-			if name, _ := b.leak(f.Value, host, true); name != "" {
-				leakIn = name
-				continue
+// advance sends the requests whose turn has come to the origin, as many as it
+// takes at once.
+func (r *h2relay) advance() {
+	for len(r.pending) > 0 && !r.closed && !r.orGone {
+		s := r.pending[0]
+		if !s.gone && !s.replied && !s.boxReset && !s.toOr.dead && s.id <= r.told {
+			if !s.ready || r.open >= int(min(r.orMax, math.MaxInt32)) {
+				return
 			}
-			f.Value = b.swapHeader(f.Value, host)
-			tr = append(tr, f)
+			s.opened, s.toOr.head = true, true
+			r.open++
+			s.toOr.fin = s.endOnHeaders
+			r.or.headers(s.id, s.fields, s.endOnHeaders, s.prio)
+			if s.prioUpdate != "" {
+				id, value := s.id, s.prioUpdate
+				r.or.sendN(len(value)+1, func() error { return r.or.fr.WritePriorityUpdate(id, value) })
+			}
+			if s.credit > 0 {
+				r.or.windowUpdate(s.id, s.credit)
+			}
 		}
-		return tr
-	})
-	if name := leakedFrom(src); name != "" || leakIn != "" {
-		if name == "" {
-			name = leakIn
-		}
-		lv := Verdict{Block: true, Reason: "surrogate_leak", Detail: "secret " + name + " tried to leave to " + host}
-		r.p.reportVerdict(c, host, lv, sent, 0)
-		r.p.traffic(c, host, sent, 0, "block")
-		r.mu.Lock()
-		s.verdict = "block"
-		r.mu.Unlock()
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeCancel) })
-		r.mu.Lock()
-		answered := s.answered
-		r.mu.Unlock()
-		if answered {
-			r.reset(s, false, http2.ErrCodeCancel)
-		} else {
-			r.answer(s, http.StatusForbidden, lv.Reason, blockText(lv.Detail))
-		}
-		return
-	}
-	if err == nil && length == "" {
-		if fv := g.Uploaded(c, host, sent-int64(len(head))); fv.Flag {
-			r.p.reportVerdict(c, host, fv, sent, 0)
+		r.pending = r.pending[1:]
+		s.fields, s.prioUpdate = nil, ""
+		r.letFields(&s.toOr)
+		if s.opened {
+			r.flush(s, &s.toOr)
 		}
 	}
-	r.done(s, true, sent)
 }
 
-// orHeaders takes the origin's answer headers for a stream: an interim one
-// passed on, the final one served by serveResponse, or trailers.
-func (r *h2relay) orHeaders(f *http2.MetaHeadersFrame) {
-	fields := append([]hpack.HeaderField(nil), f.Fields...)
+// boxData takes a part of a request's body.
+func (r *h2relay) boxData(f *http2.DataFrame) error {
+	n := int64(f.Length)
+	data := slices.Clone(f.Data())
 	r.mu.Lock()
+	if r.boxRecv -= n; r.boxRecv < 0 {
+		r.mu.Unlock()
+		return http2.ConnectionError(http2.ErrCodeFlowControl)
+	}
 	s := r.streams[f.StreamID]
-	if s == nil || s.dead {
+	if s == nil || s.boxEnded || s.boxReset || s.toOr.dead {
+		// For a stream that is over; its bytes are given back at once.
+		if s != nil && f.StreamEnded() {
+			s.boxEnded = true
+			r.settle(s)
+		}
+		r.creditBox(n)
 		r.mu.Unlock()
-		return
+		return nil
 	}
-	if s.respSeen {
-		s.orEnded = s.orEnded || f.StreamEnded()
+	if s.boxRecv -= n; s.boxRecv < 0 {
+		r.creditBox(n)
+		r.abort(s, &s.toBox, http2.ErrCodeFlowControl)
+		r.abort(s, &s.toOr, http2.ErrCodeCancel)
+		r.settle(s)
 		r.mu.Unlock()
-		s.down.finish(io.EOF, fields)
-		return
+		return nil
 	}
-	status := f.PseudoValue("status")
-	if len(status) == 3 && status[0] == '1' && status != "101" {
-		swap := s.swapHost
-		r.mu.Unlock()
-		out := r.answerFields(fields, swap)
-		id := s.id
-		r.box.send(func() error { return r.box.writeHeaders(id, out, false, nil) })
-		return
-	}
-	s.respSeen = true
-	if s.answered {
-		// The gateway already answered (a leak): the origin's is dropped.
-		r.mu.Unlock()
-		return
-	}
-	s.answered = true
-	ended := f.StreamEnded()
-	s.orEnded = s.orEnded || ended
+	s.owed += n
+	s.unread += n
+	s.boxEnded = f.StreamEnded()
+	enough := r.body(s, data)
+	r.repay(s)
 	r.mu.Unlock()
-	if ended {
-		s.down.finish(io.EOF, nil)
+	if enough {
+		r.judge(s)
 	}
+	return nil
+}
+
+// body takes a part of s's body, or its end (boxEnded), and says whether what
+// is held back of it is enough for the verdict it waits for.
+func (r *h2relay) body(s *h2stream, p []byte) (enough bool) {
+	if s.ready {
+		r.upload(s, p, s.boxEnded)
+		r.wait(s)
+		return false
+	}
+	s.raw = addPart(s.raw, p)
+	s.rawN += len(p)
+	return s.boxEnded || s.rawN >= payloadCap/2
+}
+
+// upload passes a part of s's body on, end with the last.
+func (r *h2relay) upload(s *h2stream, p []byte, end bool) {
+	r.see(s, p)
+	b := s.g.State.bot(r.c)
+	leaked := ""
+	if s.up != nil {
+		p = s.up.push(p, end)
+		leaked = s.up.leaked
+	}
+	if end {
+		for i, f := range s.toOr.trailers {
+			if name, _ := b.leak(f.Value, r.host, true); name != "" {
+				leaked = name
+			}
+			s.toOr.trailers[i].Value = b.swapHeader(f.Value, r.host)
+		}
+	}
+	if leaked != "" {
+		r.leak(s, leaked)
+		return
+	}
+	s.toOr.push(p)
+	s.toOr.ended = s.toOr.ended || end
+	if end {
+		r.look(s)
+	}
+	r.flush(s, &s.toOr)
+}
+
+// see keeps p for the shape checks, which are made as soon as their share of
+// the body is there, or when too much is kept on this connection.
+func (r *h2relay) see(s *h2stream, p []byte) {
+	if s.shaped || s.verdict != "" {
+		return
+	}
+	k := min(len(p), payloadCap-len(s.seen))
+	s.seen = append(s.seen, p[:k]...)
+	if r.seenN += int64(k); len(s.seen) >= payloadCap || r.seenN > r.share {
+		r.shapes(s)
+	}
+}
+
+// unsee lets go of what see kept.
+func (r *h2relay) unsee(s *h2stream) []byte {
+	seen := s.seen
+	s.seen, s.shaped = nil, true
+	r.seenN -= int64(len(seen))
+	return seen
+}
+
+// shapes makes the shape checks on what is there of a body past what the
+// verdict saw. They only ever flag, so the body does not wait for them, but
+// the box's next frame does once enough are being made.
+func (r *h2relay) shapes(s *h2stream) {
+	if s.shaped {
+		return
+	}
+	seen := r.unsee(s)
+	if len(seen) <= s.judge0 {
+		return
+	}
+	n, g, sent := int64(len(seen)), s.g, s.toOr.total+int64(s.toOr.n)
+	r.checkN += n
 	go func() {
-		defer survive("an HTTP/2 answer")
-		r.serveResponse(s, fields, ended)
+		defer func() {
+			r.mu.Lock()
+			r.checkN -= n
+			r.cond.Broadcast()
+			r.mu.Unlock()
+		}()
+		defer survive("an upload's checks")
+		if v := g.CheckPayload(r.c, r.host, string(seen)); v.Flag {
+			r.p.reportVerdict(r.c, r.host, v, sent, 0)
+		}
 	}()
+}
+
+// look makes what checks are left once all of the body that will come is there.
+func (r *h2relay) look(s *h2stream) {
+	if s.added || s.endOnHeaders {
+		return
+	}
+	s.added = true
+	r.shapes(s)
+	// The upload budget has what the request said it would send.
+	sent := s.toOr.total + int64(s.toOr.n)
+	if sent <= s.size {
+		return
+	}
+	if v := s.g.Uploaded(r.c, r.host, sent-s.size); v.Flag {
+		r.p.reportVerdict(r.c, r.host, v, sent, 0)
+	}
+}
+
+// leak ends a request in whose body a stand-in turned up that may not go to
+// this origin.
+func (r *h2relay) leak(s *h2stream, name string) {
+	v := Verdict{Block: true, Reason: "surrogate_leak", Detail: "secret " + name + " tried to leave to " + r.host}
+	r.p.reportVerdict(r.c, r.host, v, s.toOr.total, 0)
+	r.p.traffic(r.c, r.host, s.toOr.total, 0, "block")
+	s.verdict = "block"
+	r.reply(s, http.StatusForbidden, v.Reason, blockText(v.Detail))
+}
+
+// reply answers s from the gateway itself (a block, a failure) and ends it. Of
+// a request the origin was already answering only the reset is left.
+func (r *h2relay) reply(s *h2stream, status int, reason, msg string) {
+	if s.gone || s.replied {
+		return
+	}
+	s.replied = true
+	r.abort(s, &s.toOr, http2.ErrCodeCancel)
+	f := &s.toBox
+	if f.head || f.closed() {
+		r.abort(s, f, http2.ErrCodeCancel)
+		r.settle(s)
+		r.advance()
+		return
+	}
+	body := []byte(msg + "\n")
+	f.head, f.own = true, true
+	r.box.headers(s.id, []hpack.HeaderField{
+		{Name: ":status", Value: strconv.Itoa(status)},
+		{Name: "content-type", Value: "text/plain; charset=utf-8"},
+		{Name: "cache-control", Value: "no-store"},
+		{Name: "x-silo-filter", Value: reason},
+		{Name: "content-length", Value: strconv.Itoa(len(body))},
+	}, false, nil)
+	f.push(body)
+	r.decodedN += int64(len(body))
+	f.ended = true
+	// The box may still be sending a body nobody will read.
+	code := http2.ErrCodeNo
+	f.rst = &code
+	r.flush(s, f)
+	r.advance()
+}
+
+// orHeaders takes the origin's headers for a stream: an interim answer, the
+// answer, or its trailers.
+func (r *h2relay) orHeaders(id uint32, fields []hpack.HeaderField, end, tooBig bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.streams[id]
+	if s == nil || !s.opened || s.orEnded || s.orReset || s.toOr.dead || s.toBox.closed() {
+		return
+	}
+	out := r.answerFields(fields, s)
+	if s.answered {
+		s.orEnded = true
+		if tooBig || !r.holdFields(&s.toBox, out) {
+			r.failAnswer(s, http2.ErrCodeProtocol)
+			return
+		}
+		s.toBox.trailers = out
+		r.answerPart(s, nil)
+		return
+	}
+	status, ctype := "", ""
+	var encs []string
+	for _, f := range out {
+		switch f.Name {
+		case ":status":
+			status = f.Value
+		case "content-type":
+			ctype = f.Value
+		case "content-encoding":
+			for _, e := range strings.Split(f.Value, ",") {
+				if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+					encs = append(encs, e)
+				}
+			}
+		}
+	}
+	if tooBig {
+		r.reply(s, http.StatusBadGateway, "bad_answer", "Silo network filter: "+r.host+" answered with headers larger than the filter takes. This is the site's doing; the filter itself is working.")
+		return
+	}
+	if len(status) == 3 && status[0] == '1' && !end {
+		r.box.headers(id, out, false, nil)
+		return
+	}
+	s.answered, s.orEnded = true, end
+	if s.swapHost && !end && s.method != http.MethodHead {
+		if unread := unknownEncoding(encs); unread != "" {
+			r.reply(s, http.StatusBadGateway, "bad_answer", "Silo network filter: "+r.host+" answered in an encoding the filter cannot read ("+unread+"), so the answer cannot be passed on.")
+			return
+		}
+		b := s.g.State.bot(r.c)
+		s.down = newRewriter(b.backSwaps())
+		pull := newPullBuf(func(n int) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.unpull(s, n)
+		})
+		if body := decoded(encs, pull); body != io.Reader(pull) {
+			out = slices.DeleteFunc(out, func(f hpack.HeaderField) bool {
+				return f.Name == "content-encoding" || f.Name == "content-length"
+			})
+			s.pull, s.pulling, s.toBox.own = pull, true, true
+			go r.decode(s, pull, body)
+		}
+	}
+	s.toBox.head, s.toBox.fin = true, end
+	r.box.headers(id, out, end, nil)
+	if end {
+		r.settle(s)
+		return
+	}
+	s.sniff = &sniffer{contentType: ctype, judge: func(head []byte, ct string) {
+		if v := s.g.CheckResponse(r.c, r.host, head, ct); v.Flag {
+			r.p.reportVerdict(r.c, r.host, v, 0, 0)
+		}
+	}}
 }
 
 // answerFields is an answer's headers as the box gets them: no Alt-Svc (HTTP/3
 // is not carried), and the real value of a surrogate written back over.
-func (r *h2relay) answerFields(fields []hpack.HeaderField, swap bool) []hpack.HeaderField {
-	b := r.g.State.bot(r.c)
-	out := make([]hpack.HeaderField, 0, len(fields))
+func (r *h2relay) answerFields(fields []hpack.HeaderField, s *h2stream) []hpack.HeaderField {
+	b := s.g.State.bot(r.c)
+	out := fields[:0]
 	for _, f := range fields {
 		if f.Name == "alt-svc" {
 			continue
 		}
-		if swap {
+		if s.swapHost {
 			f.Value = b.swapBack(f.Value)
 		}
 		out = append(out, f)
@@ -1328,81 +1461,284 @@ func (r *h2relay) answerFields(fields []hpack.HeaderField, swap bool) []hpack.He
 	return out
 }
 
-// serveResponse passes the origin's answer to the box.
-func (r *h2relay) serveResponse(s *h2stream, fields []hpack.HeaderField, endOnHeaders bool) {
+// orData takes a part of an answer's body.
+func (r *h2relay) orData(f *http2.DataFrame) error {
+	n := int64(f.Length)
+	data := slices.Clone(f.Data())
 	r.mu.Lock()
-	swap, method := s.swapHost, s.method
-	r.mu.Unlock()
-	out := r.answerFields(fields, swap)
-	id := s.id
-	if endOnHeaders {
-		r.box.send(func() error { return r.box.writeHeaders(id, out, true, nil) })
-		r.done(s, false, 0)
+	defer r.mu.Unlock()
+	if r.orRecv -= n; r.orRecv < 0 {
+		return http2.ConnectionError(http2.ErrCodeFlowControl)
+	}
+	s := r.streams[f.StreamID]
+	if s == nil || s.orEnded || s.orReset || s.toOr.dead || s.toBox.dead {
+		r.creditOr(nil, int(n))
+		return nil
+	}
+	if s.orRecv -= n; s.orRecv < 0 || !s.answered {
+		code := http2.ErrCodeFlowControl
+		if !s.answered {
+			code = http2.ErrCodeProtocol
+		}
+		r.creditOr(nil, int(n))
+		r.abort(s, &s.toOr, code)
+		r.failAnswer(s, http2.ErrCodeProtocol)
+		return nil
+	}
+	r.creditOr(s, int(n)-len(data))
+	s.orEnded = f.StreamEnded()
+	r.answerPart(s, data)
+	return nil
+}
+
+// answerPart passes a part of an answer on, or its end (orEnded).
+func (r *h2relay) answerPart(s *h2stream, p []byte) {
+	if s.pull != nil {
+		var err error
+		if s.orEnded {
+			err = io.EOF
+		}
+		if s.pull.write(p, err) {
+			r.pullN += int64(len(p))
+		} else {
+			r.creditOr(s, len(p))
+		}
+		if !s.pulling {
+			// The decoder was done before the origin was: an encoding has its
+			// own end.
+			r.settle(s)
+		}
 		return
 	}
-	b := r.g.State.bot(r.c)
-	var body io.Reader = s.down
-	if swap {
-		enc := ""
-		for _, f := range out {
-			if f.Name == "content-encoding" {
-				enc = strings.TrimSpace(f.Value)
-			}
+	r.download(s, p, s.orEnded)
+}
+
+// download sends the box a part of an answer, end with the last.
+func (r *h2relay) download(s *h2stream, p []byte, end bool) {
+	if s.sniff != nil {
+		if s.sniff.add(p); end {
+			s.sniff.end()
 		}
-		if enc != "" && !strings.EqualFold(enc, "identity") && method != http.MethodHead {
-			dec, err := decoder(enc, body)
-			if err != nil {
-				r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeCancel) })
-				r.mu.Lock()
-				s.answered = false
-				r.mu.Unlock()
-				r.answer(s, http.StatusBadGateway, "bad_answer", "Silo network filter: "+r.host+" answered in an encoding the filter cannot read ("+enc+"), so the answer cannot be passed on.")
-				return
-			}
-			body = dec
-			kept := out[:0]
-			for _, f := range out {
-				if f.Name != "content-encoding" && f.Name != "content-length" {
-					kept = append(kept, f)
-				}
-			}
-			out = kept
-		}
-		body = newReplacer(body, b.backSwaps())
 	}
-	head, pre, err := peekHead(body)
-	if err != nil && err != io.EOF {
-		if errors.Is(err, errStreamGone) {
-			r.done(s, false, 0)
-			return
+	if s.down != nil {
+		n := s.down.held() + len(p)
+		p = s.down.push(p, end)
+		// What the box gives back is what it got: the origin is owed the rest,
+		// or was given too much.
+		switch n -= len(p) + s.down.held(); {
+		case s.toBox.own:
+		case n > 0:
+			r.creditOr(s, n)
+		case n < 0:
+			r.excess -= int64(n)
 		}
-		f := upstreamFailure(stageBody, r.host, r.port, err)
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeCancel) })
+	}
+	s.toBox.push(p)
+	if s.toBox.own {
+		r.decodedN += int64(len(p))
+	}
+	s.toBox.ended = s.toBox.ended || end
+	r.flush(s, &s.toBox)
+}
+
+// h2DecodeAhead is how much of a decoded answer may wait for the box, and all of
+// a connection's together at most its share; but each may have one part wait,
+// so none waits on another.
+const h2DecodeAhead = 1 << 20
+
+// decode reads an answer that came encoded although it was asked not to be,
+// where it must be read for a secret's real value.
+func (r *h2relay) decode(s *h2stream, pull *pullBuf, body io.Reader) {
+	ok := false
+	defer func() {
+		if !ok {
+			r.end(partingWrite)
+		}
+	}()
+	defer survive("an answer's decoding")
+	for more := true; more; {
+		buf := make([]byte, h2Frame)
+		n, err := body.Read(buf)
+		more = err == nil
 		r.mu.Lock()
-		s.answered = false
+		for s.toBox.n > 0 && (s.toBox.n > h2DecodeAhead || r.decodedN > r.share) && !s.gone && !s.toBox.dead {
+			r.cond.Wait()
+		}
+		if s.gone || s.toBox.dead {
+			r.mu.Unlock()
+			break
+		}
+		s.pulling = more
+		if r.download(s, buf[:n], err == io.EOF); !more && err != io.EOF {
+			r.abort(s, &s.toOr, http2.ErrCodeCancel)
+			r.failAnswer(s, http2.ErrCodeInternal)
+		}
 		r.mu.Unlock()
-		r.answer(s, f.status, f.reason, f.Text())
+	}
+	// What the encoding had no use for.
+	r.mu.Lock()
+	r.unpull(s, pull.drop())
+	r.mu.Unlock()
+	ok = true
+}
+
+// failAnswer breaks an answer off with code, once the box has what came of it.
+func (r *h2relay) failAnswer(s *h2stream, code http2.ErrCode) {
+	if s.toBox.rst == nil && !s.toBox.quiet {
+		s.toBox.rst = &code
+	}
+	if s.pulling {
+		s.pull.write(nil, io.ErrUnexpectedEOF)
 		return
 	}
-	ctype := ""
-	for _, f := range out {
-		if f.Name == "content-type" {
-			ctype = f.Value
+	r.flush(s, &s.toBox)
+}
+
+// orRST takes the origin's reset of a stream. After a whole answer it only says
+// that the rest of the request is not wanted; the answer is the box's.
+func (r *h2relay) orRST(id uint32, code http2.ErrCode) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.streams[id]
+	if s == nil || !s.opened || s.orReset {
+		return
+	}
+	s.orReset = true
+	r.abort(s, &s.toOr, code)
+	switch {
+	case s.replied:
+		r.settle(s)
+	case s.orEnded && s.boxEnded:
+		r.settle(s)
+	case s.orEnded:
+		s.toBox.rst = &code
+		r.flush(s, &s.toBox)
+	default:
+		// The code goes on as it is: REFUSED_STREAM has the box ask again,
+		// HTTP_1_1_REQUIRED has it ask in HTTP/1.1. Any other is an error on
+		// the page, and one a site makes now and then for no lasting reason
+		// (a backend that went away under the request), so a request that
+		// does no harm made twice is handed back as refused the first time.
+		to := code
+		if code != http2.ErrCodeRefusedStream && code != http2.ErrCodeHTTP11Required && r.onceMore(s) {
+			to = http2.ErrCodeRefusedStream
+		}
+		log.Printf("egress: HTTP/2 %s:%d: the site reset a request (%s, answered %t), passed on as %s", r.host, r.port, code, s.answered, to)
+		r.failAnswer(s, to)
+	}
+}
+
+// onceMore reports whether s, broken off by the origin, is one the box may be
+// asked to make again: nothing came of it, it changes nothing, and it was not
+// asked before.
+func (r *h2relay) onceMore(s *h2stream) bool {
+	if s.answered || !harmless(s.method) || s.path == "" || r.again[s.path] || len(r.again) >= h2MaxStreams {
+		return false
+	}
+	if r.again == nil {
+		r.again = map[string]bool{}
+	}
+	r.again[s.path] = true
+	return true
+}
+
+// inOrder are the streams in the order the box opened them.
+func (r *h2relay) inOrder() []*h2stream {
+	out := make([]*h2stream, 0, len(r.streams))
+	for _, s := range r.streams {
+		out = append(out, s)
+	}
+	slices.SortFunc(out, func(a, b *h2stream) int { return int(a.id) - int(b.id) })
+	return out
+}
+
+// orGoAway passes on that the origin takes no more streams. Those past the last
+// it took up are the box's to make again, elsewhere, and it knows so from the
+// same frame; the others go on. That holds whatever the origin's reason was
+// (RFC 9113 §6.8), but a browser makes them again only when there was none and
+// shows an error otherwise, so the reason stays in the log. HTTP_1_1_REQUIRED
+// is the one it has to be told.
+func (r *h2relay) orGoAway(f *http2.GoAwayFrame) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return
+	}
+	r.leaving = true
+	r.told = min(r.told, f.LastStreamID)
+	code := f.ErrCode
+	if code != http2.ErrCodeNo {
+		log.Printf("egress: HTTP/2 %s:%d: the site ends the connection (%s %q) after stream %d of %d, %d open", r.host, r.port, code, f.DebugData(), f.LastStreamID, r.lastBoxID, len(r.streams))
+		if code != http2.ErrCodeHTTP11Required {
+			code = http2.ErrCodeNo
 		}
 	}
-	if v := r.g.CheckResponse(r.c, r.host, head, ctype); v.Flag {
-		r.p.reportVerdict(r.c, r.host, v, 0, 0)
+	r.box.goAway(r.told, code, f.DebugData())
+	for _, s := range r.inOrder() {
+		if s.id > r.told {
+			s.orReset, s.boxReset = true, true
+			r.abort(s, &s.toOr, http2.ErrCodeCancel)
+			r.settle(s)
+		}
 	}
-	r.box.send(func() error { return r.box.writeHeaders(id, out, false, nil) })
-	sent, err := r.pump(s, true, pre, func() []hpack.HeaderField {
-		return r.answerFields(s.down.trailerFields(), swap)
-	})
-	if err != nil && !errors.Is(err, errStreamGone) {
-		r.or.send(func() error { return r.or.fr.WriteRSTStream(id, http2.ErrCodeCancel) })
-		r.reset(s, false, http2.ErrCodeInternal)
+	if len(r.streams) == 0 {
+		r.idle.Reset(r.idleFor())
+	}
+}
+
+// originGone takes the end of the origin's connection. What it answered in full
+// is delivered first. A request it never took up, or one that does no harm made
+// twice and got no answer, is handed back as refused, which a client meets by
+// making it again on a new connection. What is left can only break: the box's
+// connection ends as the origin's did.
+func (r *h2relay) originGone(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.orGone || r.closed {
 		return
 	}
-	r.done(s, false, sent)
+	r.orGone = true
+	r.told = min(r.told, r.lastBoxID)
+	r.box.goAway(r.told, http2.ErrCodeNo, nil)
+	broke := 0
+	for _, s := range r.inOrder() {
+		if s.gone {
+			continue
+		}
+		whole := s.orEnded || s.replied
+		s.orReset = true
+		r.abort(s, &s.toOr, http2.ErrCodeCancel)
+		code := http2.ErrCodeRefusedStream
+		switch {
+		case whole:
+			if code = http2.ErrCodeNo; !s.boxEnded && s.toBox.rst == nil {
+				s.toBox.rst = &code
+			}
+		case !s.opened || !s.answered && harmless(s.method):
+			s.toBox.rst = &code
+		default:
+			broke++
+			s.toBox.quiet = true
+		}
+		if s.pulling && !whole {
+			s.pull.write(nil, io.ErrUnexpectedEOF)
+		}
+		r.flush(s, &s.toBox)
+	}
+	if broke > 0 || (!errors.Is(err, io.EOF) && !staleConn(err)) {
+		log.Printf("egress: HTTP/2 %s:%d: the connection ended with %d answers unfinished: %s", r.host, r.port, broke, plainErr(err))
+	}
+	if len(r.streams) == 0 {
+		go r.end(halfOpen)
+		return
+	}
+	time.AfterFunc(halfOpen, func() { r.end(partingWrite) })
+}
+
+// harmless reports a method that asks for something and changes nothing, so
+// that asking twice is the same as once.
+func harmless(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
 }
 
 // blockText is the words of a block the gateway answers with.

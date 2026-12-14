@@ -78,6 +78,10 @@ RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip3 install --break-system-packages --no
 # yt-dlp solves YouTube's player challenges with a JavaScript runtime: the
 # image has Node, not the Deno it looks for by default.
 RUN printf -- '--js-runtimes node\n' > /etc/yt-dlp.conf
+# yt-dlp trusts certifi's own list and no environment variable moves it off
+# that, so behind the network filter, which signs with the machine's CA, every
+# video failed. certifi's list is the system's here, as in Debian's package.
+RUN ln -sf /etc/ssl/certs/ca-certificates.crt "$(python3 -c 'import certifi; print(certifi.where())')"
 # pip may install for the silo user: it then falls back to ~/.local by itself
 # (the system's site-packages are root's), and that folder exists from the
 # start so an interpreter that is already running sees what lands there.

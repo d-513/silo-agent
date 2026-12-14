@@ -91,7 +91,7 @@ func TestOpenedAddressPassesTheVerdict(t *testing.T) {
 		}
 	}
 	var refused *refusedAddr
-	if _, err := g.Dial(ctx, "tcp", "10.1.2.3:80"); !errors.As(err, &refused) {
+	if _, err := g.Dial(ctx, nil, "tcp", "10.1.2.3:80"); !errors.As(err, &refused) {
 		t.Errorf("the dial to an address that was not opened: %v", err)
 	}
 }

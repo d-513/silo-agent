@@ -38,6 +38,17 @@ var errForbidden = io.ErrClosedPipe
 
 // newReplacer wraps r. With no swaps it is r itself.
 func newReplacer(r io.Reader, swaps []swap) io.Reader {
+	rp := newRewriter(swaps)
+	if rp == nil {
+		return r
+	}
+	rp.r = r
+	return rp
+}
+
+// newRewriter is a replacer that is handed its stream part by part (push), nil
+// when there is nothing to rewrite.
+func newRewriter(swaps []swap) *replacer {
 	var keep []swap
 	for _, s := range swaps {
 		if s.old != "" {
@@ -45,13 +56,34 @@ func newReplacer(r io.Reader, swaps []swap) io.Reader {
 		}
 	}
 	if len(keep) == 0 {
-		return r
+		return nil
 	}
-	rp := &replacer{r: r, swaps: keep}
+	rp := &replacer{swaps: keep}
 	for _, s := range keep {
 		rp.first[s.old[0]] = true
 	}
 	return rp
+}
+
+// push takes the stream's next part and answers what can go on of it. With
+// final set it was the last. Once leaked is set nothing more comes.
+func (rp *replacer) push(p []byte, final bool) []byte {
+	if rp.leaked != "" {
+		return nil
+	}
+	rp.in = append(rp.in, p...)
+	rp.decide(final)
+	out := rp.out
+	rp.out = nil
+	return out
+}
+
+// held is how much of what was pushed was neither handed on nor rewritten yet.
+func (rp *replacer) held() int {
+	if rp == nil {
+		return 0
+	}
+	return len(rp.in)
 }
 
 func (rp *replacer) Read(p []byte) (int, error) {

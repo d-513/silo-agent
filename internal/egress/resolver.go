@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -68,8 +70,106 @@ type upstreams struct {
 type upstream struct {
 	addr string
 	mu   sync.Mutex
-	// failedAt is when a query to it last went unanswered.
-	failedAt time.Time
+	// failedAt is when a query to it last went unanswered, okAt when it last
+	// answered one.
+	failedAt, okAt time.Time
+	// asked and bad are the questions put to it since then, and how many of
+	// them it failed or left unanswered.
+	since      time.Time
+	asked, bad int
+	// tcpUntil is until when it is asked over TCP first, and noTCPUntil until
+	// when it is not at all.
+	tcpUntil, noTCPUntil time.Time
+	// udpAt and tcpAt are when each way last brought an answer, toldAt when
+	// the log last heard of a change.
+	udpAt, tcpAt, toldAt time.Time
+	stream               dnsStream
+}
+
+// way is how a question goes to a resolver: over TCP or UDP, and the how
+// manieth time it is asked there.
+type way struct {
+	tcp   bool
+	times int
+}
+
+// way is how to ask it after last: the way found to work best at first, then
+// the other, and so on.
+func (u *upstream) way(last way) way {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	now := time.Now()
+	tcp := !last.tcp
+	if last.times == 0 {
+		tcp = now.Before(u.tcpUntil)
+	}
+	return way{tcp: tcp && !now.Before(u.noTCPUntil), times: last.times + 1}
+}
+
+// answered notes an answer that came one way to a question first asked at
+// begin. When it was asked again and the other way has brought nothing since
+// then, to this question or any other, this one is first from now on.
+func (u *upstream) answered(tcp, again bool, begin time.Time) {
+	u.mu.Lock()
+	first := &u.udpAt
+	if tcp {
+		u.tcpAt = time.Now()
+	} else {
+		u.udpAt, first = time.Now(), &u.tcpAt
+	}
+	better := again && first.Before(begin)
+	u.mu.Unlock()
+	if better {
+		u.prefer(tcp, "leaves questions over UDP unanswered")
+	}
+}
+
+// prefer has it asked over TCP first from now on, because it does what why
+// says, or over UDP again.
+func (u *upstream) prefer(tcp bool, why string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	now := time.Now()
+	if !tcp {
+		u.tcpUntil = time.Time{}
+		return
+	}
+	if now.Before(u.noTCPUntil) {
+		return
+	}
+	if now.Sub(u.toldAt) > streamFor {
+		u.toldAt = now
+		log.Printf("egress: the DNS server %s %s; asking it over TCP", u.addr, why)
+	}
+	u.tcpUntil = now.Add(streamFor)
+}
+
+// noTCP notes that it did not answer over TCP.
+func (u *upstream) noTCP() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.tcpUntil, u.noTCPUntil = time.Time{}, time.Now().Add(noStreamFor)
+}
+
+// troubleMin is how many bad answers in a minute are worth a line.
+const troubleMin = 10
+
+// tally counts a question's outcome, and says so in the log once a minute while
+// a fifth of them or more come to nothing: pages then load slowly or with
+// holes in them, and nothing else the filter says points at the DNS server.
+func (u *upstream) tally(bad bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if now := time.Now(); now.Sub(u.since) > time.Minute {
+		if u.bad >= troubleMin && u.bad*5 >= u.asked {
+			log.Printf("egress: the DNS server %s failed %d of %d questions, or did not answer them; pages are slow or incomplete while it does (Admin, Settings, Network names the servers to ask)", u.addr, u.bad, u.asked)
+		}
+		u.since, u.asked, u.bad = now, 0, 0
+	}
+	u.asked++
+	if bad {
+		u.bad++
+	}
 }
 
 func (u *upstream) fail() {
@@ -80,8 +180,15 @@ func (u *upstream) fail() {
 
 func (u *upstream) ok() {
 	u.mu.Lock()
-	u.failedAt = time.Time{}
+	u.failedAt, u.okAt = time.Time{}, time.Now()
 	u.mu.Unlock()
+}
+
+// okSince reports whether it answered anything after t.
+func (u *upstream) okSince(t time.Time) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.okAt.After(t)
 }
 
 func (u *upstream) resting(now time.Time) (bool, time.Time) {
@@ -132,6 +239,32 @@ func (us *upstreams) pick() *upstream {
 		}
 	}
 	return oldest
+}
+
+// order is every upstream in the order to ask them: those not resting as they
+// were named, then the rest, the one that rested longest first.
+func (us *upstreams) order() []*upstream {
+	us.mu.Lock()
+	defer us.mu.Unlock()
+	now := time.Now()
+	type rest struct {
+		u  *upstream
+		at time.Time
+	}
+	var out []*upstream
+	var rested []rest
+	for _, u := range us.list {
+		if resting, at := u.resting(now); resting {
+			rested = append(rested, rest{u, at})
+		} else {
+			out = append(out, u)
+		}
+	}
+	slices.SortStableFunc(rested, func(a, b rest) int { return a.at.Compare(b.at) })
+	for _, r := range rested {
+		out = append(out, r.u)
+	}
+	return out
 }
 
 // upstreamConn marks its upstream failed when a read times out, and well
