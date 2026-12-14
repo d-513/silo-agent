@@ -15,6 +15,7 @@ import { callIsHere, callPlace } from "../call/place";
 import { hush, setOnAir, useRinging } from "../call/ring";
 import { useCall } from "../call/useCall";
 import { reload, setBot } from "../query";
+import { forgetBot, rememberBot } from "../space/spaces";
 import { useRunStream } from "../useRunStream";
 import { useSubagents } from "../useSubagents";
 import { useWide } from "../useWide";
@@ -121,6 +122,13 @@ export function BotPage() {
   const [said, setSaid] = useState<Said | null>(null);
   useEffect(() => setSaid(null), [id, chatId]);
   const { bot, loadErr, pending, reloadApprovals } = useBotLive(id, chatId);
+  // Home opens the Bot you were last on (space/pick.ts): this one, once it is
+  // known to be there, and no longer once it is gone.
+  const spaceId = bot?.spaceId ?? "";
+  useEffect(() => {
+    if (loadErr) forgetBot(id);
+    else if (spaceId) rememberBot(spaceId, id);
+  }, [id, spaceId, loadErr]);
   const layout = useLayout(id);
   const { chats, models, defaultModel, voice, talk, rename, newChat, deleteChat, hideChat } = useChatList(id, { tab, chatSide: chatSide || isChat(layout.split), chatId, fresh }, setActErr);
   // A call survives moving between the Bot's pages; it is held in one chat.
@@ -367,11 +375,11 @@ export function BotPage() {
     },
     pin: (k, before = "") => {
       if (!pinnable(k)) return;
-      pin(k, before);
+      pin(id, k, before);
       unhide(k);
     },
     unpin: (k) => {
-      unpin(k);
+      unpin(id, k);
       // Unpinned while it is the page or in the split, it stays as a tab.
       if ((isPageKey(k) || !!artifactOf(k)) && (k === current || k === split)) openTab(id, k);
     },
@@ -407,7 +415,7 @@ export function BotPage() {
         ctl.pin(k, before);
         return;
       }
-      if (layout.pinned.includes(k)) unpin(k);
+      if (layout.pinned.includes(k)) unpin(id, k);
       setOrder(id, moveBefore(keys.strip, k, before));
       unhide(k);
     },

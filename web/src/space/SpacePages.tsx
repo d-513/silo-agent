@@ -12,17 +12,19 @@ import { t } from "../i18n.ts";
 import { PaneFallback } from "../PaneFallback";
 import { Select } from "../Select";
 import { reload } from "../query";
-import { markOf } from "./pick.ts";
+import { orderOf } from "../nav/orderStore";
+import { markOf, pickBot } from "./pick.ts";
 import { useBots } from "../bots";
 import { Crest } from "../Crest";
 import { Tip } from "../Tip";
 import { Initials } from "./People";
-import { canAdmin, canBuild, forgetSpace, useCurrentSpace } from "./spaces";
+import { canAdmin, canBuild, forgetSpace, lastBot, useCurrentSpace } from "./spaces";
 import { SpaceMark } from "./SpaceTile";
 
 // SpaceRedirect is /, /new and /skills: the same page in the Workspace the
 // console is in (the one last opened here, else the first).
-// Home is the Workspace's first Bot you are on; with none, New Bot (or, for a
+// Home is the Bot last opened there in this browser, else the one at the top of
+// the sidebar (pickBot); with none, New Bot (or, for a
 // guest, the Workspace's settings, which open on People for them).
 export function SpaceRedirect({ to }: { to: "home" | "new" | "skills" }) {
   const { space } = useCurrentSpace();
@@ -30,7 +32,7 @@ export function SpaceRedirect({ to }: { to: "home" | "new" | "skills" }) {
   if (!space || (to === "home" && !bots)) return <PaneFallback />;
   const params = { spaceId: space.id };
   if (to === "skills") return <Navigate to="/w/$spaceId/skills" params={params} replace />;
-  const first = to === "home" ? bots?.find((b) => b.spaceId === space.id) : undefined;
+  const first = to === "home" ? pickBot(bots ?? [], space.id, lastBot(space.id), orderOf(space.id, "bots")) : undefined;
   if (first) return <Navigate to="/bots/$botId/run" params={{ botId: first.id }} replace />;
   if (canBuild(space.role)) return <Navigate to="/w/$spaceId/new" params={params} replace />;
   return <Navigate to="/w/$spaceId" params={params} replace />;

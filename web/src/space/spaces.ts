@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useBots } from "../bots";
 import { fail } from "../errors";
 import { UI, type Space } from "../gen/silo/v1/ui_pb";
-import { pickSpace, spaceKey } from "./pick.ts";
+import { botsKey, pickSpace, spaceKey, storedBots } from "./pick.ts";
 
 // useSpaces is the Workspaces the user is in. Listing makes their first one,
 // so it is never empty once it answers.
@@ -37,6 +37,39 @@ export function forgetSpace(id: string) {
   } catch {
     // Storage off: nothing was remembered.
   }
+}
+
+function readBots(): Record<string, string> {
+  try {
+    return storedBots(localStorage.getItem(botsKey));
+  } catch {
+    return {};
+  }
+}
+
+function writeBots(v: Record<string, string>) {
+  try {
+    localStorage.setItem(botsKey, JSON.stringify(v));
+  } catch {
+    // Storage off: home opens the Bot at the top of the sidebar.
+  }
+}
+
+/** The Bot last opened in a Workspace, in this browser. */
+export function lastBot(spaceId: string): string | undefined {
+  return readBots()[spaceId];
+}
+
+/** Remember a Bot as the one its Workspace opens on. */
+export function rememberBot(spaceId: string, botId: string) {
+  const v = readBots();
+  if (v[spaceId] !== botId) writeBots({ ...v, [spaceId]: botId });
+}
+
+/** Forget a Bot that is gone (deleted, or no longer yours). */
+export function forgetBot(botId: string) {
+  const v = readBots();
+  if (Object.values(v).includes(botId)) writeBots(Object.fromEntries(Object.entries(v).filter(([, id]) => id !== botId)));
 }
 
 /**

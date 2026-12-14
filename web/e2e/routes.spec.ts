@@ -82,7 +82,7 @@ test("every route loads, stays put, and lights its place", async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`${bot}/run`));
     await page.goto(`${bot}/run`);
     await expect(page).toHaveURL(chatUrl);
-    // Anything else goes home: the Workspace's first Bot.
+    // Anything else goes home: a Bot of the Workspace.
     await page.goto("/whatever");
     await expect(page).toHaveURL(/\/bots\/[^/]+\/run/);
     await page.goto("/admin");

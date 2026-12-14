@@ -2,21 +2,19 @@ import { useSyncExternalStore } from "react";
 import { defaultPinned, moveBefore, type TabKey } from "./layout.ts";
 
 // The viewer's tab layout (layout.ts), kept in localStorage: a per-viewer
-// convenience. What is pinned is shared by every Bot (pin Desktop once and
-// every Bot has it in the bar; a pinned chat shows only on its own Bot); the
-// open tabs, their order and the split are each Bot's; the split's share of
-// the row is one for all.
+// convenience. What is pinned, the open tabs, their order and the split are
+// each Bot's; the split's share of the row is one for all.
 
-type BotLayout = { order: TabKey[]; split: TabKey | ""; splitOrder: TabKey[] };
-type State = { pinned: TabKey[]; bots: Record<string, BotLayout>; share: number };
+type BotLayout = { pinned: readonly TabKey[]; order: TabKey[]; split: TabKey | ""; splitOrder: TabKey[] };
+type State = { bots: Record<string, BotLayout>; share: number };
 
 const storeKey = "silo.layout";
 // The old docked pane's share (paneStore), read once so the split opens as wide.
 const oldKey = "silo.pane";
 const subs = new Set<() => void>();
-const empty: BotLayout = { order: [], split: "", splitOrder: [] };
+const empty: BotLayout = { pinned: defaultPinned, order: [], split: "", splitOrder: [] };
 // So many Bots' layouts are kept; the oldest go first.
-const keepBots = 40;
+const keepBots = 200;
 
 export const minShare = 0.25;
 export const maxShare = 0.75;
@@ -27,23 +25,38 @@ export function clampShare(n: number) {
 
 const keys = (v: unknown): TabKey[] => (Array.isArray(v) ? v.filter((x): x is TabKey => typeof x === "string" && x !== "" && x !== "new") : []);
 
-function read(): State {
+const same = (a: readonly TabKey[], b: readonly TabKey[]) => a.length === b.length && a.every((k, i) => k === b[i]);
+
+/**
+ * The layout kept as `raw` (`old` is the docked pane's, from before). Pins were
+ * once one list for every Bot: each Bot kept from then starts with that list.
+ */
+export function parseLayout(raw: string | null, old: string | null): State {
   try {
-    const v = JSON.parse(localStorage.getItem(storeKey) ?? "null") as Partial<State> | null;
+    const v = JSON.parse(raw ?? "null") as (Partial<State> & { pinned?: unknown }) | null;
     if (v) {
+      const shared = Array.isArray(v.pinned) ? keys(v.pinned) : defaultPinned;
       const bots: Record<string, BotLayout> = {};
       for (const [id, b] of Object.entries(v.bots ?? {})) {
         const sp = typeof b?.split === "string" && b.split !== "new" ? (b.split as TabKey) : "";
         const rawSplitOrder = keys(b?.splitOrder);
         const splitOrder = sp ? (rawSplitOrder.includes(sp) ? rawSplitOrder : [...rawSplitOrder, sp]) : [];
-        bots[id] = { order: keys(b?.order), split: sp, splitOrder };
+        bots[id] = { pinned: Array.isArray(b?.pinned) ? keys(b.pinned) : shared, order: keys(b?.order), split: sp, splitOrder };
       }
-      return { pinned: Array.isArray(v.pinned) ? keys(v.pinned) : [...defaultPinned], bots, share: clampShare(typeof v.share === "number" ? v.share : 0.5) };
+      return { bots, share: clampShare(typeof v.share === "number" ? v.share : 0.5) };
     }
-    const old = JSON.parse(localStorage.getItem(oldKey) ?? "{}") as { share?: number } | null;
-    return { pinned: [...defaultPinned], bots: {}, share: clampShare(typeof old?.share === "number" ? old.share : 0.5) };
+    const pane = JSON.parse(old ?? "{}") as { share?: number } | null;
+    return { bots: {}, share: clampShare(typeof pane?.share === "number" ? pane.share : 0.5) };
   } catch {
-    return { pinned: [...defaultPinned], bots: {}, share: 0.5 };
+    return { bots: {}, share: 0.5 };
+  }
+}
+
+function read(): State {
+  try {
+    return parseLayout(localStorage.getItem(storeKey), localStorage.getItem(oldKey));
+  } catch {
+    return parseLayout(null, null);
   }
 }
 
@@ -65,30 +78,23 @@ function bot(id: string): BotLayout {
 
 function putBot(id: string, b: BotLayout) {
   const cur = bot(id);
-  if (
-    cur.split === b.split &&
-    cur.order.length === b.order.length &&
-    cur.order.every((k, i) => k === b.order[i]) &&
-    cur.splitOrder.length === b.splitOrder.length &&
-    cur.splitOrder.every((k, i) => k === b.splitOrder[i])
-  ) {
-    return;
-  }
+  if (cur.split === b.split && same(cur.pinned, b.pinned) && same(cur.order, b.order) && same(cur.splitOrder, b.splitOrder)) return;
   // The Bot written last moves to the end, so the oldest are the first dropped.
   const rest = Object.entries(state.bots).filter(([k]) => k !== id);
   write({ ...state, bots: Object.fromEntries([...rest.slice(-(keepBots - 1)), [id, b]]) });
 }
 
-/** Pin a key to the head of the bar (before `before`, else last). */
-export function pin(k: TabKey, before: TabKey | "" = "") {
+/** Pin a key to the head of a Bot's bar (before `before`, else last). */
+export function pin(botId: string, k: TabKey, before: TabKey | "" = "") {
   if (k === "new") return;
-  write({ ...state, pinned: moveBefore(state.pinned, k, before) });
+  const b = bot(botId);
+  putBot(botId, { ...b, pinned: moveBefore(b.pinned, k, before) });
 }
 
 /** Unpin a key: it goes back to the rail (a chat back among the open tabs). */
-export function unpin(k: TabKey) {
-  if (!state.pinned.includes(k)) return;
-  write({ ...state, pinned: state.pinned.filter((x) => x !== k) });
+export function unpin(botId: string, k: TabKey) {
+  const b = bot(botId);
+  putBot(botId, { ...b, pinned: b.pinned.filter((x) => x !== k) });
 }
 
 /** A key opened as a tab on a Bot: kept where it is, else put last. */
@@ -109,7 +115,7 @@ export function closeTab(botId: string, k: TabKey) {
   const b = bot(botId);
   const splitOrder = b.splitOrder.filter((x) => x !== k);
   const split = b.split === k ? (splitOrder[0] ?? "") : b.split;
-  putBot(botId, { order: b.order.filter((x) => x !== k), split, splitOrder });
+  putBot(botId, { ...b, order: b.order.filter((x) => x !== k), split, splitOrder });
 }
 
 /** Show a tab in the split beside the page ("" closes the split and merges tabs back). */
@@ -122,11 +128,11 @@ export function setSplit(botId: string, k: TabKey | "") {
     for (const sk of b.splitOrder) {
       if (!merged.includes(sk)) merged.push(sk);
     }
-    putBot(botId, { order: merged, split: "", splitOrder: [] });
+    putBot(botId, { ...b, order: merged, split: "", splitOrder: [] });
     return;
   }
   const splitOrder = b.splitOrder.includes(k) ? b.splitOrder : [...b.splitOrder, k];
-  putBot(botId, { order: b.order.includes(k) ? b.order : [...b.order, k], split: k, splitOrder });
+  putBot(botId, { ...b, order: b.order.includes(k) ? b.order : [...b.order, k], split: k, splitOrder });
 }
 
 /** Move or reorder a tab into the right split pane's tab bar (before `before`, else end). */
@@ -135,7 +141,7 @@ export function moveToSplit(botId: string, k: TabKey, before: TabKey | "" = "") 
   const b = bot(botId);
   const splitOrder = moveBefore(b.splitOrder, k, before);
   const order = b.order.includes(k) ? b.order : [...b.order, k];
-  putBot(botId, { order, split: k, splitOrder });
+  putBot(botId, { ...b, order, split: k, splitOrder });
 }
 
 /** Remove one tab from the right split pane (switching to neighbor or closing split). */
@@ -145,7 +151,7 @@ export function removeFromSplit(botId: string, k: TabKey, dropFromOrder = false)
   const splitOrder = b.splitOrder.filter((x) => x !== k);
   const nextSplit = b.split === k ? (splitOrder[i] ?? splitOrder[i - 1] ?? "") : b.split;
   const order = dropFromOrder ? b.order.filter((x) => x !== k) : b.order;
-  putBot(botId, { order, split: nextSplit, splitOrder });
+  putBot(botId, { ...b, order, split: nextSplit, splitOrder });
 }
 
 /** The split's share of the row it divides with the page. */
@@ -164,5 +170,5 @@ export type Layout = { pinned: readonly TabKey[]; order: readonly TabKey[]; spli
 export function useLayout(botId: string): Layout {
   const s = useSyncExternalStore(subscribe, () => state);
   const b = s.bots[botId] ?? empty;
-  return { pinned: s.pinned, order: b.order, split: b.split, splitOrder: b.splitOrder, share: s.share };
+  return { pinned: b.pinned, order: b.order, split: b.split, splitOrder: b.splitOrder, share: s.share };
 }

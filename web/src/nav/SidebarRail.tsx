@@ -13,9 +13,10 @@ import { SiloMark } from "../SiloMark";
 import { canBuild, useCurrentSpace } from "../space/spaces";
 import { botLook, botNow, crestState } from "../statusLook";
 import { Tip, TipTitle } from "../Tip";
-import { byLastMessage } from "./botOrder";
+import { arranged, byLastMessage } from "./botOrder";
 import { hit, type Page } from "./chrome";
 import { foldHint } from "./navStore";
+import { useOrder } from "./orderStore";
 
 // SidebarRail is the wide sidebar folded away: Silo's mark, the way back to
 // the whole sidebar, the Workspace's Bots as their crests in the sidebar's
@@ -26,7 +27,8 @@ export function SidebarRail({ page, activeBotId, onOpen }: { page: Page; activeB
   const { space } = useCurrentSpace();
   const { pathname } = useLocation();
   const { email } = useAuth();
-  const here = useMemo(() => byLastMessage((bots ?? []).filter((b) => b.spaceId === space?.id)), [bots, space?.id]);
+  const order = useOrder(space?.id ?? "", "bots");
+  const here = useMemo(() => arranged(byLastMessage((bots ?? []).filter((b) => b.spaceId === space?.id)), order), [bots, space?.id, order]);
   const initial = (email.trim()[0] ?? "?").toUpperCase();
   return (
     <aside className="flex w-14 shrink-0 flex-col items-center bg-well" aria-label={"Silo"}>

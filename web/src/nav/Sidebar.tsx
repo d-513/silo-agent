@@ -21,11 +21,13 @@ import { RoomList } from "../room/RoomList";
 import { byLastMessage, shortWhen } from "./botOrder";
 import { AccountControls, hit, type Page } from "./chrome";
 import { closeNav, foldHint } from "./navStore";
+import { NewestFirst, ReorderList } from "./Reorder";
 
 // Sidebar is the wide layout's left column, on every signed-in page: Silo,
 // the Workspace the console is in (its name opens the switcher, the gear its
 // settings), that Workspace's Bots as a list of conversations (the newest
-// message first, each with its Call), its rooms, and the account at the foot. Below 960
+// message first until a grip drags them into the reader's own order, each with
+// its Call), its rooms, and the account at the foot. Below 960
 // it is the left sheet (NavSheet), at the sheet's width. From 960 up the head
 // folds it to a rail of crests (SidebarRail), which the reader's browser keeps.
 export function Sidebar({
@@ -79,6 +81,7 @@ export function Sidebar({
       </div>
       <div className="mt-4 flex h-8 shrink-0 items-center gap-2 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-section text-ink-3">{t("Bots")}</h2>
+        {space ? <NewestFirst spaceId={space.id} kind="bots" /> : null}
         {space && canBuild(space.role) ? (
           <Link to="/w/$spaceId/new" params={{ spaceId: space.id }} title={t("New Bot")} aria-label={t("New Bot")} className={hit(newBotOn)}>
             <Plus size={17} />
@@ -92,9 +95,11 @@ export function Sidebar({
             <div className="skeleton h-[50px] rounded-control" />
           </>
         ) : null}
-        {here.map((b) => (
-          <BotRow key={b.id} bot={b} on={b.id === activeBotId} air={air?.botId === b.id ? air : null} canCall={callEnabled} onCall={() => call(b.id)} />
-        ))}
+        {space && here.length > 0 ? (
+          <ReorderList key={space.id} spaceId={space.id} kind="bots" rows={here} name={(b) => b.name}>
+            {(b) => <BotRow bot={b} on={b.id === activeBotId} air={air?.botId === b.id ? air : null} canCall={callEnabled} onCall={() => call(b.id)} />}
+          </ReorderList>
+        ) : null}
         {bots !== null && here.length === 0 ? (
           <p className="px-2 py-3 text-meta leading-[18px] text-ink-3">
             {space && canBuild(space.role) ? t("No Bots here yet. Make one with the plus above.") : t("You are not on any Bot in this workspace yet.")}
@@ -139,7 +144,7 @@ function BotRow({ bot, on, air, canCall, onCall }: { bot: Bot; on: boolean; air:
         to="/bots/$botId/run"
         params={{ botId: bot.id }}
         aria-current={on ? "page" : undefined}
-        className={`blink flex min-w-0 items-center gap-3 rounded-control py-2 pl-3 outline-offset-[-2px] in-data-drawer:py-2.5 ${room}`}
+        className={`blink flex min-w-0 items-center gap-3 rounded-control py-2 pl-3 outline-offset-[-2px] in-data-drawer:py-2.5 in-data-drawer:pl-7 ${room}`}
       >
         <span className="relative flex h-[36px] w-[36px] shrink-0">
           <Crest index={bot.crest} size={36} state={crestState(bot, heard)} />
@@ -156,7 +161,7 @@ function BotRow({ bot, on, air, canCall, onCall }: { bot: Bot; on: boolean; air:
           </span>
         </span>
       </Link>
-      {on ? <ActivityStrip bot={bot} className="mr-2 mb-2 ml-[52px] border-t border-line pt-1.5" /> : null}
+      {on ? <ActivityStrip bot={bot} className="mr-2 mb-2 ml-[52px] in-data-drawer:ml-[68px] border-t border-line pt-1.5" /> : null}
       {canCall ? <CallButton name={bot.name} air={air} lit={on} onCall={onCall} /> : null}
     </div>
   );

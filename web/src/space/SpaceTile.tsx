@@ -55,7 +55,7 @@ export function SpaceSwitch({ space, spaces }: { space: Space | undefined; space
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Switching lands where home does: that Workspace's first Bot.
+  // Switching lands where home does: the Bot last opened in that Workspace.
   function go(id: string) {
     setOpen(false);
     rememberSpace(id);

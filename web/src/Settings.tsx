@@ -12,6 +12,7 @@ import { MoveBot } from "./space/MoveBot";
 import { SaveBar } from "./SaveBar";
 import { Select } from "./Select";
 import { UI, type Bot, type ModelOption } from "./gen/silo/v1/ui_pb";
+import { forgetBot } from "./space/spaces";
 import { reload, setBot } from "./query";
 import { modelOptions } from "./modelOptions";
 import { fail } from "./errors";
@@ -143,7 +144,9 @@ export function SettingsPane({
         setBot(await ui.resetContainer({ id: bot.id }));
       } else {
         await ui.deleteBot({ id: bot.id });
-        void reload(UI.method.listBots);
+        // Home picks from the list, so it must no longer hold this Bot.
+        forgetBot(bot.id);
+        await reload(UI.method.listBots);
         void nav({ to: "/" });
         return;
       }

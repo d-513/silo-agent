@@ -1,7 +1,7 @@
 // The Bot page's tabs, as data. Every page of a Bot is a tab key: the
 // Dashboard, the main chat, a side chat, the pages beside the conversations,
 // the machine's panes, Settings and Runs. A key is either pinned (it heads the
-// tab bar on every Bot and leaves the right rail) or not (it waits in the
+// Bot's tab bar and leaves its right rail) or not (it waits in the
 // rail, and opens as a tab you can close). Any open tab can also be shown in
 // the split beside the page. Pure, so node can test it (layout_test.ts); the
 // viewer's choices are kept by layoutStore.ts.

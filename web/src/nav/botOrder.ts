@@ -16,6 +16,37 @@ export function byLastMessage<T extends Listed>(bots: readonly T[]): T[] {
     .map((x) => x.b);
 }
 
+/**
+ * The rows in the order the reader dragged them into (`order`, ids). A row it
+ * does not name (a Bot or room made since) comes first, where it is seen. With
+ * no order the rows stay as they came.
+ */
+export function arranged<T extends { id: string }>(rows: readonly T[], order: readonly string[]): T[] {
+  if (!order.length) return [...rows];
+  const at = new Map(order.map((id, i) => [id, i]));
+  return [...rows].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1));
+}
+
+/** The list with the item at `from` moved to `to`. */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const out = [...list];
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+}
+
+/**
+ * Where a row dragged by `dy` would land: past every row whose middle its
+ * leading edge has crossed. `rows` are the rows as they stood when it was
+ * picked up, top to bottom; they may differ in height.
+ */
+export function landing(rows: readonly { top: number; bottom: number }[], from: number, dy: number): number {
+  const me = rows[from];
+  let to = from;
+  if (dy > 0) while (to + 1 < rows.length && me.bottom + dy > (rows[to + 1].top + rows[to + 1].bottom) / 2) to++;
+  else while (to > 0 && me.top + dy < (rows[to - 1].top + rows[to - 1].bottom) / 2) to--;
+  return to;
+}
+
 /** A time as a list row has room for it: 14:05 today, Mon this week, 3 Nov, or 3 Nov 2024. */
 export function shortWhen(iso: string, now = new Date(), lang?: string): string {
   const ms = Date.parse(iso);
