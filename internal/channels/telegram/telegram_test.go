@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/gotd/td/tg"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 )
 
@@ -77,24 +79,31 @@ func TestPeerRefRoundTrip(t *testing.T) {
 	}
 }
 
-func TestAsPhoto(t *testing.T) {
+func TestTelegramShowsPhotos(t *testing.T) {
+	png := []byte("\x89PNG\r\n\x1a\n")
 	for _, tc := range []struct {
-		mime string
-		size int
-		want bool
+		name string
+		f    channels.Attachment
+		want media.Kind
 	}{
-		{"image/png", 100, true},
-		{"image/jpeg", maxPhotoBytes, true},
-		{"IMAGE/WEBP", 100, true},
-		{"image/png", maxPhotoBytes + 1, false},
-		{"image/svg+xml", 100, false},
-		{"image/gif", 100, false}, // a photo would lose the animation
-		{"application/pdf", 100, false},
-		{"", 100, false},
+		{"png", channels.Attachment{Mime: "image/png", Data: png}, media.Photo},
+		{"at the cap", channels.Attachment{Data: append(png, make([]byte, maxPhotoBytes-len(png))...)}, media.Photo},
+		{"past the cap", channels.Attachment{Data: append(png, make([]byte, maxPhotoBytes)...)}, media.Document},
+		{"gif", channels.Attachment{Mime: "image/gif", Data: []byte("GIF89a")}, media.Document},
+		{"pdf", channels.Attachment{Mime: "application/pdf", Data: []byte("%PDF-")}, media.Document},
 	} {
-		if got := asPhoto(channels.Attachment{Mime: tc.mime, Data: make([]byte, tc.size)}); got != tc.want {
-			t.Errorf("asPhoto(%s, %d) = %v", tc.mime, tc.size, got)
+		if got := media.Sort(tc.f, shows).Kind; got != tc.want {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestTelegramWaveformIsFiveBits(t *testing.T) {
+	got := telegramWaveform([]byte{100, 0, 100, 0, 100, 0, 100, 0})
+	// 31,0,31,0,… packed low bits first: 0x1f, then 31 at bit 10, 20 and 30.
+	want := []byte{0x1f, 0x7c, 0xf0, 0xc1, 0x07}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("% x, want % x", got, want)
 	}
 }
 

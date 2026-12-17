@@ -30,6 +30,7 @@ import (
 	"github.com/gotd/td/tg"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 )
 
@@ -191,31 +192,32 @@ func (a *Adapter) Send(ctx context.Context, ch *db.Channel, cfg channels.Config,
 			}
 		}
 	}
-	for _, f := range msg.Files {
-		if len(f.Data) == 0 {
+	for _, raw := range msg.Files {
+		if len(raw.Data) == 0 {
 			continue
 		}
-		name := strings.TrimSpace(f.Name)
-		if name == "" {
-			name = "file"
-		}
-		file, err := uploader.NewUploader(client.API()).FromBytes(ctx, name, f.Data)
+		f := media.Sort(raw, shows)
+		file, err := uploader.NewUploader(client.API()).FromBytes(ctx, f.Name, f.Data)
 		if err != nil {
 			return err
 		}
-		// Telegram refuses some images as photos (too long, too wide). Those
-		// still go, as files.
-		if asPhoto(f) {
+		switch f.Kind {
+		case media.Photo:
+			// Telegram refuses some images as photos (too long, too wide).
+			// Those still go, as files.
 			if _, err := req.Media(ctx, message.UploadedPhoto(file)); err == nil {
+				continue
+			}
+		case media.Voice:
+			voice := message.UploadedDocument(file).MIME("audio/ogg").Voice().
+				DurationSeconds(f.Seconds).Waveform(telegramWaveform(f.Waveform))
+			if _, err := req.Media(ctx, voice); err == nil {
 				continue
 			}
 		}
 		// ForceFile + an explicit filename, or Telegram shows a generated
 		// "file<random>.undefined" name.
-		doc := message.UploadedDocument(file).Filename(name).ForceFile(true)
-		if f.Mime != "" {
-			doc = doc.MIME(f.Mime)
-		}
+		doc := message.UploadedDocument(file).Filename(f.Name).ForceFile(true).MIME(f.Mime)
 		if _, err := req.Media(ctx, doc); err != nil {
 			return err
 		}
@@ -223,17 +225,28 @@ func (a *Adapter) Send(ctx context.Context, ch *db.Channel, cfg channels.Config,
 	return nil
 }
 
-// asPhoto is whether a file shows best as a photo rather than a download:
-// the types Telegram draws inline, within its cap for one.
-func asPhoto(f channels.Attachment) bool {
-	if len(f.Data) > maxPhotoBytes {
-		return false
+// shows is what Telegram draws inline: photos within its cap, and voice notes
+// (a WAV the Bot spoke becomes one). Everything else goes as a file, which
+// Telegram plays itself when it can. A GIF as a photo would lose its motion.
+var shows = media.Shows{
+	Photo:    []string{"image/png", "image/jpeg", "image/webp"},
+	Voice:    true,
+	PhotoMax: maxPhotoBytes,
+}
+
+// telegramWaveform packs loudness steps of 0–100 the way Telegram draws a
+// voice note: 5-bit values, low bits first.
+func telegramWaveform(levels []byte) []byte {
+	out := make([]byte, (len(levels)*5+7)/8)
+	for i, l := range levels {
+		v := uint(l) * 31 / 100
+		bit := i * 5
+		out[bit/8] |= byte(v << (bit % 8))
+		if bit%8 > 3 {
+			out[bit/8+1] |= byte(v >> (8 - bit%8))
+		}
 	}
-	switch strings.ToLower(strings.TrimSpace(f.Mime)) {
-	case "image/png", "image/jpeg", "image/webp":
-		return true
-	}
-	return false
+	return out
 }
 
 // Typing shows the bot typing. A signal lasts about 5 s; off cancels the rest.

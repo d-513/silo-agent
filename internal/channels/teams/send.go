@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 )
 
@@ -29,26 +30,27 @@ type outgoing struct {
 	Attachments []attachment `json:"attachments,omitempty"`
 }
 
-// inlineKinds are the pictures Teams draws from a data: address.
-var inlineKinds = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true}
+// shows is the pictures Teams draws from a data: address, by what their
+// bytes are, within its cap for one.
+var shows = media.Shows{Photo: []string{"image/png", "image/jpeg", "image/gif"}, PhotoMax: maxInlineImage}
 
 // inline turns the files of a message into attachments, or says which one
 // Teams will not take: any other file needs Teams' own consent card, which a
 // person has to accept before the bot may upload.
 func inline(files []channels.Attachment) ([]attachment, error) {
 	var out []attachment
-	for _, f := range files {
-		kind, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(f.Mime)), ";")
-		if !inlineKinds[kind] {
-			return nil, fmt.Errorf("%s cannot be sent over Teams: a bot can only put small PNG, JPEG or GIF pictures in a message", nameOf(f))
-		}
-		if len(f.Data) > maxInlineImage {
-			return nil, fmt.Errorf("%s is too large to send over Teams: a picture in a message can be at most %d KB", nameOf(f), maxInlineImage>>10)
+	for _, raw := range files {
+		f := media.Sort(raw, shows)
+		if f.Kind != media.Photo {
+			if strings.HasPrefix(f.Mime, "image/") && len(f.Data) > maxInlineImage {
+				return nil, fmt.Errorf("%s is too large to send over Teams: a picture in a message can be at most %d KB", nameOf(raw), maxInlineImage>>10)
+			}
+			return nil, fmt.Errorf("%s cannot be sent over Teams: a bot can only put small PNG, JPEG or GIF pictures in a message", nameOf(raw))
 		}
 		out = append(out, attachment{
-			ContentType: kind,
-			ContentURL:  "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(f.Data),
-			Name:        f.Name,
+			ContentType: f.Mime,
+			ContentURL:  "data:" + f.Mime + ";base64," + base64.StdEncoding.EncodeToString(f.Data),
+			Name:        raw.Name,
 		})
 	}
 	return out, nil

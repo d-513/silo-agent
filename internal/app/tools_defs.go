@@ -828,7 +828,7 @@ func (a *App) toolDefs() []tool.Def {
 		},
 		{
 			Name:        "channel",
-			Description: "Send a message to one of this Bot's channels (Telegram, WhatsApp, Discord, Slack, Teams, Signal, Matrix, Mattermost, email, …), with files from the workspace if you name them (an image arrives as a photo where the platform shows one). Defaults to the channel this conversation came from; pass channel to send to a different one. A channel is bound to one chat, so there is no destination to choose.",
+			Description: "Send a message to one of this Bot's channels (Telegram, WhatsApp, Discord, Slack, Teams, Signal, Matrix, Mattermost, email, …), with files from the workspace if you name them (an image arrives as a photo where the platform shows one, a WAV as a voice note where it takes them). Defaults to the channel this conversation came from; pass channel to send to a different one. A channel is bound to one chat, so there is no destination to choose.",
 			Params: tool.Object(map[string]any{
 				"channel": map[string]any{"type": "string", "description": "channel name (any case) or its adapter; omit for the current channel"},
 				"text":    map[string]any{"type": "string", "description": "the message; may be empty when files are sent"},

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 )
 
@@ -74,31 +75,50 @@ func (a *Adapter) Send(ctx context.Context, ch *db.Channel, cfg channels.Config,
 			return err
 		}
 	}
-	for _, f := range msg.Files {
-		if len(f.Data) == 0 {
+	for _, raw := range msg.Files {
+		if len(raw.Data) == 0 {
 			continue
 		}
-		name := strings.TrimSpace(f.Name)
-		if name == "" {
-			name = "file"
-		}
-		mime := strings.TrimSpace(f.Mime)
-		if mime == "" {
-			mime = "application/octet-stream"
-		}
-		uri, err := c.api.upload(ctx, name, mime, f.Data)
+		f := media.Sort(raw, shows)
+		uri, err := c.api.upload(ctx, f.Name, f.Mime, f.Data)
 		if err != nil {
 			return friendly(err)
 		}
-		err = put(map[string]any{
-			"msgtype": msgType(mime), "body": name, "filename": name, "url": uri,
-			"info": map[string]any{"mimetype": mime, "size": len(f.Data)},
-		})
-		if err != nil {
+		content := map[string]any{
+			"msgtype": msgTypes[f.Kind], "body": f.Name, "filename": f.Name, "url": uri,
+			"info": map[string]any{"mimetype": f.Mime, "size": len(f.Data)},
+		}
+		if f.Kind == media.Voice {
+			// MSC3245: clients draw it as a voice message, with its waveform
+			// on their 0–1024 scale.
+			wave := make([]int, len(f.Waveform))
+			for i, l := range f.Waveform {
+				wave[i] = int(l) * 1024 / 100
+			}
+			content["info"].(map[string]any)["duration"] = f.Seconds * 1000
+			content["org.matrix.msc1767.audio"] = map[string]any{"duration": f.Seconds * 1000, "waveform": wave}
+			content["org.matrix.msc3245.voice"] = map[string]any{}
+		}
+		if err := put(content); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// shows is what Matrix clients draw inline. An SVG goes as a file: clients do
+// not draw one; a WAV becomes a voice message.
+var shows = media.Shows{
+	Photo: []string{"image/png", "image/jpeg", "image/gif", "image/webp"},
+	Video: []string{"video/mp4", "video/webm", "video/quicktime"},
+	Audio: []string{"audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac", "audio/flac", "audio/webm"},
+	Voice: true,
+}
+
+// msgTypes is the message type a client shows each kind of file with.
+var msgTypes = map[media.Kind]string{
+	media.Document: "m.file", media.Photo: "m.image", media.Video: "m.video",
+	media.Audio: "m.audio", media.Voice: "m.audio",
 }
 
 // sendMessage puts one m.room.message and returns its event id. The
@@ -114,21 +134,6 @@ func (c *conn) sendMessage(ctx context.Context, roomID string, content map[strin
 	path := "/_matrix/client/v3/rooms/" + url.PathEscape(roomID) + "/send/m.room.message/silo" + hex.EncodeToString(txn[:])
 	err := c.api.call(ctx, "PUT", path, nil, content, &out)
 	return out.EventID, err
-}
-
-// msgType is the message type clients show a file of this kind with. An SVG
-// goes as a file: clients do not draw one inline.
-func msgType(mime string) string {
-	kind, sub, _ := strings.Cut(strings.ToLower(mime), "/")
-	switch {
-	case kind == "image" && !strings.HasPrefix(sub, "svg"):
-		return "m.image"
-	case kind == "audio":
-		return "m.audio"
-	case kind == "video":
-		return "m.video"
-	}
-	return "m.file"
 }
 
 // Typing shows or clears the bot's typing notice. Shown, it lasts 20 seconds

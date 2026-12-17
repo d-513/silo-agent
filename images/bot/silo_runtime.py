@@ -410,8 +410,9 @@ def send_channel(channel: str | None = None, text: str = "", files: list[str] | 
     when the Bot has one WhatsApp channel); None is the channel this run came
     from. A channel is bound to one chat, so there is no recipient to pick.
     files are workspace paths (at most 10, 32 MB each): an image arrives as a
-    photo, a video or audio file as one where the platform plays it, anything
-    else as a document. text may be empty when files are sent.
+    photo, a video or audio file as one where the platform plays it, a WAV
+    (what speak() writes) as a voice note on WhatsApp, Telegram and Matrix,
+    anything else as a document. text may be empty when files are sent.
     """
     args: dict = {"text": text}
     if channel is not None:

@@ -17,7 +17,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -36,6 +35,7 @@ import (
 	"rsc.io/qr"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 )
 
@@ -1050,16 +1050,16 @@ func (c *client) send(ctx context.Context, to types.JID, msg channels.Outbound) 
 		_, err := c.api.SendMessage(ctx, to, m, whatsmeow.SendRequestExtra{ID: id})
 		return err
 	}
-	files := make([]channels.Attachment, 0, len(msg.Files))
+	files := make([]media.File, 0, len(msg.Files))
 	for _, f := range msg.Files {
 		if len(f.Data) > 0 {
-			files = append(files, f)
+			files = append(files, media.Sort(f, shows))
 		}
 	}
 	text := toWhatsApp(msg.Text)
 	// One file and a short text are one message: the text is its caption.
 	caption := ""
-	if len(files) == 1 && text != "" && utf8.RuneCountInString(text) <= maxCaptionRunes && mediaKind(files[0]).caption {
+	if len(files) == 1 && text != "" && utf8.RuneCountInString(text) <= maxCaptionRunes && takesCaption(files[0].Kind) {
 		caption, text = text, ""
 	}
 	for _, part := range channels.Chunk(text, maxMessageRunes) {
@@ -1083,56 +1083,42 @@ func (c *client) send(ctx context.Context, to types.JID, msg channels.Outbound) 
 // without cutting it.
 const maxCaptionRunes = 1024
 
-// maxMediaBytes is the most WhatsApp takes as a photo, video or voice; a
-// larger file goes as a document, which it takes up to far more.
-const maxMediaBytes = 16 << 20
-
-// media is how a file is sent: the message type and the mime it is sent as.
-type media struct {
-	kind    whatsmeow.MediaType
-	mime    string
-	caption bool // the message type shows a caption
+// shows is what WhatsApp draws inline: photos, the video and audio formats it
+// plays, and voice notes (a WAV the Bot spoke becomes one), each up to the
+// 16 MB it takes as media; anything else is a document, which it takes far
+// larger. A GIF is a document: its image message is a still picture.
+var shows = media.Shows{
+	Photo:    []string{"image/png", "image/jpeg", "image/webp"},
+	Video:    []string{"video/mp4", "video/3gpp"},
+	Audio:    []string{"audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac", "audio/amr"},
+	Voice:    true,
+	PhotoMax: 16 << 20,
+	MediaMax: 16 << 20,
 }
 
-// mediaKind picks the message type WhatsApp shows a file best as. An image's
-// type is read from its bytes (a name can say .png over a JPEG, and the phone
-// then shows nothing), and only the formats WhatsApp plays are sent as video
-// or audio: a WAV or a WebM as audio or video arrives as a message that does
-// not play, so it goes as a document.
-func mediaKind(f channels.Attachment) media {
-	mime := strings.TrimSpace(f.Mime)
-	if i := strings.IndexByte(mime, ';'); i >= 0 {
-		mime = strings.TrimSpace(mime[:i])
-	}
-	sniffed := http.DetectContentType(f.Data)
-	if mime == "" || mime == "application/octet-stream" {
-		mime = sniffed
-	}
-	small := len(f.Data) <= maxMediaBytes
-	switch {
-	case small && (sniffed == "image/png" || sniffed == "image/jpeg" || sniffed == "image/webp"):
-		return media{kind: whatsmeow.MediaImage, mime: sniffed, caption: true}
-	case small && (mime == "video/mp4" || mime == "video/3gpp"):
-		return media{kind: whatsmeow.MediaVideo, mime: mime, caption: true}
-	case small && (mime == "audio/ogg" || mime == "audio/mpeg" || mime == "audio/mp4" || mime == "audio/aac" || mime == "audio/amr"):
-		return media{kind: whatsmeow.MediaAudio, mime: mime}
-	}
-	if mime == "" {
-		mime = "application/octet-stream"
-	}
-	return media{kind: whatsmeow.MediaDocument, mime: mime, caption: true}
+func takesCaption(k media.Kind) bool {
+	return k == media.Photo || k == media.Video || k == media.Document
 }
 
-// mediaMessage uploads a file and wraps it as the message type WhatsApp shows
-// best: photos inline, video and audio playable, everything else a document.
-func (c *client) mediaMessage(ctx context.Context, f channels.Attachment, caption string) (*waE2E.Message, error) {
-	name := strings.TrimSpace(f.Name)
-	if name == "" {
-		name = "file"
+// whatsmeowKind is the upload's media type: it picks the encryption keys.
+func whatsmeowKind(k media.Kind) whatsmeow.MediaType {
+	switch k {
+	case media.Photo:
+		return whatsmeow.MediaImage
+	case media.Video:
+		return whatsmeow.MediaVideo
+	case media.Audio, media.Voice:
+		return whatsmeow.MediaAudio
 	}
-	m := mediaKind(f)
-	mime := m.mime
-	up, err := c.api.Upload(ctx, f.Data, m.kind)
+	return whatsmeow.MediaDocument
+}
+
+// mediaMessage uploads a file and wraps it as the message its kind is: a
+// photo, a playable video or track, a voice note (with its length and
+// waveform, so the phone draws it as one) or a document.
+func (c *client) mediaMessage(ctx context.Context, f media.File, caption string) (*waE2E.Message, error) {
+	name, mime := f.Name, f.Mime
+	up, err := c.api.Upload(ctx, f.Data, whatsmeowKind(f.Kind))
 	if err != nil {
 		return nil, fmt.Errorf("upload %s: %w", name, err)
 	}
@@ -1140,24 +1126,30 @@ func (c *client) mediaMessage(ctx context.Context, f channels.Attachment, captio
 	if caption != "" {
 		capt = proto.String(caption)
 	}
-	switch m.kind {
-	case whatsmeow.MediaImage:
+	switch f.Kind {
+	case media.Photo:
 		return &waE2E.Message{ImageMessage: &waE2E.ImageMessage{
 			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey, Mimetype: &mime,
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: &up.FileLength,
 			Caption: capt,
 		}}, nil
-	case whatsmeow.MediaVideo:
+	case media.Video:
 		return &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
 			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey, Mimetype: &mime,
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: &up.FileLength,
 			Caption: capt,
 		}}, nil
-	case whatsmeow.MediaAudio:
-		return &waE2E.Message{AudioMessage: &waE2E.AudioMessage{
+	case media.Audio, media.Voice:
+		m := &waE2E.AudioMessage{
 			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey, Mimetype: &mime,
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: &up.FileLength,
-		}}, nil
+		}
+		if f.Kind == media.Voice {
+			m.PTT = proto.Bool(true)
+			m.Seconds = proto.Uint32(uint32(f.Seconds))
+			m.Waveform = f.Waveform
+		}
+		return &waE2E.Message{AudioMessage: m}, nil
 	}
 	return &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{
 		URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey, Mimetype: &mime,

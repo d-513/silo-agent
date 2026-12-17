@@ -562,7 +562,7 @@ func TestFiles(t *testing.T) {
 	}
 
 	err = r.a.Send(ctx, r.row(), r.cfg, channels.Outbound{ExternalID: chatID, Text: "a chart", Files: []channels.Attachment{
-		{Name: "chart.png", Mime: "image/png", Data: []byte("png-bytes")},
+		{Name: "chart.png", Mime: "image/png", Data: []byte("\x89PNG\r\n\x1a\nbytes")},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -572,7 +572,7 @@ func TestFiles(t *testing.T) {
 		t.Fatalf("sent = %+v", sent)
 	}
 	att := sent[0].Activity.Attachments[0]
-	if att.ContentType != "image/png" || att.ContentURL != "data:image/png;base64,"+base64.StdEncoding.EncodeToString([]byte("png-bytes")) {
+	if att.ContentType != "image/png" || att.ContentURL != "data:image/png;base64,"+base64.StdEncoding.EncodeToString([]byte("\x89PNG\r\n\x1a\nbytes")) {
 		t.Fatalf("attachment = %+v", att)
 	}
 }

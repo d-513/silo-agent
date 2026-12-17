@@ -64,6 +64,7 @@ import (
 	"silo.agent/internal/masker"
 	"silo.agent/internal/reader"
 	"silo.agent/internal/rpcx"
+	"silo.agent/internal/speech/opus"
 	"silo.agent/internal/webui"
 )
 
@@ -341,6 +342,9 @@ func New(store *config.Store, gdb *gorm.DB, eng dockerx.Host) *App {
 	a.Skills = skill.New(a.DB, a.Hub, a.cfg, a.Workspace)
 	a.Artifacts = artifact.New(a.DB, a.cfg, a.Workspace, a.Skills, a)
 	a.Artifacts.Widgets = dashboard.ReadShown
+	// libopus is opened once per process: with the operator's path, before a
+	// channel's voice note or a call opens it without. Missing, both say so.
+	_ = opus.Load(a.cfg().Voice.OpusLibrary)
 	a.Channels = channel.New(a.DB, a.cfg, a, a, a.Mask, a.Workspace, a.Voice)
 	a.Channels.Refused = func(ch *db.Channel, who string) {
 		var bot db.Bot

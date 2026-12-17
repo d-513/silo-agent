@@ -16,6 +16,8 @@ import (
 
 	"silo.agent/internal/channels"
 	"silo.agent/internal/db"
+	"silo.agent/internal/speech"
+	"silo.agent/internal/speech/opus"
 )
 
 // --- fakes ---
@@ -615,7 +617,7 @@ func TestSendFormatsThreadsAndUploads(t *testing.T) {
 	// A thread reply with a file: both go in the thread, the file after an upload.
 	err = a.Send(ctx, ch, f.config(), channels.Outbound{
 		Text: "here it is", ReplyTo: "$root",
-		Files: []channels.Attachment{{Name: "chart.png", Mime: "image/png", Data: []byte("png bytes")}},
+		Files: []channels.Attachment{{Name: "chart.png", Mime: "image/png", Data: []byte("\x89PNG\r\n\x1a\nbytes")}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -631,7 +633,7 @@ func TestSendFormatsThreadsAndUploads(t *testing.T) {
 		t.Fatalf("thread relation %+v", rel)
 	}
 	ups := f.made("POST /_matrix/media/v3/upload")
-	if len(ups) != 1 || string(ups[0].Body) != "png bytes" || ups[0].Type != "image/png" || ups[0].Query.Get("filename") != "chart.png" {
+	if len(ups) != 1 || string(ups[0].Body) != "\x89PNG\r\n\x1a\nbytes" || ups[0].Type != "image/png" || ups[0].Query.Get("filename") != "chart.png" {
 		t.Fatalf("uploads %+v", ups)
 	}
 	if file["msgtype"] != "m.image" || file["url"] != "mxc://example.org/up1" || file["body"] != "chart.png" ||
@@ -642,6 +644,21 @@ func TestSendFormatsThreadsAndUploads(t *testing.T) {
 	frel := file["m.relates_to"].(map[string]any)
 	if frel["event_id"] != "$root" || !strings.HasPrefix(frel["m.in_reply_to"].(map[string]any)["event_id"].(string), "$sent") {
 		t.Fatalf("file relation %+v", frel)
+	}
+
+	// A WAV the Bot spoke arrives as a voice message, when libopus is here.
+	if opus.Load("") == nil {
+		if err := a.Send(ctx, ch, f.config(), channels.Outbound{
+			Files: []channels.Attachment{{Name: "reply.wav", Mime: "audio/wav", Data: speech.WAV(make([]byte, 2*16000), 16000)}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		sends = f.made("PUT /_matrix/client/v3/rooms/" + group + "/send/m.room.message/")
+		voice := sends[len(sends)-1].json(t)
+		if _, ok := voice["org.matrix.msc3245.voice"]; !ok || voice["msgtype"] != "m.audio" || voice["body"] != "reply.ogg" ||
+			voice["info"].(map[string]any)["duration"] != float64(1000) {
+			t.Fatalf("voice event %+v", voice)
+		}
 	}
 	// A thread the bot wrote in is one it takes part in.
 	if !a.joined.Has(threadKey(ch.ID, group, "$root")) {

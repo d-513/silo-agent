@@ -23,8 +23,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"silo.agent/internal/channels"
+	"silo.agent/internal/channels/media"
 	"silo.agent/internal/db"
 	"silo.agent/internal/db/dbtest"
+	"silo.agent/internal/speech"
+	"silo.agent/internal/speech/opus"
 )
 
 // --- fakes ---
@@ -1113,18 +1116,26 @@ func TestOneFileCarriesTheTextAsItsCaption(t *testing.T) {
 	}
 }
 
-func TestMediaWhatsAppCannotPlayGoesAsADocument(t *testing.T) {
-	for name, f := range map[string]channels.Attachment{
-		"wav":       {Name: "speech.wav", Mime: "audio/wav", Data: []byte("RIFF")},
-		"webm":      {Name: "clip.webm", Mime: "video/webm", Data: []byte("x")},
-		"big video": {Name: "long.mp4", Mime: "video/mp4", Data: make([]byte, maxMediaBytes+1)},
-		"svg":       {Name: "logo.svg", Mime: "image/svg+xml", Data: []byte("<svg/>")},
-	} {
-		if m := mediaKind(f); m.kind != whatsmeow.MediaDocument {
-			t.Errorf("%s: sent as %v", name, m.kind)
-		}
+func TestASpokenWAVIsAVoiceNote(t *testing.T) {
+	if err := opus.Load(""); err != nil {
+		t.Skipf("no libopus on this host: %v", err)
 	}
-	if m := mediaKind(channels.Attachment{Name: "v.ogg", Mime: "audio/ogg; codecs=opus", Data: []byte("OggS")}); m.kind != whatsmeow.MediaAudio || m.mime != "audio/ogg" {
-		t.Errorf("ogg = %+v", m)
+	api := &fakeAPI{}
+	c := newClient(api, fakeDir{})
+	pcm := make([]byte, 2*24000*2) // 2 s of silence at 24 kHz, what speak writes
+	if err := c.send(context.Background(), alice, channels.Outbound{Text: "listen", Files: []channels.Attachment{
+		{Name: "reply.wav", Mime: "audio/wav", Data: speech.WAV(pcm, 24000)},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(api.sent) != 2 { // a voice note takes no caption
+		t.Fatalf("sent %d messages", len(api.sent))
+	}
+	a := api.sent[1].Msg.GetAudioMessage()
+	if !a.GetPTT() || a.GetSeconds() != 2 || len(a.GetWaveform()) != 64 || a.GetMimetype() != media.VoiceMime {
+		t.Fatalf("voice note = %+v", a)
+	}
+	if api.uploads[0].Kind != whatsmeow.MediaAudio {
+		t.Fatalf("uploaded as %v", api.uploads[0].Kind)
 	}
 }
