@@ -13,9 +13,8 @@
 # (/etc/containers/containers.conf.d/50-siloos.conf).
 [Unit]
 # Never give up restarting (systemd stops after 5 starts in 10 s): a start
-# can fail for a moment after a reboot or an update, while what the last
-# instance held (a published port, a fixed address) is still being let go,
-# and podman says only "exit 126". The backoff below waits that out.
+# can fail for a moment, after a reboot or an update, and a unit that gave
+# up stays down until someone restarts it by hand.
 StartLimitIntervalSec=0
 Description=Silo control plane
 Requires=podman.socket silodb.service
@@ -25,7 +24,8 @@ After=podman.socket silodb.service
 ContainerName=silo
 # Set at build time (images/os/Containerfile, SILO_IMAGE).
 Image=@SILO_IMAGE@
-Network=silofront.network
+# A fixed address on silofront, like everything there (silofront.network).
+Network=silofront.network:ip=10.212.0.4
 Network=siloback.network
 # Mail (the listener's default port inside) and calls.
 PublishPort=25:2525

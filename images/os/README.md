@@ -42,7 +42,7 @@ own:
 
 | Network | On it | For |
 | --- | --- | --- |
-| `silofront` (`10.212.0.0/24`) | `silocaddy`, `silo`, `silodb`, `siloembed` | Caddy reaches the control plane as `silo:8080`, the control plane its database as `silodb:5432` and the embedder as `siloembed:8080` |
+| `silofront` (`10.212.0.0/24`; every container at a fixed address: `.3` Caddy, `.4` silo, `.5` silodb, `.6` siloembed; anything dynamic from `.128` up) | `silocaddy`, `silo`, `silodb`, `siloembed` | Caddy reaches the control plane as `silo:8080`, the control plane its database as `silodb:5432` and the embedder as `siloembed:8080` |
 | `siloback` (`10.212.1.0/24`) | `silo`, and what it puts there itself (`cp_network`): `silo-egress`, the drive sidecars | They dial the control plane as `silo:8080` (`cp_url`); it is also their way out |
 | `silo-egress-…` (internal, from `10.213.0.0/16`) | one box or STDIO sidecar, and `silo-egress` | The box's only link: the gateway filters what leaves and forwards its worker to the control plane |
 

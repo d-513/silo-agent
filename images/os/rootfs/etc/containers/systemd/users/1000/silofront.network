@@ -4,7 +4,19 @@
 #
 # The subnet is fixed for that address, and sits beside the network filter's
 # pool (egress.subnet_pool, 10.213.0.0/16) without touching it.
+#
+# Every container here has a fixed address (.3 Caddy, .4 silo, .5 silodb,
+# .6 siloembed): Podman hands a dynamic one out from the bottom of the
+# subnet, so on a boot where Caddy came up last (after an update it pulls
+# its new image first) another container took 10.212.0.3, and Caddy failed
+# for good with "IPAM error: requested ip address … is already allocated"
+# (exit 126). Dynamic addresses, should anything join without one, come from
+# the top half only. Podman never changes a network that exists, so
+# IPRange reaches new machines only; the fixed addresses are what holds on
+# the others. A new container here takes the next fixed address
+# (TestFrontNetworkAddressesAreFixed).
 [Network]
 NetworkName=silofront
 Subnet=10.212.0.0/24
 Gateway=10.212.0.1
+IPRange=10.212.0.128/25
