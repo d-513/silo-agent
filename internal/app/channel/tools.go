@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"silo.agent/internal/app/toolarg"
+	"silo.agent/internal/app/workspace"
 	"silo.agent/internal/channels"
 	"silo.agent/internal/db"
 	"silo.agent/internal/security"
@@ -17,8 +18,13 @@ import (
 // from and gates on a per-channel rule (channels.<channelID>).
 func (s *Service) SendTool(ctx context.Context, botID, runID string, args map[string]any) (string, error) {
 	text, _ := args["text"].(string)
-	if strings.TrimSpace(text) == "" {
-		return "", fmt.Errorf("text required")
+	text = strings.TrimSpace(text)
+	paths := toolarg.Strings(args, "files")
+	if text == "" && len(paths) == 0 {
+		return "", fmt.Errorf("text or files required")
+	}
+	if len(paths) > SendFilesMax {
+		return "", fmt.Errorf("at most %d files per message", SendFilesMax)
 	}
 	name, _ := args["channel"].(string)
 
@@ -26,39 +32,75 @@ func (s *Service) SendTool(ctx context.Context, botID, runID string, args map[st
 	if strings.TrimSpace(name) == "" {
 		var run db.Run
 		if s.db.First(&run, "id = ?", runID).Error != nil || run.ChannelID == "" {
-			return "", fmt.Errorf("no channel context; pass channel")
+			return "", fmt.Errorf("no channel context; pass channel (%s)", s.channelNames(botID))
 		}
 		if s.db.First(&ch, "id = ?", run.ChannelID).Error != nil {
 			return "", fmt.Errorf("origin channel not found")
 		}
-	} else if s.db.First(&ch, "bot_id = ? AND name = ?", botID, strings.TrimSpace(name)).Error != nil {
-		if s.db.First(&ch, "bot_id = ? AND id = ?", botID, strings.TrimSpace(name)).Error != nil {
-			return "", fmt.Errorf("unknown channel %q", name)
+	} else {
+		found, err := s.findChannel(botID, name)
+		if err != nil {
+			return "", err
 		}
+		if found.ID == "" {
+			return "", fmt.Errorf("unknown channel %q; %s", name, s.channelNames(botID))
+		}
+		ch = found
 	}
 	if strings.TrimSpace(ch.ExternalID) == "" {
 		return "", fmt.Errorf("channel %q has no chat selected yet", ch.Name)
+	}
+	adapter, ok := channels.Lookup(ch.Adapter)
+	if !ok {
+		return "", fmt.Errorf("adapter %q is not available", ch.Adapter)
+	}
+
+	// Every file is read before anything is asked or sent, so a missing one costs nothing.
+	files := make([]channels.Attachment, 0, len(paths))
+	for _, p := range paths {
+		if s.ws == nil {
+			return "", fmt.Errorf("files cannot be sent here")
+		}
+		att, err := s.ws.Attachment(ctx, botID, workspace.Rel(p))
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", p, err)
+		}
+		files = append(files, att)
 	}
 
 	var bot db.Bot
 	if err := s.db.First(&bot, "id = ?", botID).Error; err != nil {
 		return "", fmt.Errorf("unknown bot")
 	}
-	argsJSON, _ := json.Marshal(map[string]string{"channel": ch.Name, "text": text})
+	slip := map[string]string{"channel": ch.Name, "text": text}
+	if len(paths) > 0 {
+		slip["files"] = strings.Join(paths, ", ")
+	}
+	argsJSON, _ := json.Marshal(slip)
 	if _, err := s.host.AuthorizeAction(ctx, &bot, runID, security.Channels, ch.ID, string(argsJSON), ""); err != nil {
 		return "", err
 	}
 
-	adapter, ok := channels.Lookup(ch.Adapter)
-	if !ok {
-		return "", fmt.Errorf("adapter %q is not available", ch.Adapter)
-	}
 	cfg := s.channelConfig(&ch)
-	if err := adapter.Send(ctx, &ch, cfg, channels.Outbound{ExternalID: ch.ExternalID, Text: text}); err != nil {
+	if err := adapter.Send(ctx, &ch, cfg, channels.Outbound{ExternalID: ch.ExternalID, Text: text, Files: files}); err != nil {
+		if len(files) > 0 && text != "" {
+			// Adapters send the text before the files: it may have arrived.
+			return "", fmt.Errorf("%w (the text may already have been delivered without the files: say only what is missing if you send again)", err)
+		}
 		return "", err
 	}
-	return fmt.Sprintf("sent to %s", ch.Name), nil
+	if len(files) == 0 {
+		return fmt.Sprintf("sent to %s", ch.Name), nil
+	}
+	names := make([]string, len(files))
+	for i, f := range files {
+		names[i] = f.Name
+	}
+	return fmt.Sprintf("sent to %s with %s", ch.Name, strings.Join(names, ", ")), nil
 }
+
+// SendFilesMax is how many files one send_channel call may carry.
+const SendFilesMax = 10
 
 // ChatsTool implements the `chats` chat tool and the Python
 // `silo_runtime.read_chats` path: list this Bot's chats, or read one's history.
@@ -153,7 +195,11 @@ func (s *Service) findConversation(botID, query string) (db.Chat, db.Channel, er
 	var ch db.Channel
 	s.db.Where("bot_id = ? AND id = ?", botID, query).Limit(1).Find(&c)
 	if c.ID == "" {
-		s.db.Where("bot_id = ? AND (name = ? OR id = ?)", botID, query, query).Limit(1).Find(&ch)
+		found, err := s.findChannel(botID, query)
+		if err != nil {
+			return c, ch, err
+		}
+		ch = found
 	}
 	if ch.ID != "" {
 		if strings.TrimSpace(ch.ExternalID) == "" {
@@ -166,12 +212,63 @@ func (s *Service) findConversation(botID, query string) (db.Chat, db.Channel, er
 		s.db.Where("bot_id = ? AND title = ?", botID, query).Limit(1).Find(&c)
 	}
 	if c.ID == "" {
-		return c, ch, fmt.Errorf("unknown chat %q", query)
+		return c, ch, fmt.Errorf("unknown chat %q; %s", query, s.channelNames(botID))
 	}
 	if c.ChannelID != "" {
 		s.db.Where("id = ?", c.ChannelID).Limit(1).Find(&ch)
 	}
 	return c, ch, nil
+}
+
+// findChannel resolves how a Bot names one of its channels: its id, its name,
+// its name in any case, then its adapter (the prompt lists a channel as
+// "WhatsApp (adapter: whatsapp)", and a model reaches for either). A name that
+// fits several is an error naming them; one that fits none is an empty channel.
+func (s *Service) findChannel(botID, query string) (db.Channel, error) {
+	query = strings.TrimSpace(query)
+	var all []db.Channel
+	s.db.Where("bot_id = ?", botID).Order("name").Find(&all)
+	for _, match := range []func(db.Channel) bool{
+		func(c db.Channel) bool { return c.ID == query },
+		func(c db.Channel) bool { return c.Name == query },
+		func(c db.Channel) bool { return strings.EqualFold(c.Name, query) },
+		func(c db.Channel) bool { return strings.EqualFold(c.Adapter, query) },
+	} {
+		var hits []db.Channel
+		for _, c := range all {
+			if match(c) {
+				hits = append(hits, c)
+			}
+		}
+		switch len(hits) {
+		case 0:
+			continue
+		case 1:
+			return hits[0], nil
+		default:
+			names := make([]string, len(hits))
+			for i, c := range hits {
+				names[i] = fmt.Sprintf("%q", c.Name)
+			}
+			return db.Channel{}, fmt.Errorf("%q fits several channels (%s); pass one by its name", query, strings.Join(names, ", "))
+		}
+	}
+	return db.Channel{}, nil
+}
+
+// channelNames words the Bot's channels for an error, so a wrong name is
+// followed by the right ones.
+func (s *Service) channelNames(botID string) string {
+	var all []db.Channel
+	s.db.Where("bot_id = ?", botID).Order("name").Find(&all)
+	if len(all) == 0 {
+		return "this Bot has no channels"
+	}
+	names := make([]string, len(all))
+	for i, c := range all {
+		names[i] = fmt.Sprintf("%q (adapter: %s)", c.Name, c.Adapter)
+	}
+	return "channels: " + strings.Join(names, ", ")
 }
 
 // localHistoryTool reads the messages this Bot has recorded for a chat.

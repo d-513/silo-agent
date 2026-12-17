@@ -18,7 +18,7 @@ sr.soul(content=None, old_text=None, new_text=None)  # rewrite your SOUL, or cha
 sr.switch_model(model)                       # this conversation's model, from list_models()
 sr.set_timezone(time_zone)                   # the zone schedules and message times use (IANA name)
 sr.set_proactivity(level)                    # off | quiet | active, only as the owner chose
-sr.send_channel(channel, text)
+sr.send_channel(channel, text, files=None)  # files: workspace paths, sent as photos/documents
 sr.task_reset()                              # clear the taskboard
 sr.agent_status(name=None); sr.message_agent(name, text); sr.stop_agent(name)  # your subagents
 ```

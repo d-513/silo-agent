@@ -1083,3 +1083,48 @@ func TestStateJID(t *testing.T) {
 		}
 	}
 }
+
+func TestOneFileCarriesTheTextAsItsCaption(t *testing.T) {
+	api := &fakeAPI{}
+	c := newClient(api, fakeDir{})
+	jpeg := []byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00")
+	if err := c.send(context.Background(), alice, channels.Outbound{Text: "**the** chart", Files: []channels.Attachment{
+		{Name: "chart.png", Mime: "image/png", Data: jpeg}, // named .png, is a JPEG
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(api.sent) != 1 {
+		t.Fatalf("sent %d messages, want the photo alone", len(api.sent))
+	}
+	img := api.sent[0].Msg.GetImageMessage()
+	if img.GetCaption() != "*the* chart" || img.GetMimetype() != "image/jpeg" {
+		t.Fatalf("photo = %+v", img)
+	}
+
+	// Several files, or a text too long to be a caption, go first on their own.
+	api.sent = nil
+	if err := c.send(context.Background(), alice, channels.Outbound{Text: strings.Repeat("a", maxCaptionRunes+1), Files: []channels.Attachment{
+		{Name: "a.jpg", Data: jpeg},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(api.sent) != 2 || api.sent[1].Msg.GetImageMessage().GetCaption() != "" {
+		t.Fatalf("long text: %+v", api.sent)
+	}
+}
+
+func TestMediaWhatsAppCannotPlayGoesAsADocument(t *testing.T) {
+	for name, f := range map[string]channels.Attachment{
+		"wav":       {Name: "speech.wav", Mime: "audio/wav", Data: []byte("RIFF")},
+		"webm":      {Name: "clip.webm", Mime: "video/webm", Data: []byte("x")},
+		"big video": {Name: "long.mp4", Mime: "video/mp4", Data: make([]byte, maxMediaBytes+1)},
+		"svg":       {Name: "logo.svg", Mime: "image/svg+xml", Data: []byte("<svg/>")},
+	} {
+		if m := mediaKind(f); m.kind != whatsmeow.MediaDocument {
+			t.Errorf("%s: sent as %v", name, m.kind)
+		}
+	}
+	if m := mediaKind(channels.Attachment{Name: "v.ogg", Mime: "audio/ogg; codecs=opus", Data: []byte("OggS")}); m.kind != whatsmeow.MediaAudio || m.mime != "audio/ogg" {
+		t.Errorf("ogg = %+v", m)
+	}
+}

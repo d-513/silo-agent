@@ -441,3 +441,122 @@ func TestDeleteChannelLetsTheAdapterEndItsSession(t *testing.T) {
 		})
 	}
 }
+
+// A Bot names a channel the way the prompt lists it, "Support (adapter: x)":
+// by its name in any case or by its adapter; a name that fits none or several
+// is answered with the channels there are.
+func TestChannelIsFoundByAnyNameTheBotGivesIt(t *testing.T) {
+	slug := apptest.UniqueSlug("namechan")
+	adapter := apptest.NewFakeAdapter(slug)
+	channels.Register(adapter)
+	h := apptest.New(t, apptest.WithChatTools())
+	bot := h.CreateBot("Names")
+	add := func(name, external string) {
+		t.Helper()
+		if _, err := h.Client.CreateChannel(h.Ctx(), connect.NewRequest(&v1.CreateChannelRequest{
+			BotId: bot.GetId(), Adapter: slug, Name: name, Enabled: true,
+			ExternalId: external, TargetTitle: "Target", Secrets: map[string]string{"token": "s3cret"},
+		})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("Support", "chat-1")
+
+	dummy.Reset()
+	turn := 70
+	send := func(name, text string) string {
+		t.Helper()
+		turn++
+		marker := "Test_" + strconv.Itoa(turn)
+		dummy.Script(marker,
+			dummy.Turn{ToolCalls: []llm.ToolCall{{Name: "channel", Arguments: `{"channel":"` + name + `","text":"` + text + `"}`}}},
+			dummy.Turn{Text: "done"},
+		)
+		runID, _ := h.Send(bot.GetId(), freshChat(t, h, bot.GetId()), marker+"_Input")
+		h.WaitRun(runID)
+		return toolResults(h, runID)["channel"]
+	}
+
+	for _, name := range []string{"support", strings.ToUpper(slug)} {
+		if got := send(name, "by "+name); !strings.Contains(got, "sent to Support") {
+			t.Fatalf("send by %q: %q", name, got)
+		}
+		waitSent(t, adapter, "by "+name)
+	}
+
+	if got := send("nowhere", "lost"); !strings.Contains(got, `unknown channel "nowhere"`) || !strings.Contains(got, `"Support" (adapter: `+slug+`)`) {
+		t.Fatalf("unknown name: %q", got)
+	}
+
+	// Two channels on one adapter: the adapter alone names neither.
+	add("Alerts", "chat-2")
+	if got := send(slug, "which"); !strings.Contains(got, "fits several") || !strings.Contains(got, `"Alerts"`) {
+		t.Fatalf("ambiguous adapter: %q", got)
+	}
+	if got := send("alerts", "exact"); !strings.Contains(got, "sent to Alerts") {
+		t.Fatalf("send to Alerts: %q", got)
+	}
+}
+
+// send_channel carries workspace files: the image itself reaches the platform,
+// a missing file sends nothing, and a platform that refuses the file says the
+// text may have gone ahead.
+func TestSendChannelCarriesFiles(t *testing.T) {
+	slug := apptest.UniqueSlug("filechan")
+	adapter := apptest.NewFakeAdapter(slug)
+	channels.Register(adapter)
+	h := apptest.New(t, apptest.WithChatTools())
+	bot := h.CreateBot("Sender")
+	if _, err := h.Client.CreateChannel(h.Ctx(), connect.NewRequest(&v1.CreateChannelRequest{
+		BotId: bot.GetId(), Adapter: slug, Name: "WhatsApp", Enabled: true,
+		ExternalId: "chat-1", TargetTitle: "Target", Secrets: map[string]string{"token": "s3cret"},
+	})); err != nil {
+		t.Fatal(err)
+	}
+	h.StartWorker(bot.GetId())
+	h.WaitBotStatus(bot.GetId(), "online")
+	png := []byte("\x89PNG\r\n\x1a\nimage")
+	if _, err := h.Client.PutFile(h.Ctx(), connect.NewRequest(&v1.PutFileRequest{BotId: bot.GetId(), Path: "out/chart.png", Data: png})); err != nil {
+		t.Fatal(err)
+	}
+
+	dummy.Reset()
+	turn := 90
+	send := func(args string) string {
+		t.Helper()
+		turn++
+		marker := "Test_" + strconv.Itoa(turn)
+		dummy.Script(marker,
+			dummy.Turn{ToolCalls: []llm.ToolCall{{Name: "channel", Arguments: args}}},
+			dummy.Turn{Text: "done"},
+		)
+		runID, _ := h.Send(bot.GetId(), freshChat(t, h, bot.GetId()), marker+"_Input")
+		h.WaitRun(runID)
+		return toolResults(h, runID)["channel"]
+	}
+
+	// A file alone, no text.
+	if got := send(`{"channel":"whatsapp","files":["out/chart.png"]}`); !strings.Contains(got, "sent to WhatsApp with chart.png") {
+		t.Fatalf("send: %q", got)
+	}
+	sent := adapter.Messages()
+	if len(sent) != 1 || len(sent[0].Files) != 1 || string(sent[0].Files[0].Data) != string(png) || sent[0].Files[0].Mime != "image/png" {
+		t.Fatalf("adapter got %+v", sent)
+	}
+
+	if got := send(`{"channel":"whatsapp","text":"here","files":["out/chart.png","nope.png"]}`); !strings.Contains(got, "nope.png") {
+		t.Fatalf("missing file: %q", got)
+	}
+	if len(adapter.Messages()) != 1 {
+		t.Fatal("sent something when a file was missing")
+	}
+
+	if got := send(`{"channel":"whatsapp"}`); !strings.Contains(got, "text or files required") {
+		t.Fatalf("empty: %q", got)
+	}
+
+	adapter.SendFileErr = errors.New("413 too large")
+	if got := send(`{"channel":"whatsapp","text":"here","files":["out/chart.png"]}`); !strings.Contains(got, "413") || !strings.Contains(got, "may already have been delivered") {
+		t.Fatalf("refused file: %q", got)
+	}
+}

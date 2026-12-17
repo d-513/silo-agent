@@ -403,16 +403,21 @@ def list_voices(model: str | None = None) -> dict:
     return call("bot", "list_voices", args)
 
 
-def send_channel(channel: str, text: str, to: str | None = None) -> dict:
-    """Send a message to one of this Bot's channels.
+def send_channel(channel: str | None = None, text: str = "", files: list[str] | str | None = None) -> dict:
+    """Send a message to one of this Bot's channels, optionally with files.
 
-    channel is the channel name or id. Omit `to` to send to the current
-    conversation (or the channel's configured target). Defaults to the channel
-    the current run came from only if you pass its name.
+    channel is the channel's name (any case), id or adapter (e.g. "whatsapp"
+    when the Bot has one WhatsApp channel); None is the channel this run came
+    from. A channel is bound to one chat, so there is no recipient to pick.
+    files are workspace paths (at most 10, 32 MB each): an image arrives as a
+    photo, a video or audio file as one where the platform plays it, anything
+    else as a document. text may be empty when files are sent.
     """
-    args: dict = {"channel": channel, "text": text}
-    if to is not None:
-        args["to"] = to
+    args: dict = {"text": text}
+    if channel is not None:
+        args["channel"] = channel
+    if files:
+        args["files"] = [files] if isinstance(files, str) else list(files)
     return call("channels", "send", args)
 
 
