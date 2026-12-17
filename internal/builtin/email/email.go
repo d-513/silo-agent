@@ -73,7 +73,8 @@ func (connector) Descriptor() builtin.Descriptor {
 		Description: "Read, search, and send mail over IMAP and SMTP.",
 		Category:    "Email",
 		Guide:       guide,
-		Prompt: "Mail is addressed by `folder` + `uid` (from `search`). `read` returns plain text and an attachment list; " +
+		Prompt: "Mail is addressed by `folder` + `uid` (from `search`). `search` returns one page (at most 100); " +
+			"to go through a whole folder, page with `before_uid` until `more` is 0. `read` returns plain text and an attachment list; " +
 			"`save_attachment` writes one into /workspace. `send`/`reply` take `attachments` as /workspace paths. " +
 			"Draft the message in the chat and let the human confirm before sending.",
 		Fields: []builtin.Field{
@@ -110,17 +111,20 @@ func (connector) Descriptor() builtin.Descriptor {
 				Description: "Create a folder, e.g. to move messages into. For one inside another, join the names with the separator this account's folder names use (see list_folders), as in Projects/Invoices.",
 				Params:      builtin.Object(map[string]any{"name": builtin.Prop("string", "The new folder's name.")}, "name"), Run: createFolder},
 			{Name: "search", Mode: security.Allow,
-				Description: "Find messages in a folder, newest first. Returns uid, date, from, to, subject, flags, has_attachments.",
+				Description: "Find messages in a folder, newest first. Returns uid, date, from, to, subject, flags, has_attachments, " +
+					"plus total (every match), more (matches past this page) and next_before_uid. " +
+					"While more > 0, call again with the same filters and before_uid = next_before_uid for the next page.",
 				Params: builtin.Object(map[string]any{
-					"folder":  folder,
-					"query":   builtin.Prop("string", "Full-text search over headers and body."),
-					"from":    builtin.Prop("string", "Sender contains."),
-					"to":      builtin.Prop("string", "Recipient contains."),
-					"subject": builtin.Prop("string", "Subject contains."),
-					"since":   builtin.Prop("string", "On or after this date (YYYY-MM-DD)."),
-					"before":  builtin.Prop("string", "Before this date (YYYY-MM-DD)."),
-					"unseen":  builtin.Prop("boolean", "Only unread messages."),
-					"limit":   builtin.Prop("integer", "Most results to return (default 20, max 100)."),
+					"folder":     folder,
+					"query":      builtin.Prop("string", "Full-text search over headers and body."),
+					"from":       builtin.Prop("string", "Sender contains."),
+					"to":         builtin.Prop("string", "Recipient contains."),
+					"subject":    builtin.Prop("string", "Subject contains."),
+					"since":      builtin.Prop("string", "On or after this date (YYYY-MM-DD)."),
+					"before":     builtin.Prop("string", "Before this date (YYYY-MM-DD)."),
+					"unseen":     builtin.Prop("boolean", "Only unread messages."),
+					"limit":      builtin.Prop("integer", "Most results to return (default 20, max 100)."),
+					"before_uid": builtin.Prop("integer", "Only messages with a UID below this: the next_before_uid of the previous page."),
 				}), Run: search},
 			{Name: "read", Mode: security.Allow,
 				Description: "Read one message: headers, plain-text body, and its attachments (index, filename, size).",

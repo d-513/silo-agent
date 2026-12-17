@@ -502,3 +502,49 @@ func TestOutboundPolicyKeepsMailOffTheInside(t *testing.T) {
 		t.Fatalf("SMTP on loopback under the policy: %v", err)
 	}
 }
+
+// A folder larger than one page is walked whole with before_uid, and a page
+// taken after messages moved out still reaches every remaining one.
+func TestSearchPagesPastTheLimit(t *testing.T) {
+	srv, cfg, env := setup(t)
+	const n = 7
+	for i := 0; i < n; i++ {
+		srv.Deliver(t, "INBOX", plainMsg)
+	}
+	seen := map[float64]bool{}
+	args := map[string]any{"limit": 3}
+	pages := 0
+	for {
+		out := call(t, "search", env, cfg, args)
+		pages++
+		for _, m := range out["messages"].([]any) {
+			uid := m.(map[string]any)["uid"].(float64)
+			if seen[uid] {
+				t.Fatalf("uid %v twice", uid)
+			}
+			seen[uid] = true
+		}
+		if out["more"].(float64) == 0 {
+			if _, ok := out["next_before_uid"]; ok {
+				t.Fatalf("cursor on the last page: %v", out)
+			}
+			break
+		}
+		args = map[string]any{"limit": 3, "before_uid": out["next_before_uid"]}
+		if pages == 1 {
+			// Move the first page out between pages: the cursor is a UID, so
+			// nothing below it shifts.
+			var uids []any
+			for uid := range seen {
+				uids = append(uids, uid)
+			}
+			call(t, "move", env, cfg, map[string]any{"uids": uids, "to_folder": "Archive"})
+		}
+		if pages > n {
+			t.Fatal("paging never ends")
+		}
+	}
+	if len(seen) != n || pages != 3 {
+		t.Fatalf("saw %d messages in %d pages", len(seen), pages)
+	}
+}

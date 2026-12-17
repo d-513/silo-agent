@@ -338,6 +338,9 @@ type searchArgs struct {
 	Before  string `json:"before"`
 	Unseen  bool   `json:"unseen"`
 	Limit   int    `json:"limit"`
+	// BeforeUID pages: only messages whose UID is below it. A cursor, not an
+	// offset, so messages moved or deleted between pages shift nothing.
+	BeforeUID uint32 `json:"before_uid"`
 }
 
 type summary struct {
@@ -375,6 +378,13 @@ func search(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.Raw
 	if a.Unseen {
 		crit.NotFlag = []imap.Flag{imap.FlagSeen}
 	}
+	folder := folderOf(a.Folder)
+	if a.BeforeUID == 1 {
+		return map[string]any{"folder": folder, "total": 0, "messages": []summary{}, "more": 0}, nil
+	}
+	if a.BeforeUID > 1 {
+		crit.UID = []imap.UIDSet{{imap.UIDRange{Start: 1, Stop: imap.UID(a.BeforeUID - 1)}}}
+	}
 	limit := a.Limit
 	if limit <= 0 {
 		limit = 20
@@ -382,7 +392,6 @@ func search(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.Raw
 	if limit > maxLimit {
 		limit = maxLimit
 	}
-	folder := folderOf(a.Folder)
 	m, _, err := open(ctx, cfg, folder, true)
 	if err != nil {
 		return nil, err
@@ -421,7 +430,11 @@ func search(ctx context.Context, _ builtin.Env, cfg builtin.Config, raw json.Raw
 			return nil, fmt.Errorf("fetch: server returned %d of %d matching messages", len(out), len(all))
 		}
 	}
-	return map[string]any{"folder": folder, "total": total, "messages": out}, nil
+	res := map[string]any{"folder": folder, "total": total, "messages": out, "more": total - len(out)}
+	if total > len(out) && len(out) > 0 {
+		res["next_before_uid"] = out[len(out)-1].UID
+	}
+	return res, nil
 }
 
 func day(s string) (time.Time, error) {
